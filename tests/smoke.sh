@@ -55,6 +55,17 @@ login=$(printf '{"type":"m.login.password","identifier":{"type":"m.id.user","use
 session=$(curl -fsS -H 'Content-Type: application/json' --data "$login" "$origin/_matrix/client/v3/login")
 token=$(docker exec -i "$name" python -c 'import json, sys; print(json.load(sys.stdin)["access_token"])' <<<"$session")
 
+for file in synapse.yaml mas.yaml livekit.yaml element-web.yaml element-admin.yaml rtc-auth.yaml \
+            rtc-registration.yaml postgresql.conf nginx-extra.conf
+do
+    docker exec "$name" test -f "/data/config/$file"
+done
+mas_settings=$(docker exec "$name" cat /data/config/effective/mas.yaml)
+[[ "$mas_settings" == *'[redacted database URL]'* && "$mas_settings" != *'postgresql://'* ]]
+docker exec -i "$name" sh -c 'cat > /data/config/element-web.yaml' <<'YAML'
+default_theme: dark
+YAML
+
 check_session() {
     local user
     user=$(curl -fsS -H "Authorization: Bearer $token" "$origin/_matrix/client/v3/account/whoami")
@@ -66,5 +77,7 @@ docker stop -t 60 "$name" >/dev/null
 docker rm "$name" >/dev/null
 start
 [[ $(curl -fsS "$origin/auth/oauth2/keys.json") == "$keys" ]]
+web_settings=$(curl -fsS "$origin/config.json")
+[[ "$web_settings" == *'"default_theme": "dark"'* && "$web_settings" == *'"m.homeserver"'* ]]
 check_session
 echo "Matrix Suite smoke check passed"

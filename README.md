@@ -64,6 +64,8 @@ Synapse and the web apps share the browser origin in this layout. Restrict `/adm
 
 ## Data and first release
 
+The container creates editable service overrides under `/data/config/`. This is the `config/` folder inside the host directory mapped to `/data`. Inspect the generated settings in `config/effective/` and apply changes by editing the matching override and restarting the container. See [configuration files and precedence](docs/configuration.md).
+
 Back up the complete `/data` volume while the container is stopped. It contains PostgreSQL, the Matrix signing key, authentication keys and media. Keep that backup private and test a restore to a fresh volume. Recreating the container with the same volume preserves identity and data. For an upgrade, retain a matching backup and record the previous image tag.
 
 The smoke check starts a fresh container, checks the public routes, signs in to Matrix through MAS, then verifies that the session and signing keys survive container replacement. Before a production rollout, verify login from Element X and Element Web, moderator access from Element Admin, encrypted media, and a two-way call including a forced TURN relay. See [development and release checks](docs/development.md).

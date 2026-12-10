@@ -3,30 +3,18 @@ import ipaddress
 import json
 import os
 from pathlib import Path
-import pwd
 import re
 import secrets
+import shlex
 import subprocess
 from urllib.parse import urlsplit
+
+from settings import render_native, resolve, seed, write
 
 
 RUNTIME = Path("/run/matrix-suite")
 SECRETS = Path("/data/secrets")
 PROVIDER_ID = "01KF5QNHKZBS6DVJN4WQMX68AG"
-
-
-def write(path, content, user="root", mode=0o600):
-    account = pwd.getpwnam(user)
-    if isinstance(content, str):
-        content = content.encode()
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.unlink(missing_ok=True)
-    descriptor = os.open(temporary, os.O_CREAT | os.O_EXCL | os.O_WRONLY, mode)
-    with os.fdopen(descriptor, "wb") as file:
-        file.write(content)
-        os.fchown(file.fileno(), account.pw_uid, account.pw_gid)
-        os.fchmod(file.fileno(), mode)
-    temporary.replace(path)
 
 
 def config(name, content, user="root", mode=0o600):
@@ -89,6 +77,8 @@ def main():
         write(identity, name + "\n")
     SECRETS.mkdir(exist_ok=True, mode=0o700)
     SECRETS.chmod(0o700)
+    seed("postgresql.conf", "# PostgreSQL overrides. Database access is local to the container.\n")
+    seed("nginx-extra.conf", "# Additional directives inside the nginx server block.\n")
 
     synapse_password = secret("synapse-db", secrets.token_hex)
     mas_password = secret("mas-db", secrets.token_hex)
@@ -125,6 +115,7 @@ def main():
         "io.element.msc4512.proxy_prefix": "rtc/livekit",
         "io.element.msc4512.proxy_url": "http://127.0.0.1:8090",
     }
+    registration = resolve("rtc-registration.yaml", registration)
     config("rtc-synapse.json", registration, "matrix-synapse")
     config("rtc-auth.json", registration, "matrix-rtc")
     write(RUNTIME / "livekit-key", rtc_key, "matrix-rtc")
@@ -216,32 +207,47 @@ def main():
             for protocol, number in relays
         ]
 
+    synapse = resolve("synapse.yaml", synapse)
+    mas = resolve("mas.yaml", mas)
+    if synapse.get("server_name") != name or mas.get("matrix", {}).get("homeserver") != name:
+        raise SystemExit("Synapse and MAS must use the initialized MATRIX_SERVER_NAME")
     config("synapse.json", synapse, "matrix-synapse")
     config("mas.json", mas, "matrix-mas")
-    config("livekit.json", livekit, "matrix-rtc")
-    config("element.json", {"default_server_config": {"m.homeserver": {
+    config("livekit.json", resolve("livekit.yaml", livekit), "matrix-rtc")
+    element = resolve("element-web.yaml", {"default_server_config": {"m.homeserver": {
         "base_url": public, "server_name": name,
-    }}, "disable_custom_urls": True, "disable_guests": True}, mode=0o644)
+    }}, "disable_custom_urls": True, "disable_guests": True})
+    config("element.json", element, mode=0o644)
     config("well-known-client.json", {"m.homeserver": {"base_url": public},
         "org.matrix.msc4143.rtc_foci": [{"type": "livekit", "livekit_service_url": jwt}]}, mode=0o644)
     config("well-known-server.json", {"m.server": f"{origin.hostname}:{origin.port or 443}"}, mode=0o644)
 
     admin = Path("/srv/element-admin/index.html").read_text()
-    injected = base64.b64encode(json.dumps({"serverName": name}).encode()).decode()
+    admin_options = resolve("element-admin.yaml", {"serverName": name})
+    injected = base64.b64encode(json.dumps(admin_options).encode()).decode()
     write(RUNTIME / "admin.html", admin.replace("APP_CONFIG_PLACEHOLDER", injected), mode=0o644)
     proxy = os.getenv("MATRIX_PROXY_CIDR", "")
     proxy_config = (
         f"set_real_ip_from {ipaddress.ip_network(proxy)};\nreal_ip_header X-Forwarded-For;"
         if proxy else ""
     )
-    nginx = Path("/opt/matrix-suite/nginx.conf").read_text()
+    nginx = render_native("nginx.conf", "/opt/matrix-suite/nginx.conf")
     write(RUNTIME / "nginx.conf", nginx.replace("@SCHEME@", origin.scheme).replace("@TRUST@", proxy_config))
-    rtc_environment = {
+    supervisor = render_native("supervisord.conf", "/opt/matrix-suite/supervisord.conf")
+    write(RUNTIME / "supervisord.conf", supervisor)
+    rtc_environment = resolve("rtc-auth.yaml", {
+        "LIVEKIT_JWT_BIND": "127.0.0.1:8090",
+        "LIVEKIT_KEY": "matrix-suite",
+        "LIVEKIT_SECRET_FROM_FILE": str(RUNTIME / "livekit-key"),
+        "LIVEKIT_AS_REGISTRATION_FILE": str(RUNTIME / "rtc-auth.json"),
         "LIVEKIT_HS_SERVER_NAME": name, "LIVEKIT_URL": rtc,
         "LIVEKIT_CS_API_URL_OVERRIDES": f"{name}=http://127.0.0.1:8008",
-    }
+    })
+    if any(not re.fullmatch(r"[A-Z_][A-Z0-9_]*", key) or not isinstance(value, str)
+           for key, value in rtc_environment.items()):
+        raise SystemExit("rtc-auth.yaml must contain environment variable names and string values")
     write(RUNTIME / "rtc-env", "".join(
-        f"export {key}='{value}'\n" for key, value in rtc_environment.items()
+        f"export {key}={shlex.quote(value)}\n" for key, value in rtc_environment.items()
     ), "matrix-rtc")
 
 

@@ -8,12 +8,17 @@ pg_socket=/run/postgresql
 install -d -m 0700 -o postgres -g postgres "$pg_data"
 install -d -m 0755 -o postgres -g postgres "$pg_socket"
 install -d -m 0755 /run/matrix-suite
+install -d -m 0755 /data/config /data/config/effective
 install -d -m 0700 -o matrix-synapse -g matrix-synapse /data/synapse
 python /opt/matrix-suite/configure.py
 
 if [[ ! -s "$pg_data/PG_VERSION" ]]; then
     runuser -u postgres -- "$pg_bin/initdb" -D "$pg_data" \
         --encoding=UTF8 --locale=C --auth-local=peer --auth-host=scram-sha-256
+fi
+pg_override="include_if_exists = '/data/config/postgresql.conf'"
+if ! grep -Fxq "$pg_override" "$pg_data/postgresql.conf"; then
+    printf '\n%s\n' "$pg_override" | runuser -u postgres -- tee -a "$pg_data/postgresql.conf" >/dev/null
 fi
 
 stop_bootstrap_postgres() {
@@ -31,4 +36,4 @@ trap - EXIT
 runuser -u matrix-synapse -- python -m synapse.app.homeserver \
     --config-path /run/matrix-suite/synapse.json --generate-keys
 nginx -t -c /run/matrix-suite/nginx.conf
-exec /usr/bin/supervisord -n -c /opt/matrix-suite/supervisord.conf
+exec /usr/bin/supervisord -n -c /run/matrix-suite/supervisord.conf
