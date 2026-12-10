@@ -25,6 +25,7 @@ def write(path, content, user="root", mode=0o600):
     with os.fdopen(descriptor, "wb") as file:
         file.write(content)
         os.fchown(file.fileno(), account.pw_uid, account.pw_gid)
+        os.fchmod(file.fileno(), mode)
     temporary.replace(path)
 
 

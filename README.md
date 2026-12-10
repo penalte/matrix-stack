@@ -2,7 +2,7 @@
 
 Run Synapse, Matrix Authentication Service (MAS), Element Web, Element Admin, MatrixRTC and PostgreSQL in one Docker container. An external reverse proxy terminates HTTPS. Users enter a single address for chat, authentication and administration. The container runs on standard Docker Engine and has a Docker Manager template for Unraid.
 
-**Status:** early development. Use a fresh data directory for evaluation. This project packages upstream components independently of the official Element Server Suite distribution.
+**Early development.** Use a fresh data directory for evaluation. This project packages upstream components independently of the official Element Server Suite distribution.
 
 ## What runs inside
 
@@ -58,7 +58,7 @@ Synapse and the web apps share the browser origin in this layout. Restrict `/adm
 
 ## Authentication and coturn
 
-- **Local users.** Public registration is disabled by default. From the running container use `docker exec -it matrix-suite mas-cli manage register-user --config /run/matrix-suite/mas.json --help` for interactive user creation and administrator options.
+- **Local users.** Public registration is disabled by default. For interactive user creation, run `docker exec -it matrix-suite mas-cli manage register-user --config /run/matrix-suite/mas.json`. Add `--admin` for an administrator.
 - **Pocket ID.** Set `MATRIX_OIDC_ISSUER` to the provider's exact issuer and `MATRIX_OIDC_CLIENT_ID` to a confidential client ID. Put its client secret in `/data/secrets/oidc` before restart. Register the callback `https://<matrix-host>/auth/upstream/callback/01KF5QNHKZBS6DVJN4WQMX68AG` in the provider. The provider needs the standard `openid profile email` claims.
 - **External coturn.** Set `MATRIX_TURN_HOST` and one or both of `MATRIX_TURN_UDP_PORT` and `MATRIX_TURN_TLS_PORT`. Put the TURN REST shared secret in `/data/secrets/turn` before restart. The runtime configures both LiveKit and Synapse from that file. Keep the coturn relay range reachable on the TURN host. [LiveKit external TURN](https://github.com/livekit/livekit/blob/v1.14.0/config-sample.yaml#L104-L129)
 
@@ -66,7 +66,7 @@ Synapse and the web apps share the browser origin in this layout. Restrict `/adm
 
 Back up the complete `/data` volume while the container is stopped. It contains PostgreSQL, the Matrix signing key, authentication keys and media. Keep that backup private and test a restore to a fresh volume. Recreating the container with the same volume preserves identity and data. For an upgrade, retain a matching backup and record the previous image tag.
 
-The smoke check starts a fresh container, checks the public routes, and checks that the MAS signing keys survive container replacement. Before a production rollout, verify login from Element X and Element Web, moderator access from Element Admin, encrypted media, and a two-way call including a forced TURN relay. See [development and release checks](docs/development.md).
+The smoke check starts a fresh container, checks the public routes, signs in to Matrix through MAS, then verifies that the session and signing keys survive container replacement. Before a production rollout, verify login from Element X and Element Web, moderator access from Element Admin, encrypted media, and a two-way call including a forced TURN relay. See [development and release checks](docs/development.md).
 
 ## License
 

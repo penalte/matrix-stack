@@ -36,20 +36,35 @@ start() {
 
 docker volume create "$volume" >/dev/null
 start
-curl -fsS "$origin/" | grep -q '<title'
-curl -fsS "$origin/.well-known/matrix/client" | grep -F "$origin"
-curl -fsS "$origin/_matrix/client/v3/login" | grep -q '"flows"'
-curl -fsS "$origin/_matrix/client/v1/auth_metadata" | grep -F "$origin/auth/"
+[[ $(curl -fsS "$origin/") == *'<title'* ]]
+[[ $(curl -fsS "$origin/.well-known/matrix/client") == *"$origin"* ]]
+[[ $(curl -fsS "$origin/_matrix/client/v3/login") == *'"flows"'* ]]
+[[ $(curl -fsS "$origin/_matrix/client/v1/auth_metadata") == *"$origin/auth/"* ]]
 curl -fsS "$origin/livekit/jwt/healthz" >/dev/null
 admin=$(curl -fsS "$origin/admin/login")
 asset=$(sed -n 's/.*src="\(\/admin\/assets\/[^"]\+\.js\)".*/\1/p' <<<"$admin" | head -n 1)
 [[ -n "$asset" ]]
-curl -fsS "$origin$asset" -o /dev/null
+curl -fsS "$origin$asset" >/dev/null
 keys=$(curl -fsS "$origin/auth/oauth2/keys.json")
 [[ "$keys" == *'"keys"'* ]]
 
+password=$(docker exec "$name" python -c 'from secrets import token_hex; print(token_hex(24))')
+docker exec "$name" mas-cli manage register-user --config /run/matrix-suite/mas.json \
+    --yes --password "$password" smoke >/dev/null
+login=$(printf '{"type":"m.login.password","identifier":{"type":"m.id.user","user":"smoke"},"password":"%s"}' "$password")
+session=$(curl -fsS -H 'Content-Type: application/json' --data "$login" "$origin/_matrix/client/v3/login")
+token=$(docker exec -i "$name" python -c 'import json, sys; print(json.load(sys.stdin)["access_token"])' <<<"$session")
+
+check_session() {
+    local user
+    user=$(curl -fsS -H "Authorization: Bearer $token" "$origin/_matrix/client/v3/account/whoami")
+    [[ "$user" == *'"@smoke:localhost"'* ]]
+}
+
+check_session
 docker stop -t 60 "$name" >/dev/null
 docker rm "$name" >/dev/null
 start
 [[ $(curl -fsS "$origin/auth/oauth2/keys.json") == "$keys" ]]
+check_session
 echo "Matrix Suite smoke check passed"
