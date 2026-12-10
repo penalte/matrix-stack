@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Container version="2">
+  <Name>PENALTE-Matrix-Suite</Name>
+  <Repository>ghcr.io/penalte/matrix-suite:edge</Repository>
+  <Registry>https://github.com/penalte/matrix-suite/pkgs/container/matrix-suite</Registry>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>bash</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/penalte/matrix-suite/issues</Support>
+  <Project>https://github.com/penalte/matrix-suite</Project>
+  <Overview>One Matrix container with Synapse, MAS, Element Web, Element Admin, LiveKit, MatrixRTC authorization, and PostgreSQL.</Overview>
+  <Category>Network:Other</Category>
+  <ExtraParams>--stop-timeout=60</ExtraParams>
+  <TemplateURL>https://raw.githubusercontent.com/penalte/matrix-suite/main/templates/matrix-suite.xml</TemplateURL>
+  <Config Name="Appdata" Target="/data" Default="/mnt/user/appdata/matrix-suite" Mode="rw" Description="Persistent databases, media, keys and runtime secret files. Choose a new directory for the first start." Type="Path" Display="always" Required="true" Mask="false"/>
+  <Config Name="HTTP backend" Target="8080" Default="8080" Mode="tcp" Description="Backend HTTP port for your HTTPS reverse proxy." Type="Port" Display="always" Required="true" Mask="false"/>
+  <Config Name="LiveKit media TCP" Target="30001" Default="30001" Mode="tcp" Description="Direct ICE over TCP. Keep the host and container port the same." Type="Port" Display="always" Required="true" Mask="false"/>
+  <Config Name="LiveKit media UDP" Target="30002" Default="30002" Mode="udp" Description="Multiplexed WebRTC media. Keep the host and container port the same." Type="Port" Display="always" Required="true" Mask="false"/>
+  <Config Name="Matrix server name" Target="MATRIX_SERVER_NAME" Default="" Mode="" Description="DNS name used for Matrix IDs. For example, chat.example.org." Type="Variable" Display="always" Required="true" Mask="false"/>
+  <Config Name="Public URL" Target="MATRIX_PUBLIC_URL" Default="" Mode="" Description="The external HTTPS origin. For example, https://chat.example.org." Type="Variable" Display="always" Required="true" Mask="false"/>
+  <Config Name="Trusted proxy network" Target="MATRIX_PROXY_CIDR" Default="" Mode="" Description="Optional NPM source IP or CIDR trusted to supply X-Forwarded-For." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="LiveKit advertised IP" Target="MATRIX_RTC_NODE_IP" Default="" Mode="" Description="Optional reachable media IP when automatic detection is unsuitable." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="TURN host" Target="MATRIX_TURN_HOST" Default="" Mode="" Description="Optional coturn hostname. Store the shared secret in appdata/secrets/turn." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="TURN UDP port" Target="MATRIX_TURN_UDP_PORT" Default="" Mode="" Description="Optional external coturn UDP listener port." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="TURN TLS port" Target="MATRIX_TURN_TLS_PORT" Default="" Mode="" Description="Optional external coturn TLS listener port." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="OIDC issuer" Target="MATRIX_OIDC_ISSUER" Default="" Mode="" Description="Optional Pocket ID or other OpenID Connect issuer URL." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="OIDC client ID" Target="MATRIX_OIDC_CLIENT_ID" Default="" Mode="" Description="Confidential client ID. Store its secret in appdata/secrets/oidc." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+</Container>

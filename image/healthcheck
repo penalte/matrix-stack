@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+pg_isready -q -h 127.0.0.1
+for endpoint in \
+    "8080/config.json" \
+    "8080/admin/" \
+    "8080/_matrix/client/versions" \
+    "8080/_matrix/client/v1/auth_metadata" \
+    "8080/auth/.well-known/openid-configuration" \
+    "7880/" \
+    "8090/healthz"
+do
+    curl --fail --silent --show-error --max-time 1 "http://127.0.0.1:$endpoint" -o /dev/null
+done

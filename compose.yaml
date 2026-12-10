@@ -1,0 +1,17 @@
+services:
+  matrix:
+    image: ${MATRIX_IMAGE:-ghcr.io/penalte/matrix-suite:edge}
+    build:
+      context: .
+    env_file: .env
+    environment:
+      MATRIX_SERVER_NAME: ${MATRIX_SERVER_NAME:?Set MATRIX_SERVER_NAME in .env}
+      MATRIX_PUBLIC_URL: ${MATRIX_PUBLIC_URL:?Set MATRIX_PUBLIC_URL in .env}
+    ports:
+      - "${MATRIX_HTTP_BIND:-127.0.0.1}:${MATRIX_HTTP_PORT:-8080}:8080/tcp"
+      - "30001:30001/tcp"
+      - "30002:30002/udp"
+    volumes:
+      - "${MATRIX_DATA_PATH:-./data}:/data"
+    stop_grace_period: 60s
+    restart: unless-stopped

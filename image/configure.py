@@ -1,0 +1,248 @@
+import base64
+import ipaddress
+import json
+import os
+from pathlib import Path
+import pwd
+import re
+import secrets
+import subprocess
+from urllib.parse import urlsplit
+
+
+RUNTIME = Path("/run/matrix-suite")
+SECRETS = Path("/data/secrets")
+PROVIDER_ID = "01KF5QNHKZBS6DVJN4WQMX68AG"
+
+
+def write(path, content, user="root", mode=0o600):
+    account = pwd.getpwnam(user)
+    if isinstance(content, str):
+        content = content.encode()
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.unlink(missing_ok=True)
+    descriptor = os.open(temporary, os.O_CREAT | os.O_EXCL | os.O_WRONLY, mode)
+    with os.fdopen(descriptor, "wb") as file:
+        file.write(content)
+        os.fchown(file.fileno(), account.pw_uid, account.pw_gid)
+    temporary.replace(path)
+
+
+def config(name, content, user="root", mode=0o600):
+    write(RUNTIME / name, json.dumps(content, indent=2) + "\n", user, mode)
+
+
+def secret(name, generate=None):
+    path = SECRETS / name
+    if not path.exists() and generate:
+        write(path, generate())
+    if path.exists() and (value := path.read_text().strip()):
+        return value
+    raise SystemExit(f"Provide a nonempty secret in {path}")
+
+
+def port(name):
+    raw = os.getenv(name)
+    if not raw:
+        return None
+    try:
+        value = int(raw)
+    except ValueError:
+        raise SystemExit(f"{name} must be a port number") from None
+    if not 1 <= value <= 65535:
+        raise SystemExit(f"{name} must be between 1 and 65535")
+    return value
+
+
+def listener(name, port_number, resources, prefix=None):
+    value = {
+        "name": name,
+        "binds": [{"host": "127.0.0.1", "port": port_number}],
+        "resources": [
+            {"name": resource} if isinstance(resource, str) else resource
+            for resource in resources
+        ],
+    }
+    if prefix:
+        value["prefix"] = prefix
+    return value
+
+
+def main():
+    name = os.environ.get("MATRIX_SERVER_NAME", "")
+    public = os.environ.get("MATRIX_PUBLIC_URL", "").rstrip("/")
+    origin = urlsplit(public)
+    if not re.fullmatch(r"[a-z0-9][a-z0-9.-]*", name):
+        raise SystemExit("Set MATRIX_SERVER_NAME to a DNS name in lowercase")
+    if (origin.scheme not in ("https", "http") or not origin.hostname
+        or origin.path or origin.query or origin.fragment or origin.username
+        or origin.password or (origin.scheme == "http" and origin.hostname != "localhost")):
+        raise SystemExit("MATRIX_PUBLIC_URL must be an HTTPS origin or http://localhost for tests")
+    if not re.fullmatch(r"[a-z0-9.-]+(?::[0-9]+)?", origin.netloc):
+        raise SystemExit("MATRIX_PUBLIC_URL must use a lowercase DNS hostname and optional port")
+
+    identity = Path("/data/server-name")
+    if identity.exists() and identity.read_text().strip() != name:
+        raise SystemExit("MATRIX_SERVER_NAME differs from the name initialized in /data")
+    if not identity.exists():
+        write(identity, name + "\n")
+    SECRETS.mkdir(exist_ok=True, mode=0o700)
+    SECRETS.chmod(0o700)
+
+    synapse_password = secret("synapse-db", secrets.token_hex)
+    mas_password = secret("mas-db", secrets.token_hex)
+    shared = secret("synapse-mas", secrets.token_hex)
+    rtc_key = secret("livekit-api", secrets.token_hex)
+    for password in (synapse_password, mas_password):
+        if not re.fullmatch(r"[a-f0-9]{64}", password):
+            raise SystemExit("Generated database credentials have an invalid format")
+
+    sql = []
+    for role, password in (("synapse", synapse_password), ("mas", mas_password)):
+        sql.extend([
+            f"SELECT 'CREATE ROLE {role} LOGIN' WHERE NOT EXISTS "
+            f"(SELECT FROM pg_roles WHERE rolname = '{role}') \\gexec",
+            f"ALTER ROLE {role} PASSWORD '{password}';",
+            f"SELECT 'CREATE DATABASE {role} OWNER {role} TEMPLATE template0 "
+            f"ENCODING ''UTF8'' LC_COLLATE ''C'' LC_CTYPE ''C''' WHERE NOT EXISTS "
+            f"(SELECT FROM pg_database WHERE datname = '{role}') \\gexec",
+        ])
+    write(RUNTIME / "bootstrap.sql", "\n".join(sql) + "\n")
+
+    auth = public + "/auth/"
+    rtc = ("wss" if origin.scheme == "https" else "ws") + "://" + origin.netloc + "/livekit/sfu"
+    jwt = public + "/livekit/jwt"
+    transport = {"url": rtc, "livekit_service_url": jwt}
+    registration = {
+        "id": "lk-jwt-service",
+        "as_token": secret("rtc-as", secrets.token_hex),
+        "hs_token": secret("rtc-hs", secrets.token_hex),
+        "sender_localpart": "_lk_jwt_service",
+        "namespaces": {"users": [{"exclusive": False, "regex": ".*"}]},
+        "url": None,
+        "io.element.msc4502.scopes": ["urn:matrix:client:io.element.msc4502:rooms:is_joined"],
+        "io.element.msc4512.proxy_prefix": "rtc/livekit",
+        "io.element.msc4512.proxy_url": "http://127.0.0.1:8090",
+    }
+    config("rtc-synapse.json", registration, "matrix-synapse")
+    config("rtc-auth.json", registration, "matrix-rtc")
+    write(RUNTIME / "livekit-key", rtc_key, "matrix-rtc")
+
+    synapse = {
+        "server_name": name,
+        "public_baseurl": public + "/",
+        "report_stats": False,
+        "signing_key_path": "/data/synapse/signing.key",
+        "media_store_path": "/data/synapse/media",
+        "listeners": [{"port": 8008, "bind_addresses": ["127.0.0.1"], "type": "http",
+                       "tls": False, "x_forwarded": True,
+                       "resources": [{"names": ["client", "openid", "federation"]}]}],
+        "database": {"name": "psycopg2", "args": {"host": "127.0.0.1", "database": "synapse",
+                                                 "user": "synapse", "password": synapse_password}},
+        "matrix_authentication_service": {
+            "enabled": True, "endpoint": "http://127.0.0.1:8091/auth/", "secret": shared,
+        },
+        "app_service_config_files": [str(RUNTIME / "rtc-synapse.json")],
+        "experimental_features": {
+            "msc4502_enabled": True, "msc4512_enabled": True, "msc4143_enabled": True,
+            "msc3266_enabled": True, "msc4222_enabled": True,
+        },
+        "max_event_delay_duration": "24h",
+        "matrix_rtc": {"advertise_msc4195_stable": True, "transports": [
+            {"type": "m.livekit", **transport}, {"type": "livekit", **transport},
+        ]},
+        "rc_delayed_event_mgmt": {"per_second": 1, "burst_count": 20},
+        "rc_message": {"per_second": 0.5, "burst_count": 30},
+    }
+
+    assets = "/usr/local/share/mas-cli"
+    mas = {
+        "http": {"public_base": auth, "listeners": [
+            listener("web", 8091, ["discovery", "human", "oauth", "graphql", "adminapi",
+                                     {"name": "assets", "path": f"{assets}/assets/"}], "/auth"),
+            listener("compatibility", 8092, ["compat"]),
+        ]},
+        "database": {"uri": f"postgresql://mas:{mas_password}@127.0.0.1/mas?sslmode=disable"},
+        "matrix": {"kind": "synapse", "homeserver": name,
+                   "endpoint": "http://127.0.0.1:8008", "secret": shared},
+        "templates": {"path": f"{assets}/templates/", "assets_manifest": f"{assets}/manifest.json",
+                      "translations_path": f"{assets}/translations/"},
+        "policy": {"wasm_module": f"{assets}/policy.wasm"},
+        "secrets": {
+            "encryption": secret("mas-encryption", secrets.token_hex),
+            "keys": [{"key": secret("mas-rsa.pem", lambda: subprocess.check_output(
+                ["openssl", "genpkey", "-quiet", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:2048"]
+            ))}],
+        },
+        "passwords": {"enabled": True, "schemes": [{"version": 1, "algorithm": "argon2id"}]},
+    }
+    if issuer := os.getenv("MATRIX_OIDC_ISSUER"):
+        if not (client_id := os.getenv("MATRIX_OIDC_CLIENT_ID")):
+            raise SystemExit("MATRIX_OIDC_CLIENT_ID is required when using an OIDC issuer")
+        mas["upstream_oauth2"] = {"providers": [{
+            "id": PROVIDER_ID, "issuer": issuer, "human_name": os.getenv("MATRIX_OIDC_NAME", "Pocket ID"),
+            "client_id": client_id, "client_secret": secret("oidc"),
+            "scope": "openid profile email", "token_endpoint_auth_method": "client_secret_basic",
+            "claims_imports": {"localpart": {"action": "require", "template": "{{ user.preferred_username }}"}},
+        }]}
+
+    livekit = {
+        "bind_addresses": ["127.0.0.1"], "port": 7880,
+        "rtc": {"tcp_port": 30001, "udp_port": 30002, "use_external_ip": True},
+        "keys": {"matrix-suite": rtc_key}, "room": {"auto_create": False},
+        "webhook": {"api_key": "matrix-suite", "urls": ["http://127.0.0.1:8090/sfu_webhook"]},
+    }
+    if node_ip := os.getenv("MATRIX_RTC_NODE_IP"):
+        livekit["rtc"].update({"node_ip": str(ipaddress.ip_address(node_ip)), "use_external_ip": False})
+
+    if host := os.getenv("MATRIX_TURN_HOST"):
+        if not re.fullmatch(r"[a-z0-9][a-z0-9.-]*", host):
+            raise SystemExit("MATRIX_TURN_HOST must be a lowercase DNS hostname")
+        relays = [("udp", port("MATRIX_TURN_UDP_PORT")), ("tls", port("MATRIX_TURN_TLS_PORT"))]
+        relays = [(protocol, number) for protocol, number in relays if number]
+        if not relays:
+            raise SystemExit("Set at least one TURN port with MATRIX_TURN_HOST")
+        turn = secret("turn")
+        write(RUNTIME / "turn", turn, "matrix-rtc")
+        livekit["rtc"]["turn_servers"] = [
+            {"host": host, "port": number, "protocol": protocol, "secret_file": str(RUNTIME / "turn")}
+            for protocol, number in relays
+        ]
+        synapse["turn_shared_secret"] = turn
+        synapse["turn_uris"] = [
+            f"turns:{host}:{number}?transport=tcp" if protocol == "tls"
+            else f"turn:{host}:{number}?transport=udp"
+            for protocol, number in relays
+        ]
+
+    config("synapse.json", synapse, "matrix-synapse")
+    config("mas.json", mas, "matrix-mas")
+    config("livekit.json", livekit, "matrix-rtc")
+    config("element.json", {"default_server_config": {"m.homeserver": {
+        "base_url": public, "server_name": name,
+    }}, "disable_custom_urls": True, "disable_guests": True}, mode=0o644)
+    config("well-known-client.json", {"m.homeserver": {"base_url": public},
+        "org.matrix.msc4143.rtc_foci": [{"type": "livekit", "livekit_service_url": jwt}]}, mode=0o644)
+    config("well-known-server.json", {"m.server": f"{origin.hostname}:{origin.port or 443}"}, mode=0o644)
+
+    admin = Path("/srv/element-admin/index.html").read_text()
+    injected = base64.b64encode(json.dumps({"serverName": name}).encode()).decode()
+    write(RUNTIME / "admin.html", admin.replace("APP_CONFIG_PLACEHOLDER", injected), mode=0o644)
+    proxy = os.getenv("MATRIX_PROXY_CIDR", "")
+    proxy_config = (
+        f"set_real_ip_from {ipaddress.ip_network(proxy)};\nreal_ip_header X-Forwarded-For;"
+        if proxy else ""
+    )
+    nginx = Path("/opt/matrix-suite/nginx.conf").read_text()
+    write(RUNTIME / "nginx.conf", nginx.replace("@SCHEME@", origin.scheme).replace("@TRUST@", proxy_config))
+    rtc_environment = {
+        "LIVEKIT_HS_SERVER_NAME": name, "LIVEKIT_URL": rtc,
+        "LIVEKIT_CS_API_URL_OVERRIDES": f"{name}=http://127.0.0.1:8008",
+    }
+    write(RUNTIME / "rtc-env", "".join(
+        f"export {key}='{value}'\n" for key, value in rtc_environment.items()
+    ), "matrix-rtc")
+
+
+if __name__ == "__main__":
+    main()

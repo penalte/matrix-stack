@@ -1,0 +1,48 @@
+name: Container build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the tested image to GHCR as edge
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate the Unraid template
+        run: |
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          root = ET.parse("templates/matrix-suite.xml").getroot()
+          assert root.tag == "Container" and root.get("version") == "2"
+          configs = {(item.get("Target"), item.get("Mode")) for item in root.findall("Config")}
+          assert {("/data", "rw"), ("8080", "tcp"), ("30001", "tcp"), ("30002", "udp")} <= configs
+          PY
+      - name: Build and verify the image
+        run: |
+          docker build -t matrix-suite:ci .
+          bash tests/smoke.sh matrix-suite:ci
+      - name: Publish the verified image
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker tag matrix-suite:ci "$image:$GITHUB_SHA"
+          docker tag matrix-suite:ci "$image:edge"
+          docker push "$image:$GITHUB_SHA"
+          docker push "$image:edge"
