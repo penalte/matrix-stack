@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
+trap 'echo "Smoke check failed at line $LINENO: $BASH_COMMAND" >&2' ERR
 
 image=${1:-matrix-suite:local}
 port=${MATRIX_SMOKE_PORT:-18080}

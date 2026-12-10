@@ -7,6 +7,8 @@ Matrix Suite runs in Unraid's standard Docker Manager. The [template](../templat
 3. Use a new appdata path on a local Unraid pool and map it to `/data`. Set **Matrix server name** to your Matrix ID domain and **Public URL** to its HTTPS URL. If `8080/tcp` is already taken on Unraid, choose another host HTTP port and use it in NPM. After first boot, edit service overrides under the appdata directory's [`config/` folder](configuration.md). [Unraid appdata storage](https://docs.unraid.net/unraid-os/using-unraid-to/manage-storage/cache-pools/)
 4. Keep the media mappings at `30001/tcp` and `30002/udp`. Apply the template and check the container log and health status. Configure NPM to forward the hostname and WebSockets to the host HTTP port, then set the [trusted proxy address](configuration.md#reverse-proxy-address-and-federation). Set up any optional [authentication and TURN settings](../README.md#authentication-and-coturn).
 
+The template's extra parameters set a 60-second stop timeout and the `unless-stopped` restart policy. If a service exhausts its startup retries, Matrix Suite stops the container so Docker can restart the whole stack. Keep both parameters if you customize the template.
+
 For a local build on another machine, transfer the image with `docker save` and `docker load`. If Docker Manager requires a registry pull for your deployment, use an accessible registry tag or start the local image with the [Docker Engine command](../README.md#docker-engine).
 
 ## User and group IDs

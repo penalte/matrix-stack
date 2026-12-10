@@ -29,8 +29,11 @@ stop_bootstrap_postgres() {
 trap stop_bootstrap_postgres EXIT
 trap 'exit 143' TERM
 trap 'exit 130' INT
+# Wait in the background: bash runs traps during `wait`, but not until a
+# foreground command returns, so docker stop can interrupt a long recovery.
 runuser -u postgres -- "$pg_bin/pg_ctl" -D "$pg_data" -w -t "${PGCTLTIMEOUT:-600}" start \
-    -o "-c listen_addresses=127.0.0.1 -c unix_socket_directories=$pg_socket"
+    -o "-c listen_addresses=127.0.0.1 -c unix_socket_directories=$pg_socket" &
+wait "$!"
 runuser -u postgres -- psql -q -v ON_ERROR_STOP=1 -d postgres \
     < /run/matrix-suite/bootstrap.sql
 stop_bootstrap_postgres

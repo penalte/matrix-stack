@@ -11,7 +11,7 @@
   <Project>https://github.com/penalte/matrix-suite</Project>
   <Overview>One Matrix container with Synapse, MAS, Element Web, Element Admin, LiveKit, MatrixRTC authorization, and PostgreSQL.</Overview>
   <Category>Network:Other</Category>
-  <ExtraParams>--stop-timeout=60</ExtraParams>
+  <ExtraParams>--stop-timeout=60 --restart=unless-stopped</ExtraParams>
   <TemplateURL>https://raw.githubusercontent.com/penalte/matrix-suite/main/templates/matrix-suite.xml</TemplateURL>
   <Config Name="Appdata" Target="/data" Default="/mnt/user/appdata/matrix-suite" Mode="rw" Description="Persistent databases, media, keys and runtime secret files. Choose a new directory for the first start." Type="Path" Display="always" Required="true" Mask="false"/>
   <Config Name="Config owner UID" Target="PUID" Default="99" Mode="" Description="Host UID for editable service overrides. Unraid normally uses 99 (nobody)." Type="Variable" Display="advanced" Required="true" Mask="false"/>

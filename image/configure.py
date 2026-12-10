@@ -88,9 +88,16 @@ def main():
     proxy_config = ""
     if proxy:
         try:
-            subnet = ipaddress.ip_network(proxy, strict=False)
+            subnet = ipaddress.ip_network(proxy)
         except ValueError:
-            raise SystemExit("MATRIX_PROXY_CIDR must be an IPv4 or IPv6 address or CIDR") from None
+            try:
+                network = ipaddress.ip_network(proxy, strict=False)
+            except ValueError:
+                raise SystemExit("MATRIX_PROXY_CIDR must be an IPv4 or IPv6 address or CIDR") from None
+            raise SystemExit(
+                f"MATRIX_PROXY_CIDR {proxy} has host bits set. Use {proxy.split('/')[0]} for one proxy, "
+                f"or {network} only if every address in that network is a trusted proxy"
+            ) from None
         proxy_config = f"set_real_ip_from {subnet};\nreal_ip_header X-Forwarded-For;"
     else:
         print("Warning: MATRIX_PROXY_CIDR is unset. Behind a reverse proxy, per-IP limits see the proxy address.", file=sys.stderr)

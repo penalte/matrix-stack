@@ -28,6 +28,8 @@ docker compose up -d --build
 docker compose logs -f matrix
 ```
 
+The example `.env` tags the build as `matrix-suite:local`, so a local build is never mistaken for a published release. To run a release instead, set `MATRIX_IMAGE` to its tag, such as `ghcr.io/penalte/matrix-suite:0.1.0`, and omit `--build`.
+
 By default the HTTP port binds to the host loopback address. Use a LAN address if your proxy reaches the container from another host or a separate Docker network. On a shared Docker network, the proxy can instead forward to the container at port `8080`. Keep that HTTP port reachable only from the proxy or a trusted network. For local checks, `MATRIX_SERVER_NAME=localhost` and `MATRIX_PUBLIC_URL=http://localhost:8080` are supported.
 
 ## Docker Engine

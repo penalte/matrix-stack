@@ -34,6 +34,7 @@ jobs:
           assert root.tag == "Container" and root.get("version") == "2"
           assert root.findtext("Network") == "bridge"
           assert root.findtext("Privileged") == "false"
+          assert {"--stop-timeout=60", "--restart=unless-stopped"} <= set(root.findtext("ExtraParams").split())
           assert re.fullmatch(r"ghcr.io/penalte/matrix-suite:[0-9]+\.[0-9]+\.[0-9]+", root.findtext("Repository"))
           configs = {(item.get("Target"), item.get("Mode")) for item in root.findall("Config")}
           assert {("/data", "rw"), ("8080", "tcp"), ("30001", "tcp"), ("30002", "udp")} <= configs

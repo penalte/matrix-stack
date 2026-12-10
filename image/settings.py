@@ -4,6 +4,7 @@ from pathlib import Path
 import pwd
 import re
 import stat
+import sys
 import tempfile
 
 import yaml
@@ -16,6 +17,12 @@ OVERRIDE_SECRETS = Path("/data/secrets/overrides")
 EDITABLE_OVERRIDES = (
     "synapse.yaml", "mas.yaml", "livekit.yaml", "rtc-auth.yaml", "rtc-registration.yaml",
     "element-web.yaml", "element-admin.yaml", "postgresql.conf",
+)
+LEGACY_PREVIEWS = CONFIG / "effective"
+LEGACY_PREVIEW_NAMES = tuple(
+    name + suffix
+    for name in EDITABLE_OVERRIDES[:-1] + ("nginx.conf", "nginx-extra.conf", "supervisord.conf")
+    for suffix in ("", ".tmp")
 )
 
 
@@ -35,6 +42,7 @@ def prepare_config():
     EFFECTIVE.chmod(0o755)
     os.chown(ADMIN_CONFIG, 0, 0, follow_symlinks=False)
     ADMIN_CONFIG.chmod(0o700)
+    remove_legacy_previews()
 
     uid, gid = (os.getenv(variable, "") for variable in ("PUID", "PGID"))
     if not uid and not gid:
@@ -43,6 +51,42 @@ def prepare_config():
            for value in (uid, gid)):
         raise SystemExit("Set PUID and PGID together to valid numeric IDs, or leave both empty")
     return int(uid), int(gid)
+
+
+def remove_legacy_previews():
+    # Earlier images wrote previews to config/effective/. Remove only those
+    # generated names through directory descriptors, so a renamed or replaced
+    # entry in the editable directory is never followed.
+    notice = f"Remove the obsolete {LEGACY_PREVIEWS}. Previews are now in {EFFECTIVE}."
+    try:
+        parent = os.open(CONFIG, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    except OSError:
+        return
+    try:
+        try:
+            previews = os.open(LEGACY_PREVIEWS.name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
+                               dir_fd=parent)
+        except FileNotFoundError:
+            return
+        except OSError:
+            print(notice, file=sys.stderr)
+            return
+        try:
+            for name in LEGACY_PREVIEW_NAMES:
+                try:
+                    os.unlink(name, dir_fd=previews)
+                except (FileNotFoundError, IsADirectoryError, PermissionError):
+                    pass
+        finally:
+            os.close(previews)
+        try:
+            os.rmdir(LEGACY_PREVIEWS.name, dir_fd=parent)
+        except FileNotFoundError:
+            pass
+        except OSError:
+            print(notice, file=sys.stderr)
+    finally:
+        os.close(parent)
 
 
 def apply_config_owner(owner):
@@ -134,7 +178,9 @@ def redact(value):
     result = {}
     for key, item in value.items():
         field = str(key).lower()
-        if (field in hidden
+        if isinstance(item, SecretReference):
+            result[key] = redact(item)
+        elif (field in hidden
             or field.endswith(("_credential", "_credentials", "_keys", "_pass", "_password", "_secret", "_token"))
             or field.endswith(("_secret_key", "_private_key", "_secret_access_key"))
             or (field in ("authorization", "proxy_authorization") and isinstance(item, str))):
@@ -196,7 +242,9 @@ def resolve(name, defaults):
     except yaml.YAMLError as error:
         location = getattr(error, "problem_mark", None)
         line = f" at line {location.line + 1}" if location else ""
-        raise SystemExit(f"Invalid YAML in {path}{line}") from None
+        problem = getattr(error, "problem", None)
+        detail = f": {problem}" if problem else ""
+        raise SystemExit(f"Invalid YAML in {path}{line}{detail}") from None
     if override is None:
         override = {}
     if not isinstance(override, dict) or any(not isinstance(key, str) for key in override):
