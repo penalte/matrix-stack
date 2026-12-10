@@ -231,8 +231,10 @@ def main():
         f"set_real_ip_from {ipaddress.ip_network(proxy)};\nreal_ip_header X-Forwarded-For;"
         if proxy else ""
     )
-    nginx = render_native("nginx.conf", "/opt/matrix-suite/nginx.conf")
-    write(RUNTIME / "nginx.conf", nginx.replace("@SCHEME@", origin.scheme).replace("@TRUST@", proxy_config))
+    nginx = render_native("nginx.conf", "/opt/matrix-suite/nginx.conf", {
+        "@SCHEME@": origin.scheme, "@TRUST@": proxy_config,
+    })
+    write(RUNTIME / "nginx.conf", nginx)
     supervisor = render_native("supervisord.conf", "/opt/matrix-suite/supervisord.conf")
     write(RUNTIME / "supervisord.conf", supervisor)
     rtc_environment = resolve("rtc-auth.yaml", {

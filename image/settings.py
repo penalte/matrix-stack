@@ -76,8 +76,10 @@ def resolve(name, defaults):
     return merged
 
 
-def render_native(name, source):
+def render_native(name, source, replacements=None):
     override = CONFIG / name
     content = override.read_text() if override.is_file() else Path(source).read_text()
+    for placeholder, value in (replacements or {}).items():
+        content = content.replace(placeholder, value)
     write(EFFECTIVE / name, content, mode=0o644)
     return content

@@ -17,7 +17,7 @@ The host directory mapped to `/data` contains the stack's editable configuration
 
 The running stack uses image defaults and the installation's Docker or Unraid settings, then merges any YAML overrides. Nested mappings merge recursively. Lists are replaced as a unit. The stack reserves the initialized Matrix server name and relies on its documented loopback service addresses. If you change listeners or backend paths, update the corresponding routes and dependent services together.
 
-Generated settings appear under `/data/config/effective/` on each start. The YAML previews mask common credential fields and database URLs. Keep secrets in `/data/secrets/` and leave credentials out of public Element settings and nginx snippets. The framework overwrites these previews during startup, while the top-level overrides survive restart and image updates. PostgreSQL's native `postgresql.conf` and access rules are under `/data/postgres/`. Prefer the override file for tuning so the database's generated configuration stays intact.
+Generated settings appear under `/data/config/effective/` on each start. The YAML previews mask common credential fields and database URLs. Edit the top-level override with just the settings you want to change. Keep secrets in `/data/secrets/` and leave credentials out of public Element settings and nginx snippets. The previews refresh during startup, while your overrides survive restart and image updates. PostgreSQL's native `postgresql.conf` and access rules are under `/data/postgres/`. Prefer the override file for tuning so the database's generated configuration stays intact.
 
 For example, set the web client's theme by editing `element-web.yaml`.
 
