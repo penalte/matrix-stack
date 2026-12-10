@@ -46,7 +46,7 @@ docker run -d --name matrix-suite --restart unless-stopped --stop-timeout 60 \
 
 ## Unraid Docker Manager
 
-The [Matrix Suite template](templates/matrix-suite.xml) uses Unraid's version 2 XML format. It defines a persistent `/data` mount, the HTTP port and separate LiveKit TCP and UDP port mappings. See [the Unraid installation guide](docs/unraid.md) for installing the template and using a private image or a local build. The template is distributed through this repository for manual installation. [Unraid template format](https://ca.unraid.net/submit/help/repository-xml)
+The [Matrix Suite template](templates/matrix-suite.xml) uses Unraid's version 2 XML format. It defines the persistent `/data` mount, the HTTP and LiveKit port mappings, and `PUID=99` / `PGID=100` for ownership of editable configuration. See [the Unraid installation guide](docs/unraid.md) for importing the template and using a private image or a local build. [Unraid template format](https://ca.unraid.net/submit/help/repository-xml)
 
 ## Reverse proxy and calling
 

@@ -9,7 +9,7 @@ import shlex
 import subprocess
 from urllib.parse import urlsplit
 
-from settings import render_native, resolve, seed, write
+from settings import apply_config_owner, prepare_config, render_native, resolve, seed, write
 
 
 RUNTIME = Path("/run/matrix-suite")
@@ -77,8 +77,8 @@ def main():
         write(identity, name + "\n")
     SECRETS.mkdir(exist_ok=True, mode=0o700)
     SECRETS.chmod(0o700)
+    config_owner = prepare_config()
     seed("postgresql.conf", "# PostgreSQL overrides. Database access is local to the container.\n")
-    seed("nginx-extra.conf", "# Additional directives inside the nginx server block.\n")
 
     synapse_password = secret("synapse-db", secrets.token_hex)
     mas_password = secret("mas-db", secrets.token_hex)
@@ -233,8 +233,11 @@ def main():
     )
     nginx = render_native("nginx.conf", "/opt/matrix-suite/nginx.conf", {
         "@SCHEME@": origin.scheme, "@TRUST@": proxy_config,
+        "/data/config/nginx-extra.conf": str(RUNTIME / "nginx-extra.conf"),
     })
     write(RUNTIME / "nginx.conf", nginx)
+    nginx_extra = render_native("nginx-extra.conf", "/opt/matrix-suite/nginx-extra.conf")
+    write(RUNTIME / "nginx-extra.conf", nginx_extra)
     supervisor = render_native("supervisord.conf", "/opt/matrix-suite/supervisord.conf")
     write(RUNTIME / "supervisord.conf", supervisor)
     rtc_environment = resolve("rtc-auth.yaml", {
@@ -251,6 +254,7 @@ def main():
     write(RUNTIME / "rtc-env", "".join(
         f"export {key}={shlex.quote(value)}\n" for key, value in rtc_environment.items()
     ), "matrix-rtc")
+    apply_config_owner(config_owner)
 
 
 if __name__ == "__main__":

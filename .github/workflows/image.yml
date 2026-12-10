@@ -28,8 +28,12 @@ jobs:
           import xml.etree.ElementTree as ET
           root = ET.parse("templates/matrix-suite.xml").getroot()
           assert root.tag == "Container" and root.get("version") == "2"
+          assert root.findtext("Network") == "bridge"
+          assert root.findtext("Privileged") == "false"
           configs = {(item.get("Target"), item.get("Mode")) for item in root.findall("Config")}
           assert {("/data", "rw"), ("8080", "tcp"), ("30001", "tcp"), ("30002", "udp")} <= configs
+          defaults = {item.get("Target"): item.get("Default") for item in root.findall("Config")}
+          assert (defaults["PUID"], defaults["PGID"]) == ("99", "100")
           PY
       - name: Build and verify the image
         run: |

@@ -17,6 +17,7 @@ start() {
     docker run -d --name "$name" --volume "$volume:/data" \
         -p "127.0.0.1:$port:8080" \
         -e MATRIX_SERVER_NAME=localhost -e "MATRIX_PUBLIC_URL=$origin" \
+        -e PUID=99 -e PGID=100 \
         -e MATRIX_RTC_NODE_IP=127.0.0.1 "$image" >/dev/null
 
     for ((attempt=0; attempt<80; attempt++)); do
@@ -56,13 +57,19 @@ session=$(curl -fsS -H 'Content-Type: application/json' --data "$login" "$origin
 token=$(docker exec -i "$name" python -c 'import json, sys; print(json.load(sys.stdin)["access_token"])' <<<"$session")
 
 for file in synapse.yaml mas.yaml livekit.yaml element-web.yaml element-admin.yaml rtc-auth.yaml \
-            rtc-registration.yaml postgresql.conf nginx-extra.conf
+            rtc-registration.yaml postgresql.conf
 do
-    docker exec "$name" test -f "/data/config/$file"
+    [[ $(docker exec "$name" stat -c '%u:%g:%a' "/data/config/$file") == '99:100:664' ]]
 done
+[[ $(docker exec "$name" stat -c '%u:%g:%a' /data/config) == '99:100:2775' ]]
+[[ $(docker exec "$name" stat -c '%u:%g:%a' /data/postgres) == '100:102:700' ]]
+[[ $(docker exec "$name" stat -c '%u:%g:%a' /data/synapse) == '998:998:700' ]]
+[[ $(docker exec "$name" stat -c '%u:%g:%a' /data/config-admin) == '0:0:700' ]]
+docker exec "$name" test -f /data/config/effective/nginx-extra.conf
+docker exec --user 99:100 "$name" test ! -r /data/secrets/mas-encryption
 mas_settings=$(docker exec "$name" cat /data/config/effective/mas.yaml)
 [[ "$mas_settings" == *'[redacted database URL]'* && "$mas_settings" != *'postgresql://'* ]]
-docker exec -i "$name" sh -c 'cat > /data/config/element-web.yaml' <<'YAML'
+docker exec --user 99:100 -i "$name" sh -c 'cat > /data/config/element-web.yaml' <<'YAML'
 default_theme: dark
 YAML
 
@@ -77,6 +84,7 @@ docker stop -t 60 "$name" >/dev/null
 docker rm "$name" >/dev/null
 start
 [[ $(curl -fsS "$origin/auth/oauth2/keys.json") == "$keys" ]]
+[[ $(docker exec "$name" stat -c '%u:%g:%a' /data/config/element-web.yaml) == '99:100:664' ]]
 web_settings=$(curl -fsS "$origin/config.json")
 [[ "$web_settings" == *'"default_theme": "dark"'* && "$web_settings" == *'"m.homeserver"'* ]]
 check_session

@@ -14,6 +14,8 @@
   <ExtraParams>--stop-timeout=60</ExtraParams>
   <TemplateURL>https://raw.githubusercontent.com/penalte/matrix-suite/main/templates/matrix-suite.xml</TemplateURL>
   <Config Name="Appdata" Target="/data" Default="/mnt/user/appdata/matrix-suite" Mode="rw" Description="Persistent databases, media, keys and runtime secret files. Choose a new directory for the first start." Type="Path" Display="always" Required="true" Mask="false"/>
+  <Config Name="Config owner UID" Target="PUID" Default="99" Mode="" Description="Host UID for editable service overrides. Unraid normally uses 99 (nobody)." Type="Variable" Display="advanced" Required="true" Mask="false"/>
+  <Config Name="Config owner GID" Target="PGID" Default="100" Mode="" Description="Host GID for editable service overrides. Unraid normally uses 100 (users)." Type="Variable" Display="advanced" Required="true" Mask="false"/>
   <Config Name="HTTP backend" Target="8080" Default="8080" Mode="tcp" Description="Backend HTTP port for your HTTPS reverse proxy." Type="Port" Display="always" Required="true" Mask="false"/>
   <Config Name="LiveKit media TCP" Target="30001" Default="30001" Mode="tcp" Description="Direct ICE over TCP. Keep the host and container port the same." Type="Port" Display="always" Required="true" Mask="false"/>
   <Config Name="LiveKit media UDP" Target="30002" Default="30002" Mode="udp" Description="Multiplexed WebRTC media. Keep the host and container port the same." Type="Port" Display="always" Required="true" Mask="false"/>

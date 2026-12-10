@@ -21,12 +21,17 @@ LABEL org.opencontainers.image.title="PENALTE Matrix Suite" \
       org.opencontainers.image.source="https://github.com/penalte/matrix-suite" \
       org.opencontainers.image.licenses="AGPL-3.0-only"
 USER root
+# Preserve the numeric accounts used by existing appdata volumes.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends nginx openssl postgresql-17 supervisor \
     && rm -rf /var/lib/apt/lists/* \
-    && useradd --system --no-create-home --user-group matrix-mas \
-    && useradd --system --no-create-home --user-group matrix-synapse \
-    && useradd --system --no-create-home --user-group matrix-rtc
+    && test "$(id -u postgres):$(id -g postgres)" = "100:102" \
+    && groupadd --system --gid 999 matrix-mas \
+    && groupadd --system --gid 998 matrix-synapse \
+    && groupadd --system --gid 997 matrix-rtc \
+    && useradd --system --no-create-home --uid 999 --gid matrix-mas matrix-mas \
+    && useradd --system --no-create-home --uid 998 --gid matrix-synapse matrix-synapse \
+    && useradd --system --no-create-home --uid 997 --gid matrix-rtc matrix-rtc
 
 COPY --from=mas /usr/local/bin/mas-cli /usr/local/bin/mas-cli
 COPY --from=mas /usr/local/share/mas-cli /usr/local/share/mas-cli
