@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Container version="2">
   <Name>PENALTE-Matrix-Suite</Name>
-  <Repository>ghcr.io/penalte/matrix-suite:edge</Repository>
+  <Repository>ghcr.io/penalte/matrix-suite:0.1.0</Repository>
   <Registry>https://github.com/penalte/matrix-suite/pkgs/container/matrix-suite</Registry>
   <Network>bridge</Network>
   <MyIP/>
@@ -21,7 +21,7 @@
   <Config Name="LiveKit media UDP" Target="30002" Default="30002" Mode="udp" Description="Multiplexed WebRTC media. Keep the host and container port the same." Type="Port" Display="always" Required="true" Mask="false"/>
   <Config Name="Matrix server name" Target="MATRIX_SERVER_NAME" Default="" Mode="" Description="DNS name used for Matrix IDs. For example, chat.example.org." Type="Variable" Display="always" Required="true" Mask="false"/>
   <Config Name="Public URL" Target="MATRIX_PUBLIC_URL" Default="" Mode="" Description="The external HTTPS origin. For example, https://chat.example.org." Type="Variable" Display="always" Required="true" Mask="false"/>
-  <Config Name="Trusted proxy network" Target="MATRIX_PROXY_CIDR" Default="" Mode="" Description="Optional NPM source IP or CIDR trusted to supply X-Forwarded-For." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="Trusted proxy address" Target="MATRIX_PROXY_CIDR" Default="" Mode="" Description="Set this behind NPM to the immediate source address observed by Matrix Suite. See the proxy guide." Type="Variable" Display="always" Required="false" Mask="false"/>
   <Config Name="LiveKit advertised IP" Target="MATRIX_RTC_NODE_IP" Default="" Mode="" Description="Optional reachable media IP when automatic detection is unsuitable." Type="Variable" Display="advanced" Required="false" Mask="false"/>
   <Config Name="TURN host" Target="MATRIX_TURN_HOST" Default="" Mode="" Description="Optional coturn hostname. Store the shared secret in appdata/secrets/turn." Type="Variable" Display="advanced" Required="false" Mask="false"/>
   <Config Name="TURN UDP port" Target="MATRIX_TURN_UDP_PORT" Default="" Mode="" Description="Optional external coturn UDP listener port." Type="Variable" Display="advanced" Required="false" Mask="false"/>

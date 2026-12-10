@@ -7,9 +7,10 @@ import re
 import secrets
 import shlex
 import subprocess
+import sys
 from urllib.parse import urlsplit
 
-from settings import apply_config_owner, prepare_config, render_native, resolve, seed, write
+from settings import apply_config_owner, directory, prepare_config, regular_file, render_native, resolve, seed, write
 
 
 RUNTIME = Path("/run/matrix-suite")
@@ -24,10 +25,14 @@ def config(name, content, user="root", mode=0o600):
 def secret(name, generate=None):
     path = SECRETS / name
     if not path.exists() and generate:
-        write(path, generate())
-    if path.exists() and (value := path.read_text().strip()):
-        return value
-    raise SystemExit(f"Provide a nonempty secret in {path}")
+        write(path, generate(), durable=True)
+    try:
+        with regular_file(path) as file:
+            if value := file.read().strip():
+                return value
+    except FileNotFoundError:
+        pass
+    raise SystemExit(f"Provide or restore the nonempty secret in {path}")
 
 
 def port(name):
@@ -69,13 +74,36 @@ def main():
         raise SystemExit("MATRIX_PUBLIC_URL must be an HTTPS origin or http://localhost for tests")
     if not re.fullmatch(r"[a-z0-9.-]+(?::[0-9]+)?", origin.netloc):
         raise SystemExit("MATRIX_PUBLIC_URL must use a lowercase DNS hostname and optional port")
+    try:
+        public_port = origin.port or (443 if origin.scheme == "https" else 80)
+    except ValueError:
+        raise SystemExit("MATRIX_PUBLIC_URL must use a valid TCP port") from None
+    node_ip = os.getenv("MATRIX_RTC_NODE_IP")
+    if node_ip:
+        try:
+            node_ip = str(ipaddress.ip_address(node_ip))
+        except ValueError:
+            raise SystemExit("MATRIX_RTC_NODE_IP must be a single IPv4 or IPv6 address") from None
+    proxy = os.getenv("MATRIX_PROXY_CIDR", "")
+    proxy_config = ""
+    if proxy:
+        try:
+            subnet = ipaddress.ip_network(proxy, strict=False)
+        except ValueError:
+            raise SystemExit("MATRIX_PROXY_CIDR must be an IPv4 or IPv6 address or CIDR") from None
+        proxy_config = f"set_real_ip_from {subnet};\nreal_ip_header X-Forwarded-For;"
+    else:
+        print("Warning: MATRIX_PROXY_CIDR is unset. Behind a reverse proxy, per-IP limits see the proxy address.", file=sys.stderr)
+    if name != origin.hostname:
+        print(f"Publish Matrix discovery on the server-name host {name}. See the reverse proxy guide.", file=sys.stderr)
 
     identity = Path("/data/server-name")
     if identity.exists() and identity.read_text().strip() != name:
         raise SystemExit("MATRIX_SERVER_NAME differs from the name initialized in /data")
     if not identity.exists():
-        write(identity, name + "\n")
-    SECRETS.mkdir(exist_ok=True, mode=0o700)
+        write(identity, name + "\n", durable=True)
+    directory(SECRETS, 0o700)
+    os.chown(SECRETS, 0, 0, follow_symlinks=False)
     SECRETS.chmod(0o700)
     config_owner = prepare_config()
     seed("postgresql.conf", "# PostgreSQL overrides. Database access is local to the container.\n")
@@ -117,8 +145,8 @@ def main():
     }
     registration = resolve("rtc-registration.yaml", registration)
     config("rtc-synapse.json", registration, "matrix-synapse")
-    config("rtc-auth.json", registration, "matrix-rtc")
-    write(RUNTIME / "livekit-key", rtc_key, "matrix-rtc")
+    config("rtc-auth.json", registration, "matrix-rtc-auth")
+    write(RUNTIME / "livekit-key", rtc_key, "matrix-rtc-auth")
 
     synapse = {
         "server_name": name,
@@ -184,8 +212,8 @@ def main():
         "keys": {"matrix-suite": rtc_key}, "room": {"auto_create": False},
         "webhook": {"api_key": "matrix-suite", "urls": ["http://127.0.0.1:8090/sfu_webhook"]},
     }
-    if node_ip := os.getenv("MATRIX_RTC_NODE_IP"):
-        livekit["rtc"].update({"node_ip": str(ipaddress.ip_address(node_ip)), "use_external_ip": False})
+    if node_ip:
+        livekit["rtc"].update({"node_ip": node_ip, "use_external_ip": False})
 
     if host := os.getenv("MATRIX_TURN_HOST"):
         if not re.fullmatch(r"[a-z0-9][a-z0-9.-]*", host):
@@ -220,17 +248,14 @@ def main():
     config("element.json", element, mode=0o644)
     config("well-known-client.json", {"m.homeserver": {"base_url": public},
         "org.matrix.msc4143.rtc_foci": [{"type": "livekit", "livekit_service_url": jwt}]}, mode=0o644)
-    config("well-known-server.json", {"m.server": f"{origin.hostname}:{origin.port or 443}"}, mode=0o644)
+    config("well-known-server.json", {"m.server": f"{origin.hostname}:{public_port}"}, mode=0o644)
 
     admin = Path("/srv/element-admin/index.html").read_text()
+    if admin.count("APP_CONFIG_PLACEHOLDER") != 1:
+        raise SystemExit("Element Admin HTML does not have exactly one runtime configuration placeholder")
     admin_options = resolve("element-admin.yaml", {"serverName": name})
     injected = base64.b64encode(json.dumps(admin_options).encode()).decode()
     write(RUNTIME / "admin.html", admin.replace("APP_CONFIG_PLACEHOLDER", injected), mode=0o644)
-    proxy = os.getenv("MATRIX_PROXY_CIDR", "")
-    proxy_config = (
-        f"set_real_ip_from {ipaddress.ip_network(proxy)};\nreal_ip_header X-Forwarded-For;"
-        if proxy else ""
-    )
     nginx = render_native("nginx.conf", "/opt/matrix-suite/nginx.conf", {
         "@SCHEME@": origin.scheme, "@TRUST@": proxy_config,
         "/data/config/nginx-extra.conf": str(RUNTIME / "nginx-extra.conf"),
@@ -246,6 +271,8 @@ def main():
         "LIVEKIT_SECRET_FROM_FILE": str(RUNTIME / "livekit-key"),
         "LIVEKIT_AS_REGISTRATION_FILE": str(RUNTIME / "rtc-auth.json"),
         "LIVEKIT_HS_SERVER_NAME": name, "LIVEKIT_URL": rtc,
+        "LIVEKIT_ROOM_SERVICE_URL": "http://127.0.0.1:7880",
+        "LIVEKIT_LOCAL_FEDERATION_URL": "http://127.0.0.1:8008",
         "LIVEKIT_CS_API_URL_OVERRIDES": f"{name}=http://127.0.0.1:8008",
     })
     if any(not re.fullmatch(r"[A-Z_][A-Z0-9_]*", key) or not isinstance(value, str)
@@ -253,7 +280,7 @@ def main():
         raise SystemExit("rtc-auth.yaml must contain environment variable names and string values")
     write(RUNTIME / "rtc-env", "".join(
         f"export {key}={shlex.quote(value)}\n" for key, value in rtc_environment.items()
-    ), "matrix-rtc")
+    ), "matrix-rtc-auth")
     apply_config_owner(config_owner)
 
 

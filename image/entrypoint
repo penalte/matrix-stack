@@ -21,16 +21,20 @@ if ! grep -Fxq "$pg_override" "$pg_data/postgresql.conf"; then
 fi
 
 stop_bootstrap_postgres() {
-    runuser -u postgres -- "$pg_bin/pg_ctl" -D "$pg_data" -w -m fast stop >/dev/null
+    if runuser -u postgres -- "$pg_bin/pg_ctl" -D "$pg_data" status >/dev/null 2>&1; then
+        runuser -u postgres -- "$pg_bin/pg_ctl" -D "$pg_data" -w -t 45 -m fast stop >/dev/null
+    fi
 }
 
-runuser -u postgres -- "$pg_bin/pg_ctl" -D "$pg_data" -w start \
-    -o "-c listen_addresses=127.0.0.1 -c unix_socket_directories=$pg_socket"
 trap stop_bootstrap_postgres EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+runuser -u postgres -- "$pg_bin/pg_ctl" -D "$pg_data" -w -t "${PGCTLTIMEOUT:-600}" start \
+    -o "-c listen_addresses=127.0.0.1 -c unix_socket_directories=$pg_socket"
 runuser -u postgres -- psql -q -v ON_ERROR_STOP=1 -d postgres \
     < /run/matrix-suite/bootstrap.sql
 stop_bootstrap_postgres
-trap - EXIT
+trap - EXIT TERM INT
 
 runuser -u matrix-synapse -- python -m synapse.app.homeserver \
     --config-path /run/matrix-suite/synapse.json --generate-keys

@@ -1,6 +1,6 @@
 services:
   matrix:
-    image: ${MATRIX_IMAGE:-ghcr.io/penalte/matrix-suite:edge}
+    image: ${MATRIX_IMAGE:-ghcr.io/penalte/matrix-suite:0.1.0}
     build:
       context: .
     env_file: .env

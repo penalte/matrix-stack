@@ -1,15 +1,18 @@
+from dataclasses import dataclass
 import os
 from pathlib import Path
 import pwd
 import re
 import stat
+import tempfile
 
 import yaml
 
 
 CONFIG = Path("/data/config")
-EFFECTIVE = CONFIG / "effective"
+EFFECTIVE = Path("/data/config-effective")
 ADMIN_CONFIG = Path("/data/config-admin")
+OVERRIDE_SECRETS = Path("/data/secrets/overrides")
 EDITABLE_OVERRIDES = (
     "synapse.yaml", "mas.yaml", "livekit.yaml", "rtc-auth.yaml", "rtc-registration.yaml",
     "element-web.yaml", "element-admin.yaml", "postgresql.conf",
@@ -28,6 +31,8 @@ def prepare_config():
     directory(CONFIG, 0o755)
     directory(EFFECTIVE, 0o755)
     directory(ADMIN_CONFIG, 0o700)
+    os.chown(EFFECTIVE, 0, 0, follow_symlinks=False)
+    EFFECTIVE.chmod(0o755)
     os.chown(ADMIN_CONFIG, 0, 0, follow_symlinks=False)
     ADMIN_CONFIG.chmod(0o700)
 
@@ -63,24 +68,36 @@ def regular_file(path):
     except OSError:
         raise SystemExit(f"Cannot open the configuration file {path}") from None
     file = os.fdopen(descriptor)
-    if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+    details = os.fstat(descriptor)
+    if not stat.S_ISREG(details.st_mode) or details.st_nlink != 1:
         file.close()
-        raise SystemExit(f"{path} must be a regular file")
+        raise SystemExit(f"{path} must be a regular file with no hard links")
     return file
 
 
-def write(path, content, user="root", mode=0o600):
+def write(path, content, user="root", mode=0o600, durable=False):
     account = pwd.getpwnam(user)
     if isinstance(content, str):
         content = content.encode()
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.unlink(missing_ok=True)
-    descriptor = os.open(temporary, os.O_CREAT | os.O_EXCL | os.O_WRONLY, mode)
-    with os.fdopen(descriptor, "wb") as file:
-        file.write(content)
-        os.fchown(file.fileno(), account.pw_uid, account.pw_gid)
-        os.fchmod(file.fileno(), mode)
-    temporary.replace(path)
+    descriptor, temporary_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
+    temporary = Path(temporary_name)
+    try:
+        with os.fdopen(descriptor, "wb") as file:
+            file.write(content)
+            os.fchown(file.fileno(), account.pw_uid, account.pw_gid)
+            os.fchmod(file.fileno(), mode)
+            if durable:
+                file.flush()
+                os.fsync(file.fileno())
+        temporary.replace(path)
+        if durable:
+            directory_fd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(directory_fd)
+            finally:
+                os.close(directory_fd)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def seed(name, content):
@@ -103,16 +120,24 @@ def merge(default, override):
 
 
 def redact(value):
+    if isinstance(value, SecretReference):
+        return "[redacted file reference]"
     if isinstance(value, list):
         return [redact(item) for item in value]
     if not isinstance(value, dict):
         return value
 
-    hidden = ("credential", "encryption", "key", "keys", "password", "secret", "secrets", "token")
+    hidden = (
+        "credential", "credentials", "encryption", "key", "keys", "pass", "password",
+        "private_key", "secret", "secret_access_key", "secret_key", "secrets", "token",
+    )
     result = {}
     for key, item in value.items():
         field = str(key).lower()
-        if field in hidden or field.endswith(("_credential", "_keys", "_password", "_secret", "_token")):
+        if (field in hidden
+            or field.endswith(("_credential", "_credentials", "_keys", "_pass", "_password", "_secret", "_token"))
+            or field.endswith(("_secret_key", "_private_key", "_secret_access_key"))
+            or (field in ("authorization", "proxy_authorization") and isinstance(item, str))):
             result[key] = "[redacted]"
         elif isinstance(item, str) and item.startswith(("postgres://", "postgresql://")):
             result[key] = "[redacted database URL]"
@@ -121,11 +146,53 @@ def redact(value):
     return result
 
 
+@dataclass(frozen=True)
+class SecretReference:
+    filename: str
+
+
+class OverrideLoader(yaml.SafeLoader):
+    pass
+
+
+def secret_reference(loader, node):
+    filename = loader.construct_scalar(node)
+    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,100}", filename):
+        raise yaml.constructor.ConstructorError(None, None, "A !secret value must be a filename", node.start_mark)
+    return SecretReference(filename)
+
+
+OverrideLoader.add_constructor("!secret", secret_reference)
+
+
+def resolve_value(name, value, allow_secrets):
+    if isinstance(value, list):
+        return [resolve_value(name, item, allow_secrets) for item in value]
+    if isinstance(value, dict):
+        return {key: resolve_value(name, item, allow_secrets) for key, item in value.items()}
+    if not isinstance(value, SecretReference):
+        return value
+    if not allow_secrets:
+        raise SystemExit(f"!secret is unavailable in public browser configuration ({name})")
+    directory = OVERRIDE_SECRETS / Path(name).stem
+    if any(path.is_symlink() for path in (OVERRIDE_SECRETS.parent, OVERRIDE_SECRETS, directory)):
+        raise SystemExit(f"Use regular directories for override secrets in {directory}")
+    path = directory / value.filename
+    try:
+        with regular_file(path) as file:
+            details = os.fstat(file.fileno())
+            if details.st_uid != 0 or details.st_mode & 0o077:
+                raise SystemExit(f"Override secret {path} must be root-owned with mode 0600 or stricter")
+            return file.read().rstrip("\r\n")
+    except FileNotFoundError:
+        raise SystemExit(f"Override secret {path} is missing") from None
+
+
 def resolve(name, defaults):
     path = seed(name, "# Add service settings here. Restart the container to apply changes.\n{}\n")
     try:
         with regular_file(path) as file:
-            override = yaml.safe_load(file)
+            override = yaml.load(file, Loader=OverrideLoader)
     except yaml.YAMLError as error:
         location = getattr(error, "problem_mark", None)
         line = f" at line {location.line + 1}" if location else ""
@@ -135,28 +202,33 @@ def resolve(name, defaults):
     if not isinstance(override, dict) or any(not isinstance(key, str) for key in override):
         raise SystemExit(f"{path} must contain a mapping with named settings")
     merged = merge(defaults, override)
+    resolved = resolve_value(name, merged, name not in ("element-web.yaml", "element-admin.yaml"))
     write(EFFECTIVE / name, yaml.safe_dump(redact(merged), sort_keys=False), mode=0o644)
-    return merged
+    return resolved
 
 
 def administrator_override(name):
-    # Older installs could put these files directly in config/. Only accept
-    # files that an administrator still owns and that are writable by root alone.
-    for path in (ADMIN_CONFIG / name, CONFIG / name):
-        try:
-            file = regular_file(path)
-        except FileNotFoundError:
-            continue
-        with file:
+    path = ADMIN_CONFIG / name
+    try:
+        with regular_file(path) as file:
             details = os.fstat(file.fileno())
             if details.st_uid != 0 or details.st_mode & 0o022:
                 raise SystemExit(f"Make {path} a root-owned regular file with mode 0644 or stricter")
             return file.read()
-    return None
+    except FileNotFoundError:
+        return None
 
 
 def render_native(name, source, replacements=None):
     override = administrator_override(name)
+    legacy = CONFIG / name
+    if override is None and (legacy.exists() or legacy.is_symlink()):
+        # Older images generated this default file in the editable directory.
+        if name != "nginx-extra.conf":
+            raise SystemExit(f"Review {legacy} and move your administrator override to {ADMIN_CONFIG / name}")
+        with regular_file(legacy) as file:
+            if file.read() != Path(source).read_text():
+                raise SystemExit(f"Review {legacy} and move your administrator override to {ADMIN_CONFIG / name}")
     content = Path(source).read_text() if override is None else override
     for placeholder, value in (replacements or {}).items():
         content = content.replace(placeholder, value)

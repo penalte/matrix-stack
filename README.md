@@ -12,7 +12,7 @@ Run Synapse, Matrix Authentication Service (MAS), Element Web, Element Admin, Ma
 | [Matrix Authentication Service](https://github.com/element-hq/matrix-authentication-service) | 1.31.0 | Delegated authentication, optional Pocket ID/OIDC |
 | [Element Web](https://github.com/element-hq/element-web) | 1.12.36 | Browser client and in-app calling |
 | [Element Admin](https://github.com/element-hq/element-admin) | 0.1.21 | Administration at `/admin/` |
-| [LiveKit](https://github.com/livekit/livekit) and [lk-jwt-service](https://github.com/element-hq/lk-jwt-service) | 1.14.0 and 0.11.0 | MatrixRTC signaling, authorization and media |
+| [LiveKit](https://github.com/livekit/livekit) and [lk-jwt-service](https://github.com/element-hq/lk-jwt-service) | 1.14.0 and 0.11.0 with a local routing patch | MatrixRTC signaling, authorization and media |
 | [PostgreSQL](https://www.postgresql.org/) | 17 | Separate Synapse and MAS databases in one instance |
 
 Version selections follow the [ESS Community 26.12.2 component set](https://github.com/element-hq/ess-helm/blob/26.12.2/charts/matrix-stack/values.yaml). Element Admin is built with a subpath patch for its assets, router and OAuth callback.
@@ -52,7 +52,9 @@ The [Matrix Suite template](templates/matrix-suite.xml) uses Unraid's version 2 
 
 Forward the entire HTTPS origin to port `8080/tcp` and enable WebSocket proxying. Matrix Suite routes `/_matrix/`, `/.well-known/matrix/`, `/auth/`, `/admin/` and `/livekit/` internally. Use identical public and container ports for LiveKit media, `30001/tcp` and `30002/udp`. Route media to the host through your firewall or NAT. An HTTP reverse proxy carries the signaling connection only. If ICE advertises the wrong address, set `MATRIX_RTC_NODE_IP` to an address reachable by clients. [LiveKit firewall requirements](https://docs.livekit.io/transport/self-hosting/ports-firewall/)
 
-Set `MATRIX_PROXY_CIDR` to the trusted upstream proxy address or CIDR if Matrix Suite should use its `X-Forwarded-For` header. Configure the upstream to supply an accurate client IP. For an NPM proxy host, enable Websockets Support, disable proxy caching, and use an HTTPS certificate for the configured public URL.
+Set `MATRIX_PROXY_CIDR` to the immediate trusted peer that reaches Matrix Suite and configure the upstream to supply an accurate client IP. Without it, per-IP rate limits behind NPM group clients by the proxy address. See [finding your proxy's address](docs/configuration.md#reverse-proxy-address-and-federation). Enable Websockets Support, disable proxy caching, and use an HTTPS certificate for the public URL.
+
+The bundled RTC authorization service creates LiveKit rooms and checks local homeserver tokens over loopback. Clients still receive the public WebSocket URL. The container needs external connectivity for features that use remote services, such as federation, Pocket ID, or an external TURN relay.
 
 Synapse and the web apps share the browser origin in this layout. Restrict `/admin/`, `/_synapse/admin/` and `/auth/api/admin/` to your management network at the proxy if the console is private. MAS and Synapse also enforce the authenticated user's permissions. [Synapse guidance on user-supplied media](https://element-hq.github.io/synapse/latest/setup/security.html#content-repository)
 
@@ -64,11 +66,11 @@ Synapse and the web apps share the browser origin in this layout. Restrict `/adm
 
 ## Data and first release
 
-The container creates editable service overrides under `/data/config/`. This is the `config/` folder inside the host directory mapped to `/data`. Inspect the generated settings in `config/effective/` and apply changes by editing the matching override and restarting the container. See [configuration files and precedence](docs/configuration.md).
+The container creates editable service overrides under `/data/config/`. This is the `config/` folder inside the host directory mapped to `/data`. Inspect the generated settings in `config-effective/` and apply changes by editing the matching override and restarting the container. See [configuration files and precedence](docs/configuration.md).
 
-Back up the complete `/data` volume while the container is stopped. It contains PostgreSQL, the Matrix signing key, authentication keys and media. Keep that backup private and test a restore to a fresh volume. Recreating the container with the same volume preserves identity and data. For an upgrade, retain a matching backup and record the previous image tag.
+Back up the complete `/data` volume while the container is stopped. It contains PostgreSQL, the Matrix signing key, authentication keys and media. Keep that backup private and test a restore to a fresh volume. The Docker and Unraid defaults use the pinned `0.1.0` release tag. When upgrading, keep the old image tag and a matching pre-upgrade backup. A database schema change can require restoring that backup before running the older image.
 
-The smoke check starts a fresh container, checks the public routes, signs in to Matrix through MAS, then verifies that the session and signing keys survive container replacement. Before a production rollout, verify login from Element X and Element Web, moderator access from Element Admin, encrypted media, and a two-way call including a forced TURN relay. See [development and release checks](docs/development.md).
+The smoke check starts a fresh container, checks the public routes and security headers, signs in through MAS, and requests real LiveKit room tokens from both MatrixRTC endpoints with the public URL unreachable from the container. It also checks that the session and signing keys survive container replacement. Before a production rollout, verify login from Element X and Element Web, moderator access from Element Admin, encrypted media, and a two-way call including a forced TURN relay. See [development and release checks](docs/development.md).
 
 ## License
 
