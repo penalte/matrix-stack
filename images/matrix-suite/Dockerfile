@@ -7,7 +7,7 @@ FROM oci.element.io/matrix-authentication-service:1.31.0@sha256:6010a05083a0a054
 FROM oci.element.io/element-web:v1.12.36@sha256:8812792403c7b9f94c0cd433bd2eb8dd9f1eb8a7908261aece71c1d5e2540561 AS web
 
 FROM ghcr.io/pnpm/pnpm:12@sha256:c1e1c5314d3d41c540c138073b33094f482ebbff3e8b6f80e3ad62157664377c AS pnpm
-FROM node:26-bullseye@sha256:784b1bb050f6bf8ccfdc28d9d07ad07d15ab9d72eee5867f875ba219abec2611 AS admin
+FROM node:26-trixie@sha256:dbb2466ce9312874d6fb2e7424c0b85a11ba3da17d1c322d0760c78c47d031ff AS admin
 COPY --from=pnpm /opt/pnpm /opt/pnpm
 ENV PATH="/opt/pnpm:${PATH}"
 WORKDIR /app
@@ -19,9 +19,15 @@ RUN tar -xzf /tmp/element-admin.tar.gz --strip-components=1 \
     && pnpm run build
 
 FROM oci.element.io/synapse:v1.167.0@sha256:f71842bcef5d2b5e233944500f60ac1e11220425dccb125f8e1212ec25e3138a
+# CI passes the release version and commit. Local builds keep these defaults.
+ARG VERSION=dev
+ARG REVISION=unknown
 LABEL org.opencontainers.image.title="PENALTE Matrix Suite" \
       org.opencontainers.image.description="Synapse, Matrix Authentication Service, Element Web, Element Admin and PostgreSQL" \
       org.opencontainers.image.source="https://github.com/penalte/matrix-stack" \
+      org.opencontainers.image.documentation="https://github.com/penalte/matrix-stack#readme" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.revision="${REVISION}" \
       org.opencontainers.image.licenses="AGPL-3.0-only"
 USER root
 # Keep the numeric accounts that existing appdata volumes already use.

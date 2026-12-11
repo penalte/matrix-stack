@@ -116,6 +116,14 @@ for name in rtc-as rtc-hs; do
 done
 start_rtc
 
+# A clean start logs no supervisor or Synapse configuration warnings.
+for container in "$suite" "$rtc"; do
+    if docker logs "$container" 2>&1 | grep -E 'CRIT Supervisor|Config is missing|trusted key server'; then
+        echo "$container logged a configuration warning at startup" >&2
+        exit 1
+    fi
+done
+
 # Homeserver routes. Calls are advertised on matrix-rtc's own origin.
 [[ $(curl -fsS "$suite_origin/") == *'<title'* ]]
 client=$(curl -fsS "$suite_origin/.well-known/matrix/client")

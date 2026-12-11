@@ -1,0 +1,59 @@
+name: Bug report
+description: Something in matrix-suite or matrix-rtc does not work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Report security issues privately through the [security policy](https://github.com/penalte/matrix-stack/security/policy), not here.
+        Remove tokens, passwords, keys and personal data from everything you paste.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The image tag you run. Both images should use the same one.
+      placeholder: "0.2.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: images
+    attributes:
+      label: Affected image
+      options:
+        - matrix-suite
+        - matrix-rtc
+        - Both, or not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: deployment
+    attributes:
+      label: Deployment
+      options:
+        - Docker Compose
+        - Unraid Docker Manager
+        - docker run
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: layout
+    attributes:
+      label: Layout
+      description: Where each image runs, the reverse proxy in front of each, and anything in between, such as a Cloudflare Tunnel.
+      placeholder: matrix-suite on Unraid behind Nginx Proxy Manager; matrix-rtc on a VPS behind Caddy.
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: The relevant part of `docker logs <container>`, redacted.
+      render: text

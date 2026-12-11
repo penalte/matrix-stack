@@ -142,6 +142,10 @@ def main():
         "public_baseurl": public.url + "/",
         "report_stats": False,
         "signing_key_path": "/data/synapse/signing.key",
+        "macaroon_secret_key": secret("synapse-macaroon", secrets.token_hex),
+        # Synapse's own default, set explicitly so it does not warn on every start.
+        "trusted_key_servers": [{"server_name": "matrix.org"}],
+        "suppress_key_server_warning": True,
         "media_store_path": "/data/synapse/media",
         "listeners": [{"port": 8008, "bind_addresses": ["127.0.0.1"], "type": "http",
                        "tls": False, "x_forwarded": True,

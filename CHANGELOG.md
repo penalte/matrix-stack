@@ -2,6 +2,23 @@
 
 All notable changes to this project are documented here. Both images share one version number. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- OCI labels with each image's release version, commit and documentation link.
+- Each release publishes a GitHub release with its changelog section.
+- Contributing guide, issue forms, pull request template and Dependabot updates for base images and GitHub Actions.
+
+### Changed
+
+- Synapse uses a generated macaroon secret in `/data/secrets/synapse-macaroon` and an explicit trusted key server, so it starts without configuration warnings. User sessions are unaffected, because MAS issues them.
+- supervisord no longer logs a critical warning on every start.
+
+### Removed
+
+- Migration of previews and native overrides from development builds that predate 0.1.0. Such installations should upgrade through 0.2.0.
+
 ## 0.2.0 - 2026-12-11
 
 Calls now run in a separate image. Read [Upgrading](docs/upgrading.md#010-to-020) before updating.

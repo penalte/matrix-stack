@@ -15,9 +15,15 @@ RUN tar -xzf /tmp/lk-jwt-service.tar.gz --strip-components=1 \
     && cargo build --locked --release --jobs 4 -p lk-jwt-service --bin lk-jwt-service
 
 FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+# CI passes the release version and commit. Local builds keep these defaults.
+ARG VERSION=dev
+ARG REVISION=unknown
 LABEL org.opencontainers.image.title="PENALTE Matrix RTC" \
       org.opencontainers.image.description="LiveKit and lk-jwt-service for PENALTE Matrix Suite calls" \
       org.opencontainers.image.source="https://github.com/penalte/matrix-stack" \
+      org.opencontainers.image.documentation="https://github.com/penalte/matrix-stack#readme" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.revision="${REVISION}" \
       org.opencontainers.image.licenses="AGPL-3.0-only"
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl nginx python3 python3-yaml supervisor \

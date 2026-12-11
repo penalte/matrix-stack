@@ -89,7 +89,7 @@ On each start, both images write the generated configuration to `config-effectiv
 
 | File | Image | Source |
 |---|---|---|
-| `synapse-db`, `mas-db`, `synapse-mas`, `mas-encryption`, `mas-rsa.pem` | matrix-suite | Generated on first start |
+| `synapse-db`, `synapse-macaroon`, `mas-db`, `synapse-mas`, `mas-encryption`, `mas-rsa.pem` | matrix-suite | Generated on first start |
 | `rtc-as`, `rtc-hs` | matrix-suite | Generated on first start |
 | `rtc-as`, `rtc-hs` | matrix-rtc | Copied from matrix-suite. See [Deployment](deployment.md#3-copy-the-call-tokens) |
 | `livekit-api` | matrix-rtc | Generated on first start |

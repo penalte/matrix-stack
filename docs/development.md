@@ -3,6 +3,7 @@
 ## Repository layout
 
 ```text
+.github/               CI workflow, Dependabot, issue forms and pull request template
 images/
   shared/              Python modules both images use: settings, secrets, environment checks
   matrix-suite/        Dockerfile, build/ helpers and runtime/ files for the homeserver image
@@ -36,6 +37,7 @@ bash tests/smoke.sh matrix-suite:local matrix-rtc:local
 The smoke test needs a Linux Docker Engine and binds its test ports to loopback. It runs both containers on a private network and checks:
 
 - that matrix-rtc refuses to start without the call tokens;
+- that both images start without supervisor or Synapse configuration warnings;
 - the public routes, security headers and route boundaries of both images;
 - MAS sign-in, and real LiveKit tokens through Synapse's forwarded endpoint and the legacy endpoint, with the public URLs unreachable from inside the containers;
 - that chat keeps working and the homeserver stays healthy while matrix-rtc is stopped;
@@ -50,9 +52,12 @@ The [Container images workflow](../.github/workflows/image.yml) runs on pushes t
 
 ## Release
 
-1. Update [CHANGELOG.md](../CHANGELOG.md) and point the Compose defaults, `.env` examples, templates and documentation at the new version.
-2. Run the workflow manually on `main` with **Publish** on and the version, such as `0.2.0`.
+1. In [CHANGELOG.md](../CHANGELOG.md), rename **Unreleased** to the version and date, such as `## 0.2.1 - 2026-12-20`. Point the Compose defaults, `.env` examples, templates and documentation at the new version.
+2. Run the workflow manually on `main` with **Publish** on and the version, such as `0.2.1`. The build job stops early if the changelog has no dated section for that version.
 3. The publish job pushes the tested images, without rebuilding them, to `ghcr.io/<owner>/matrix-suite` and `ghcr.io/<owner>/matrix-rtc`, each tagged with the version, the commit SHA and `edge`. It checks both images before pushing either, and refuses a version tag that already exists.
+4. It then creates the GitHub release `vX.Y.Z` on the tested commit, with the changelog section as its notes.
+
+Released images carry their version and commit in the `org.opencontainers.image.version` and `org.opencontainers.image.revision` labels.
 
 Before a release, also check by hand:
 
@@ -62,7 +67,7 @@ Before a release, also check by hand:
 
 ## Upstream components
 
-Component versions follow the [ESS Community component set](https://github.com/element-hq/ess-helm/blob/26.12.2/charts/matrix-stack/values.yaml). Base images and downloads are pinned by digest or checksum.
+Component versions follow the [ESS Community component set](https://github.com/element-hq/ess-helm/blob/26.12.2/charts/matrix-stack/values.yaml) and are updated by hand. Base images and downloads are pinned by digest or checksum. [Dependabot](../.github/dependabot.yml) proposes weekly updates to the GitHub Actions and to the Debian, Node, Rust and pnpm base images.
 
 matrix-rtc builds `lk-jwt-service` from source with a small patch, [`patch-lk-jwt-service.py`](../images/matrix-rtc/build/patch-lk-jwt-service.py). It keeps the public WebSocket URL in tokens while room management and the homeserver's federation API use separate addresses. If an upstream release adds these settings, remove the patch and rerun the smoke test.
 

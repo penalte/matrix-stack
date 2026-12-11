@@ -1,4 +1,6 @@
 #!/bin/bash
+# Initialize PostgreSQL and the runtime configuration, create the databases,
+# then hand over to supervisord.
 set -euo pipefail
 umask 077
 

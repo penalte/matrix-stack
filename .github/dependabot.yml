@@ -1,0 +1,30 @@
+# Weekly updates for the pinned GitHub Actions and base images.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  # Matrix and LiveKit components follow the ESS Community component set and are
+  # updated by hand. Dependabot refreshes the build and runtime base images only.
+  - package-ecosystem: docker
+    directories:
+      - /images/matrix-suite
+      - /images/matrix-rtc
+    schedule:
+      interval: weekly
+    allow:
+      - dependency-name: "debian"
+      - dependency-name: "node"
+      - dependency-name: "rust"
+      - dependency-name: "*pnpm*"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      base-images:
+        patterns: ["*"]

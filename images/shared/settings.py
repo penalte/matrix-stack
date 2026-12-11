@@ -12,7 +12,6 @@ from pathlib import Path
 import pwd
 import re
 import stat
-import sys
 import tempfile
 
 import yaml
@@ -25,16 +24,6 @@ SECRETS = Path("/data/secrets")
 OVERRIDE_SECRETS = SECRETS / "overrides"
 # Browser settings are public, so they cannot reference secret files.
 PUBLIC_OVERRIDES = ("element-web.yaml", "element-admin.yaml")
-# Images before Matrix Suite 0.1.0 wrote previews to config/effective/.
-LEGACY_PREVIEWS = CONFIG / "effective"
-LEGACY_PREVIEW_NAMES = tuple(
-    name + suffix
-    for name in (
-        "synapse.yaml", "mas.yaml", "livekit.yaml", "rtc-auth.yaml", "rtc-registration.yaml",
-        "element-web.yaml", "element-admin.yaml", "nginx.conf", "nginx-extra.conf", "supervisord.conf",
-    )
-    for suffix in ("", ".tmp")
-)
 
 # Editable files seeded during this start. PUID and PGID apply to these.
 _seeded = []
@@ -56,7 +45,6 @@ def prepare_config():
     EFFECTIVE.chmod(0o755)
     os.chown(ADMIN_CONFIG, 0, 0, follow_symlinks=False)
     ADMIN_CONFIG.chmod(0o700)
-    remove_legacy_previews()
 
     uid, gid = (os.getenv(variable, "") for variable in ("PUID", "PGID"))
     if not uid and not gid:
@@ -89,42 +77,6 @@ def secret(name, generate=None, missing=None):
     except FileNotFoundError:
         pass
     raise SystemExit(missing or f"Provide or restore the nonempty secret in {path}")
-
-
-def remove_legacy_previews():
-    # Earlier images wrote previews to config/effective/. Remove only those
-    # generated names through directory descriptors, so a renamed or replaced
-    # entry in the editable directory is never followed.
-    notice = f"Remove the obsolete {LEGACY_PREVIEWS}. Previews are now in {EFFECTIVE}."
-    try:
-        parent = os.open(CONFIG, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-    except OSError:
-        return
-    try:
-        try:
-            previews = os.open(LEGACY_PREVIEWS.name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
-                               dir_fd=parent)
-        except FileNotFoundError:
-            return
-        except OSError:
-            print(notice, file=sys.stderr)
-            return
-        try:
-            for name in LEGACY_PREVIEW_NAMES:
-                try:
-                    os.unlink(name, dir_fd=previews)
-                except (FileNotFoundError, IsADirectoryError, PermissionError):
-                    pass
-        finally:
-            os.close(previews)
-        try:
-            os.rmdir(LEGACY_PREVIEWS.name, dir_fd=parent)
-        except FileNotFoundError:
-            pass
-        except OSError:
-            print(notice, file=sys.stderr)
-    finally:
-        os.close(parent)
 
 
 def apply_config_owner(owner):
@@ -314,15 +266,8 @@ def administrator_override(name):
 
 
 def render_native(name, source, replacements=None):
+    """Return the administrator's override of a native file, or the bundled source."""
     override = administrator_override(name)
-    legacy = CONFIG / name
-    if override is None and (legacy.exists() or legacy.is_symlink()):
-        # Older images generated this default file in the editable directory.
-        if name != "nginx-extra.conf":
-            raise SystemExit(f"Review {legacy} and move your administrator override to {ADMIN_CONFIG / name}")
-        with regular_file(legacy) as file:
-            if file.read() != Path(source).read_text():
-                raise SystemExit(f"Review {legacy} and move your administrator override to {ADMIN_CONFIG / name}")
     content = Path(source).read_text() if override is None else override
     for placeholder, value in (replacements or {}).items():
         content = content.replace(placeholder, value)

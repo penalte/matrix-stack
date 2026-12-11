@@ -1,5 +1,8 @@
 # PENALTE Matrix Stack
 
+[![Container images](https://github.com/penalte/matrix-stack/actions/workflows/image.yml/badge.svg?branch=main)](https://github.com/penalte/matrix-stack/actions/workflows/image.yml)
+[![License: AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-blue)](LICENSE)
+
 Self-hosted Matrix chat and calls in two Docker images.
 
 - **matrix-suite** is the homeserver: Synapse, Matrix Authentication Service (MAS), Element Web, Element Admin and PostgreSQL in one container.
@@ -41,6 +44,20 @@ flowchart LR
 
 Both images are released together under one version. Always run the same tag on both.
 
+- `X.Y.Z` tags, such as `0.2.0`, are releases and never change.
+- `edge` is the most recent published build of `main`. Each published build is also tagged with its commit SHA.
+- The images are built for `linux/amd64`.
+
+## Scope
+
+The stack targets personal, family and small-community servers that one administrator runs.
+
+- One matrix-suite container serves one homeserver with its own PostgreSQL. It does not run Synapse workers or scale across hosts.
+- One matrix-rtc container serves the calls of one homeserver.
+- Configuration comes from a few environment variables, with optional YAML overrides for anything else ([Configuration](docs/configuration.md)).
+
+For larger or supported deployments, use Element's official Element Server Suite.
+
 ## Quick start
 
 You need two DNS names, such as `chat.example.org` for the homeserver and `rtc.example.org` for calls, and an HTTPS reverse proxy in front of each container.
@@ -76,6 +93,7 @@ The [deployment guide](docs/deployment.md) walks through each step, including re
 | [Unraid](docs/unraid.md) | Installing both templates in Docker Manager |
 | [Upgrading](docs/upgrading.md) | Moving from 0.1.0, where calls ran inside matrix-suite |
 | [Development](docs/development.md) | Building, testing and releasing the images |
+| [Contributing](CONTRIBUTING.md) | Reporting problems and proposing changes |
 | [Security policy](SECURITY.md) | Reporting vulnerabilities |
 | [Changelog](CHANGELOG.md) | Changes in each release |
 
