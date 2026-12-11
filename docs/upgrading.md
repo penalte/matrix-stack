@@ -2,6 +2,16 @@
 
 Back up matrix-suite's data directory before any upgrade, and run the same release on both images.
 
+## 0.2.2 to 0.2.3
+
+Set both images to `0.2.3` and restart them. No settings change.
+
+With single sign-on, the first sign-in of a new account no longer shows MAS's confirmation screen: the account takes the provider's username, display name and email address. To keep the screen, add the example in [Changing how sign-in works](configuration.md#changing-how-sign-in-works) to `mas.yaml`.
+
+A `mas.yaml` that lists the provider with id `01KF5QNHKZBS6DVJN4WQMX68AG` now changes the generated provider instead of replacing the whole list. If yours repeats every setting, it still works; you can cut it down to the settings you change. Check the result in `config-effective/mas.yaml`.
+
+On Unraid, the templates are now named `my-matrix-suite.xml` and `my-matrix-rtc.xml`. An existing container needs nothing: set **Repository** to the new tag in **Edit**. If `templates-user` also holds a copy such as `matrix-suite.xml`, remove it, as [Add the templates](unraid.md#add-the-templates) explains.
+
 ## 0.2.1 to 0.2.2
 
 Set both images to `0.2.2` and restart them. No settings change.
@@ -30,7 +40,7 @@ In 0.2.0, calls move out of matrix-suite into the new matrix-rtc image, which ca
 
 **Unraid.** Edit the container:
 
-- set **Repository** to `ghcr.io/penalte/matrix-suite:0.2.2`;
+- set **Repository** to `ghcr.io/penalte/matrix-suite:0.2.3`;
 - remove the `30001/tcp` and `30002/udp` port mappings and the **LiveKit advertised IP** variable (`MATRIX_RTC_NODE_IP`);
 - add the variable `MATRIX_RTC_URL` with your call hostname, such as `https://rtc.example.org`.
 
@@ -40,7 +50,7 @@ You can instead start from the updated template: download it over `my-matrix-sui
 
 1. Stop the old project from the repository root with `docker compose down`.
 2. Copy your `.env` to `deploy/matrix-suite/.env` and compare it with the new [`.env.example`](../deploy/matrix-suite/.env.example).
-3. Set `MATRIX_DATA_PATH` to your existing data directory, such as `../../data`, and `MATRIX_IMAGE` to `ghcr.io/penalte/matrix-suite:0.2.2` or a local build.
+3. Set `MATRIX_DATA_PATH` to your existing data directory, such as `../../data`, and `MATRIX_IMAGE` to `ghcr.io/penalte/matrix-suite:0.2.3` or a local build.
 4. Add `MATRIX_RTC_URL` and remove `MATRIX_RTC_NODE_IP`.
 5. Start it from `deploy/matrix-suite/` with `docker compose up -d`. The container is now named `matrix-suite`.
 

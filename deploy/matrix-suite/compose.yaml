@@ -4,7 +4,7 @@ name: matrix-suite
 
 services:
   matrix-suite:
-    image: ${MATRIX_IMAGE:-ghcr.io/penalte/matrix-suite:0.2.2}
+    image: ${MATRIX_IMAGE:-ghcr.io/penalte/matrix-suite:0.2.3}
     container_name: matrix-suite
     env_file: .env
     environment:
