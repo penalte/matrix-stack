@@ -1,0 +1,216 @@
+## LiveKit 1.14.0 settings for matrix-rtc's config/livekit.yaml.
+##
+## Every line starts with #. To use a setting, remove the first # from its line and from the
+## lines of the sections it sits in, then restart matrix-rtc. Lines that start with ## stay
+## comments. Uncomment only the settings you change. Values are LiveKit's defaults where a
+## Default line says so; values marked placeholder are examples to replace.
+## Your settings merge over matrix-rtc's own; config-effective/livekit.yaml shows the result.
+## Nested settings merge key by key, and a list replaces the default list.
+## Reference: https://github.com/livekit/livekit/blob/v1.14.0/config-sample.yaml
+##
+## Left out, because matrix-rtc sets them:
+##   port and bind_addresses: LiveKit's internal listener, behind matrix-rtc's nginx
+##   keys and webhook: the key lk-jwt-service signs call tokens with
+##   rtc.tcp_port and rtc.udp_port: ports 30001/tcp and 30002/udp, which your port mappings
+##     publish; rtc.port_range_start and rtc.port_range_end would turn the single UDP port off
+##   rtc.use_external_ip and rtc.node_ip: MATRIX_RTC_NODE_IP
+##   rtc.turn_servers: MATRIX_TURN_HOST and its ports
+##   room.auto_create: off, so only lk-jwt-service creates rooms
+## Left out, because matrix-rtc runs a single LiveKit server: redis, region, node_selector,
+##   signal_relay, psrpc.
+## Left out, because they need services or ports matrix-rtc does not have: turn (LiveKit's own
+##   TURN server; matrix-rtc uses yours through MATRIX_TURN_HOST), ingress, prometheus,
+##   debug_handler_port.
+
+
+## ==== room ====================================================================================
+## Settings for every call room.
+#room:
+#  ## Seconds a room stays open when nobody joins it.
+#  ## Default: 300
+#  empty_timeout: 300
+#  ## Seconds a room stays open after everyone leaves.
+#  ## Default: 20
+#  departure_timeout: 20
+#  ## Most people in one call. 0 means no limit.
+#  ## Default: 0
+#  max_participants: 0
+#  ## Codecs people may send. Default: every codec LiveKit supports.
+#  enabled_codecs:  ## placeholder
+#    - mime: audio/opus  ## placeholder
+#    - mime: video/vp8  ## placeholder
+#  ## Let a moderator unmute someone else's microphone or camera.
+#  ## Default: false
+#  enable_remote_unmute: false
+#  ## Buffer video, in milliseconds, for smoother playback at the cost of delay.
+#  playout_delay:
+#    ## Default: false
+#    enabled: false
+#    min: 100  ## placeholder
+#    max: 2000  ## placeholder
+#  ## Keep audio and video in sync when playout_delay is over 200 ms.
+#  ## Default: false
+#  sync_streams: false
+
+
+## ==== rtc =====================================================================================
+## How media reaches people.
+#rtc:
+#  ## STUN servers that clients use to find their own address. Default: Google's public ones.
+#  stun_servers:
+#    - stun.example.org:3478  ## placeholder
+#  ## Offer both the public and the private address, for clients on your own network as well.
+#  ## Default: false
+#  advertise_internal_ip: false
+#  ## Skip checking that the public address reaches this server, for networks that do not
+#  ## allow it.
+#  ## Default: false
+#  skip_external_ip_validation: false
+#  ## Lighter connection setup, which can fail behind NAT.
+#  ## Default: false
+#  use_ice_lite: false
+#  ## Network interfaces to use or skip. With both, only includes applies.
+#  interfaces:
+#    includes: []
+#    excludes: [docker0]  ## placeholder
+#  ## Addresses to use or skip, in CIDR form. With both, only includes applies.
+#  ips:
+#    includes: []
+#    excludes: [192.168.1.0/24]  ## placeholder
+#  ## Offer loopback addresses, for servers whose public address is on the loopback interface.
+#  ## Default: false
+#  enable_loopback_candidate: false
+#  ## Offer mDNS names. Slows LiveKit down; rarely needed.
+#  ## Default: false
+#  use_mdns: false
+#  ## Disconnect clients that do not acknowledge the connections LiveKit opens to them.
+#  ## Default: false
+#  strict_acks: false
+#  ## Bandwidth management: lower or pause video when a connection is congested.
+#  congestion_control:
+#    ## Default: true
+#    enabled: true
+#    ## Pause some video to keep the rest smooth on a congested connection.
+#    ## Default: false
+#    allow_pause: false
+#    ## Default: false
+#    use_send_side_bwe: false
+#    ## no-queue or pass-through.
+#    ## Default: no-queue
+#    send_side_bwe_pacer: no-queue
+#  ## Forward error correction, to repair lost video packets.
+#  flexfec:
+#    ## Default: false
+#    upstream_enabled: false
+#    ## Default: false
+#    downstream_enabled: false
+#  ## Fall back to TCP, or to TURN over TLS, when UDP is unstable.
+#  ## Default: true
+#  allow_tcp_fallback: true
+#  ## Round trip time, in milliseconds, under which TCP is tried before TURN over TLS. 0 always
+#  ## tries TCP.
+#  ## Default: 0
+#  tcp_fallback_rtt_threshold: 0
+#  ## Move a lossy UDP connection to TCP or TURN. Needs tcp_fallback_rtt_threshold above 0.
+#  ## Default: false
+#  allow_udp_unstable_fallback: false
+#  ## Packets buffered per video and audio track.
+#  ## Default: 500 and 200
+#  packet_buffer_size_video: 500
+#  packet_buffer_size_audio: 200
+#  ## Shortest time between key frame requests to a sender, by quality.
+#  pli_throttle:
+#    ## Default: 500ms, 1s and 1s
+#    low_quality: 500ms
+#    mid_quality: 1s
+#    high_quality: 1s
+#  ## Limit resent packets, as a share of the media sent. Off by default.
+#  rtx_budget:
+#    audio:
+#      max_ratio: 0.4  ## placeholder
+#      burst_bytes: 4000  ## placeholder
+#    video:
+#      max_ratio: 0.2  ## placeholder
+#      burst_bytes: 64000  ## placeholder
+#  ## Send packets in batches to use less CPU. Off by default.
+#  batch_io:
+#    batch_size: 128  ## placeholder
+#    max_flush_interval: 2ms  ## placeholder
+#  ## Bytes buffered per data channel. 0 means no limit.
+#  ## Default: 0
+#  data_channel_max_buffered_amount: 0
+#  ## Latency target for data tracks; older data is dropped on a congested connection.
+#  ## Default: 100ms
+#  datachannel_data_track_target_latency: 100ms
+
+
+## ==== audio ===================================================================================
+## Who counts as speaking.
+#audio:
+#  ## Level at which someone counts as speaking, from 0 (loudest) to 127.
+#  ## Default: 35
+#  active_level: 35
+#  ## Percentage of the time someone must be above active_level.
+#  ## Default: 40
+#  min_percentile: 40
+#  ## How often clients hear who is speaking, in milliseconds.
+#  ## Default: 400
+#  update_interval: 400
+#  ## Number of intervals to smooth speaking changes over.
+#  ## Default: 2
+#  smooth_intervals: 2
+#  ## Send redundant audio to clients that receive Opus only.
+#  ## Default: false
+#  active_red_encoding: false
+
+
+## ==== logging =================================================================================
+#logging:
+#  ## debug, info, warn or error.
+#  ## Default: info
+#  level: info
+#  ## Level for the WebRTC library's own messages.
+#  ## Default: error
+#  pion_level: error
+#  ## Write each message as JSON.
+#  ## Default: false
+#  json: false
+#  ## Log only a sample of repeated messages.
+#  ## Default: false
+#  sample: false
+
+
+## ==== limit ===================================================================================
+## Limits for this server. -1 turns a node limit off; 0 means no limit for the others.
+#limit:
+#  ## Tracks in and out. Default: 400 per CPU, up to 8000.
+#  num_tracks: 8000  ## placeholder
+#  ## Bandwidth, in bytes per second.
+#  ## Default: 1_000_000_000
+#  bytes_per_sec: 1_000_000_000
+#  ## Tracks one person can receive at once. More wait until one stops.
+#  ## Default: 0
+#  subscription_limit_video: 0
+#  subscription_limit_audio: 0
+#  ## Sizes, in bytes, and lengths, in characters.
+#  ## Default: 524288, 65536, 2048, 256 and 256
+#  max_metadata_size: 524288
+#  max_attributes_size: 65536
+#  max_lk_attributes_size: 2048
+#  max_room_name_length: 256
+#  max_participant_identity_length: 256
+#  ## Largest message from a client, from an agent and to the API, in bytes.
+#  ## Default: 2097152, 2097152 and 10485760
+#  signal_message_size_limit: 2097152
+#  agent_signal_message_size_limit: 2097152
+#  max_api_request_body_size: 10485760
+
+
+## ==== token_revocation ========================================================================
+## Reject the old call tokens of someone removed from a call or whose permissions changed.
+#token_revocation:
+#  ## Default: false
+#  enabled: false
+#  ## How long a revocation is kept. Keep it longer than call tokens are valid.
+#  ## Default: 11m10s
+#  ttl: 11m10s

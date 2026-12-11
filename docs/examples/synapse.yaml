@@ -1,0 +1,1063 @@
+## Synapse 1.167.0 settings for matrix-suite's config/synapse.yaml.
+##
+## Every line starts with #. To use a setting, remove the first # from its lines, then
+## restart matrix-suite. Lines that start with ## stay comments.
+## Your settings merge over matrix-suite's own; config-effective/synapse.yaml shows the result.
+## Nested settings merge key by key, and a list replaces the default list.
+## Keep secrets out of this file: write key: !secret name, and put the value in
+## secrets/overrides/synapse/name, owned by root with mode 0600.
+## Reference: https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html
+##
+## Left out, because matrix-suite sets them:
+##   server_name: MATRIX_SERVER_NAME
+##   pid_file: the container's process supervisor
+##   daemonize: the container's process supervisor
+##   print_pidfile: the container's process supervisor
+##   public_baseurl: MATRIX_PUBLIC_URL
+##   serve_server_wellknown: matrix-suite's nginx, which serves /.well-known itself
+##   extra_well_known_client_content: matrix-suite's nginx, which serves /.well-known itself
+##   listeners: matrix-suite's internal listener, behind its nginx
+##   matrix_authentication_service: the bundled MAS
+##   tls_certificate_path: your reverse proxy, which terminates TLS
+##   tls_private_key_path: your reverse proxy, which terminates TLS
+##   database: the bundled PostgreSQL
+##   databases: the bundled PostgreSQL
+##   log_config: the container's log output
+##   media_store_path: /data/synapse/media
+##   turn_uris: MATRIX_TURN_HOST and its ports
+##   turn_shared_secret: secrets/turn, with MATRIX_TURN_HOST
+##   turn_shared_secret_path: secrets/turn, with MATRIX_TURN_HOST
+##   matrix_rtc: calls, when MATRIX_RTC_URL is set
+##   app_service_config_files: calls, when MATRIX_RTC_URL is set. To add a bridge, also list
+##     /run/matrix-suite/rtc-registration.json, because lists replace the default
+##   macaroon_secret_key: secrets/synapse-macaroon
+##   macaroon_secret_key_path: secrets/synapse-macaroon
+##   signing_key_path: /data/synapse/signing.key
+##
+## Left out, because they cannot work in this container:
+##   modules: modules need Python packages the image does not include
+##   use_frozen_dicts: it is a development setting
+##   manhole: it needs a listener the container does not expose
+##   manhole_settings: it needs a listener the container does not expose
+##   enable_metrics: it needs a metrics listener the container does not expose
+##
+## Left out, because Synapse refuses them alongside MAS:
+##   enable_registration_captcha, enable_registration, enable_3pid_changes, session_lifetime,
+##   refresh_token_lifetime, nonrefreshable_access_token_lifetime, login_via_existing_session,
+##   password_config, user_consent
+##
+## Left out from Captcha, because MAS handles sign-up; its captcha is in mas.yaml:
+##   recaptcha_public_key, recaptcha_public_key_path, recaptcha_private_key,
+##   recaptcha_private_key_path, recaptcha_siteverify_api
+##
+## Left out from User session management, because MAS manages sessions; Synapse refuses these
+## options alongside it:
+##   refreshable_access_token_lifetime, ui_auth
+##
+## Left out from Single sign-on integration, because MAS handles sign-in; single sign-on belongs
+## in mas.yaml:
+##   saml2_config, oidc_providers, cas_config, sso, jwt_config
+##
+## Left out from Coordinating workers, because matrix-suite runs a single Synapse process:
+##   worker_replication_secret, worker_replication_secret_path, start_pushers, pusher_instances,
+##   send_federation, federation_sender_instances, instance_map, stream_writers,
+##   outbound_federation_restricted_to, run_background_tasks_on, task_scheduler,
+##   update_user_directory_from_worker, notify_appservices_from_worker,
+##   media_instance_running_background_jobs, redis
+##
+## Left out from Individual worker configuration, because matrix-suite runs a single Synapse
+## process:
+##   worker_app, worker_name, worker_listeners, worker_manhole, worker_daemonize,
+##   worker_pid_file, worker_log_config
+
+
+## ==== Server ==================================================================================
+
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#user_agent_suffix
+#user_agent_suffix: ' (I''m a teapot; Linux x86_64)'
+
+## Where to send browsers that open the server's root page.
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#web_client_location
+#web_client_location: https://riot.example.com/
+
+## Default: 0
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#soft_file_limit
+#soft_file_limit: 3
+
+## Share users' online status. Turning it off saves server load.
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#presence
+#presence:
+#  enabled: false
+#  include_offline_users_on_sync: false
+
+## Only signed-in users can look up profiles.
+## Default: false
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#require_auth_for_profile_requests
+#require_auth_for_profile_requests: true
+
+## Only show profiles to users who share a room.
+## Default: false
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#limit_profile_requests_to_users_who_share_rooms
+#limit_profile_requests_to_users_who_share_rooms: true
+
+## Include the inviter's name and avatar in invites.
+## Default: true
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#include_profile_data_on_invite
+#include_profile_data_on_invite: false
+
+## Default: false
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#include_profile_updates_in_sync
+#include_profile_updates_in_sync: true
+
+## Let anyone read the public room directory without signing in.
+## Default: false
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#allow_public_rooms_without_auth
+#allow_public_rooms_without_auth: true
+
+## Let other servers read your public room directory.
+## Default: false
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#allow_public_rooms_over_federation
+#allow_public_rooms_over_federation: true
+
+## Room version for new rooms.
+## Default: '12'
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#default_room_version
+#default_room_version: '8'
+
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#gc_thresholds
+#gc_thresholds:
+#- 700
+#- 10
+#- 10
+
+## Default: [1s, 10s, 30s]
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#gc_min_interval
+#gc_min_interval:
+#- 1s
+#- 10s
+#- 1m
+
+## Default: 100
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#filter_timeline_limit
+#filter_timeline_limit: 5000
+
+## Only admins can send invites.
+## Default: false
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#block_non_admin_invites
+#block_non_admin_invites: true
+
+## Message search on the server.
+## Default: true
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#enable_search
+#enable_search: false
+
+## Default: [127.0.0.0/8, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 192.0...
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#ip_range_blacklist
+#ip_range_blacklist:
+#- 127.0.0.0/8
+#- 10.0.0.0/8
+#- 172.16.0.0/12
+#- 192.168.0.0/16
+#- 100.64.0.0/10
+#- 192.0.0.0/24
+#- 169.254.0.0/16
+#- 192.88.99.0/24
+#- 198.18.0.0/15
+#- 192.0.2.0/24
+#- 198.51.100.0/24
+#- 203.0.113.0/24
+#- 224.0.0.0/4
+#- ::1/128
+#- fe80::/10
+#- fc00::/7
+#- 2001:db8::/32
+#- ff00::/8
+#- fec0::/10
+
+## Default: []
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#ip_range_whitelist
+#ip_range_whitelist:
+#- 192.168.1.1
+
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#http_proxy
+#http_proxy: http://USERNAME:PASSWORD@10.0.1.1:8080/
+
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#https_proxy
+#https_proxy: http://USERNAME:PASSWORD@proxy.example.com:8080/
+
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#no_proxy_hosts
+#no_proxy_hosts:
+#- master.hostname.example.com
+#- 10.1.0.0/16
+#- 172.30.0.0/16
+
+## Default: 10
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#dummy_events_threshold
+#dummy_events_threshold: 5
+
+## Remove devices that have not been used for this long.
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#delete_stale_devices_after
+#delete_stale_devices_after: 1y
+
+## Outgoing email for notifications. Put smtp_pass in a secret: smtp_pass: !secret smtp, with
+## the file in secrets/overrides/synapse/smtp.
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#email
+#email:
+#  smtp_host: mail.example.org
+#  smtp_port: 587
+#  smtp_user: matrix@example.org
+#  smtp_pass: !secret smtp
+#  require_transport_security: true
+#  notif_from: '%(app)s <matrix@example.org>'
+#  app_name: Matrix
+#  enable_notifs: true
+#  client_base_url: https://chat.example.org
+
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#max_event_delay_duration
+#max_event_delay_duration: 24h
+
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#user_types
+#user_types:
+#  default_user_type: custom
+#  extra_user_types:
+#  - custom
+#  - custom2
+
+
+## ==== Homeserver blocking =====================================================================
+
+## Contact address shown in some error messages.
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#admin_contact
+#admin_contact: mailto:admin@server.com
+
+## Maintenance mode: refuse all actions except by admins.
+## Default: false
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#hs_disabled
+#hs_disabled: true
+
+## Message shown in maintenance mode.
+## Default: Homeserver is currently blocked
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#hs_disabled_message
+#hs_disabled_message: Reason for why the HS is blocked
+
+## Limit the number of monthly active users.
+## Default: false
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#limit_usage_by_mau
+#limit_usage_by_mau: true
+
+## Monthly active user limit.
+## Default: 0
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#max_mau_value
+#max_mau_value: 50
+
+## Default: 0
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#mau_trial_days
+#mau_trial_days: 5
+
+## Default: {}
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#mau_appservice_trial_days
+#mau_appservice_trial_days:
+#  my_appservice_id: 3
+#  another_appservice_id: 6
+
+## Default: true
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#mau_limit_alerting
+#mau_limit_alerting: false
+
+## Default: false
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#mau_stats_only
+#mau_stats_only: true
+
+## Default: []
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#mau_limit_reserved_threepids
+#mau_limit_reserved_threepids:
+#- medium: email
+#  address: reserved_user@example.com
+
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#server_context
+#server_context: context
+
+## Refuse to join very large rooms on other servers.
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#limit_remote_rooms
+#limit_remote_rooms:
+#  enabled: true
+#  complexity: 0.5
+#  complexity_error: I can't let you do that, Dave.
+#  admins_can_join: true
+
+## Default: true
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#require_membership_for_aliases
+#require_membership_for_aliases: false
+
+## Default: true
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#allow_per_room_profiles
+#allow_per_room_profiles: false
+
+## Largest avatar file users can set.
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#max_avatar_size
+#max_avatar_size: 10M
+
+## Image types allowed as avatars.
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#allowed_avatar_mimetypes
+#allowed_avatar_mimetypes:
+#- image/png
+#- image/jpeg
+#- image/gif
+
+## How long the content of deleted messages is kept.
+## Default: 7d
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#redaction_retention_period
+#redaction_retention_period: 28d
+
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#redaction_allowed_period
+#redaction_allowed_period: 7d
+
+## How long rooms everyone left and forgot are kept.
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#forgotten_room_retention_period
+#forgotten_room_retention_period: 28d
+
+## How long users' IP addresses and user agents are kept.
+## Default: 28d
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#user_ips_max_age
+#user_ips_max_age: 14d
+
+## Default: true
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#request_token_inhibit_3pid_errors
+#request_token_inhibit_3pid_errors: true
+
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#next_link_domain_whitelist
+#next_link_domain_whitelist:
+#- matrix.org
+
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#templates
+#templates:
+#  custom_template_directory: /path/to/custom/templates/
+
+## Message retention policies: how long messages are kept.
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#retention
+#retention:
+#  enabled: true
+#  default_policy:
+#    max_lifetime: 1y
+#  allowed_lifetime_min: 1d
+#  allowed_lifetime_max: 1y
+#  purge_jobs:
+#  - longest_max_lifetime: 3d
+#    interval: 12h
+#  - shortest_max_lifetime: 3d
+#    interval: 1d
+
+
+## ==== TLS =====================================================================================
+
+## Check other servers' TLS certificates. Keep this on: the example turns it off.
+## Default: true
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#federation_verify_certificates
+#federation_verify_certificates: false
+
+## Default: '1'
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#federation_client_minimum_tls_version
+#federation_client_minimum_tls_version: '1.2'
+
+## Default: []
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#federation_certificate_verification_whitelist
+#federation_certificate_verification_whitelist:
+#- lon.example.com
+#- '*.domain.com'
+#- '*.onion'
+
+## Default: []
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#federation_custom_ca_list
+#federation_custom_ca_list:
+#- myCA1.pem
+#- myCA2.pem
+#- myCA3.pem
+
+
+## ==== Federation ==============================================================================
+
+## Federate only with these servers. An empty list turns federation off.
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#federation_domain_whitelist
+#federation_domain_whitelist:
+#- lon.example.com
+#- nyc.example.com
+#- syd.example.com
+
+## Default: false
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#federation_whitelist_endpoint_enabled
+#federation_whitelist_endpoint_enabled: true
+
+## Default: []
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#federation_metrics_domains
+#federation_metrics_domains:
+#- matrix.org
+#- example.com
+
+## Let other servers look up your users' profiles.
+## Default: true
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#allow_profile_lookup_over_federation
+#allow_profile_lookup_over_federation: false
+
+## Let other servers see your users' device names.
+## Default: false
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#allow_device_name_lookup_over_federation
+#allow_device_name_lookup_over_federation: true
+
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#federation
+#federation:
+#  client_timeout: 180s
+#  max_short_retry_delay: 7s
+#  max_long_retry_delay: 100s
+#  max_short_retries: 5
+#  max_long_retries: 20
+#  destination_min_retry_interval: 30s
+#  destination_retry_multiplier: 5
+#  destination_max_retry_interval: 12h
+
+
+## ==== Caching =================================================================================
+
+## Number of events kept in memory.
+## Default: 10K
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#event_cache_size
+#event_cache_size: 15K
+
+## Cache sizes. Raise global_factor on a server with spare memory.
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#caches
+#caches:
+#  global_factor: 1.0
+#  per_cache_factors:
+#    get_users_who_share_room_with_user: 2.0
+#  sync_response_cache_duration: 2m
+#  cache_autotuning:
+#    max_cache_memory_usage: 1024M
+#    target_cache_memory_usage: 758M
+#    min_cache_ttl: 5m
+
+
+## ==== Ratelimiting ============================================================================
+## matrix-suite sets rc_message and rc_delayed_event_mgmt for calls; values you set replace
+## them.
+
+## Default: {per_second: 0.2, burst_count: 10.0}
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#rc_message
+#rc_message:
+#  per_second: 0.5
+#  burst_count: 15.0
+
+## Default: {per_second: 0.17, burst_count: 3.0}
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#rc_registration
+#rc_registration:
+#  per_second: 0.15
+#  burst_count: 2.0
+
+## Default: {per_second: 0.1, burst_count: 5.0}
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#rc_registration_token_validity
+#rc_registration_token_validity:
+#  per_second: 0.3
+#  burst_count: 6.0
+
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#rc_login
+#rc_login:
+#  address:
+#    per_second: 0.15
+#    burst_count: 5.0
+#  account:
+#    per_second: 0.18
+#    burst_count: 4.0
+#  failed_attempts:
+#    per_second: 0.19
+#    burst_count: 7.0
+
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#rc_admin_redaction
+#rc_admin_redaction:
+#  per_second: 1.0
+#  burst_count: 50.0
+
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#rc_joins
+#rc_joins:
+#  local:
+#    per_second: 0.2
+#    burst_count: 15.0
+#  remote:
+#    per_second: 0.03
+#    burst_count: 12.0
+
+## Default: {per_second: 1.0, burst_count: 10.0}
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#rc_joins_per_room
+#rc_joins_per_room:
+#  per_second: 1.0
+#  burst_count: 10.0
+
+## Default: {per_second: 0.003, burst_count: 5.0}
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#rc_3pid_validation
+#rc_3pid_validation:
+#  per_second: 0.003
+#  burst_count: 5.0
+
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#rc_invites
+#rc_invites:
+#  per_room:
+#    per_second: 0.5
+#    burst_count: 5.0
+#  per_user:
+#    per_second: 0.004
+#    burst_count: 3.0
+#  per_issuer:
+#    per_second: 0.5
+#    burst_count: 5.0
+
+## Default: {per_second: 0.2, burst_count: 10.0}
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#rc_third_party_invite
+#rc_third_party_invite:
+#  per_second: 0.2
+#  burst_count: 10.0
+
+## Default: {per_second: 10.0, burst_count: 50.0}
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#rc_media_create
+#rc_media_create:
+#  per_second: 10.0
+#  burst_count: 50.0
+
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#rc_federation
+#rc_federation:
+#  window_size: 750
+#  sleep_limit: 15
+#  sleep_delay: 400
+#  reject_limit: 40
+#  concurrent: 5
+
+## Default: {per_user: {per_second: 0.1, burst_count: 1.0}}
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#rc_presence
+#rc_presence:
+#  per_user:
+#    per_second: 0.05
+#    burst_count: 1.0
+
+## Default: {per_second: 1.0, burst_count: 5.0}
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#rc_delayed_event_mgmt
+#rc_delayed_event_mgmt:
+#  per_second: 2.0
+#  burst_count: 20.0
+
+## Default: {per_second: 1.0, burst_count: 5.0}
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#rc_reports
+#rc_reports:
+#  per_second: 2.0
+#  burst_count: 20.0
+
+## Default: {per_second: 0.016, burst_count: 10.0}
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#rc_room_creation
+#rc_room_creation:
+#  per_second: 1.0
+#  burst_count: 5.0
+
+## Default: {per_second: 0.016, burst_count: 200.0}
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#rc_user_directory
+#rc_user_directory:
+#  per_second: 0.016
+#  burst_count: 200.0
+
+## Default: {per_second: 1.0, burst_count: 500.0}
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#rc_profile
+#rc_profile:
+#  per_second: 1.0
+#  burst_count: 500.0
+
+## Default: 50
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#federation_rr_transactions_per_room_per_second
+#federation_rr_transactions_per_room_per_second: 40
+
+
+## ==== Media Store =============================================================================
+
+## Require sign-in to download media.
+## Default: true
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#enable_authenticated_media
+#enable_authenticated_media: false
+
+## Serve media from this server.
+## Default: true
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#enable_media_repo
+#enable_media_repo: false
+
+## Default: true
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#enable_local_media_storage
+#enable_local_media_storage: false
+
+## Default: 5
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#max_pending_media_uploads
+#max_pending_media_uploads: 5
+
+## Default: 24h
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#unused_expiration_time
+#unused_expiration_time: 1h
+
+## Default: []
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#media_storage_providers
+#media_storage_providers:
+#- module: file_system
+#  store_local: false
+#  store_remote: false
+#  store_synchronous: false
+#  config:
+#    directory: /mnt/some/other/directory
+
+## Largest file users can upload. Raise your reverse proxy's limit to match.
+## Default: 50M
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#max_upload_size
+#max_upload_size: 60M
+
+## Upload quotas per user over time.
+## Default: []
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#media_upload_limits
+#media_upload_limits:
+#- time_period: 1h
+#  max_size: 100M
+#  info_uri: https://example.com/quota#hour
+#- time_period: 1w
+#  max_size: 500M
+#  info_uri: https://example.com/quota
+#  can_upgrade: true
+
+## Largest image Synapse makes thumbnails of.
+## Default: 32M
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#max_image_pixels
+#max_image_pixels: 35M
+
+## Default: 500MiB
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#remote_media_download_burst_count
+#remote_media_download_burst_count: 200M
+
+## Default: 87KiB
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#remote_media_download_per_second
+#remote_media_download_per_second: 40K
+
+## Default: []
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#prevent_media_downloads_from
+#prevent_media_downloads_from:
+#- evil.example.org
+#- evil2.example.org
+
+## Make thumbnails at the size clients ask for.
+## Default: false
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#dynamic_thumbnails
+#dynamic_thumbnails: true
+
+## Default: [{width: 32, height: 32, method: crop}, {width: 96, height: 96, method: crop}...
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#thumbnail_sizes
+#thumbnail_sizes:
+#- width: 32
+#  height: 32
+#  method: crop
+#- width: 96
+#  height: 96
+#  method: crop
+#- width: 320
+#  height: 240
+#  method: scale
+#- width: 640
+#  height: 480
+#  method: scale
+#- width: 800
+#  height: 600
+#  method: scale
+
+## Delete media that has not been used for this long.
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#media_retention
+#media_retention:
+#  local_media_lifetime: 90d
+#  remote_media_lifetime: 14d
+
+## Link previews. Synapse also needs url_preview_ip_range_blacklist.
+## Default: false
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#url_preview_enabled
+#url_preview_enabled: true
+
+## Addresses link previews must never fetch, such as your LAN.
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#url_preview_ip_range_blacklist
+#url_preview_ip_range_blacklist:
+#- 127.0.0.0/8
+#- 10.0.0.0/8
+#- 172.16.0.0/12
+#- 192.168.0.0/16
+#- 100.64.0.0/10
+#- 192.0.0.0/24
+#- 169.254.0.0/16
+#- 192.88.99.0/24
+#- 198.18.0.0/15
+#- 192.0.2.0/24
+#- 198.51.100.0/24
+#- 203.0.113.0/24
+#- 224.0.0.0/4
+#- ::1/128
+#- fe80::/10
+#- fc00::/7
+#- 2001:db8::/32
+#- ff00::/8
+#- fec0::/10
+
+## Default: []
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#url_preview_ip_range_whitelist
+#url_preview_ip_range_whitelist:
+#- 192.168.1.1
+
+## Default: []
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#url_preview_url_blacklist
+#url_preview_url_blacklist:
+#- username: '*'
+#- netloc: google.com
+#- netloc: '*.google.com'
+#- scheme: http
+#- netloc: www.acme.com
+#  path: /foo
+#- netloc: ^[0-9]+.[0-9]+.[0-9]+.[0-9]+$
+
+## Default: 10M
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#max_spider_size
+#max_spider_size: 8M
+
+## Default: [en]
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#url_preview_accept_language
+#url_preview_accept_language:
+#- en-UK
+#- en-US;q=0.9
+#- fr;q=0.8
+#- '*;q=0.7'
+
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#oembed
+#oembed:
+#  disable_default_providers: true
+#  additional_providers:
+#  - oembed/my_providers.json
+
+
+## ==== TURN ====================================================================================
+## These are for one-to-one calls in clients that use Synapse's TURN settings. Element Call uses
+## matrix-rtc instead.
+
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#turn_username
+#turn_username: TURNSERVER_USERNAME
+
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#turn_password
+#turn_password: TURNSERVER_PASSWORD
+
+## Default: 1h
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#turn_user_lifetime
+#turn_user_lifetime: 2h
+
+## Default: true
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#turn_allow_guests
+#turn_allow_guests: false
+
+
+## ==== Registration ============================================================================
+## MAS creates accounts, so sign-up settings belong in mas.yaml. Options for Synapse's own sign-
+## up flow have no effect here.
+
+## Default: false
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#enable_registration_without_verification
+#enable_registration_without_verification: true
+
+## Default: []
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#registrations_require_3pid
+#registrations_require_3pid:
+#- email
+#- msisdn
+
+## Default: false
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#disable_msisdn_registration
+#disable_msisdn_registration: true
+
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#allowed_local_3pids
+#allowed_local_3pids:
+#- medium: email
+#  pattern: ^[^@]+@matrix\.org$
+#- medium: email
+#  pattern: ^[^@]+@vector\.im$
+#- medium: msisdn
+#  pattern: ^44\d{10}$
+
+## Default: true
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#enable_3pid_lookup
+#enable_3pid_lookup: false
+
+## Default: false
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#registration_requires_token
+#registration_requires_token: true
+
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#registration_shared_secret
+#registration_shared_secret: <PRIVATE STRING>
+
+## Reads registration_shared_secret from a file instead. Set only one of the two.
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#registration_shared_secret_path
+#registration_shared_secret_path: /path/to/secrets/file
+
+## Default: 12
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#bcrypt_rounds
+#bcrypt_rounds: 14
+
+## Default: false
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#allow_guest_access
+#allow_guest_access: true
+
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#default_identity_server
+#default_identity_server: https://matrix.org
+
+## Default: {}
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#account_threepid_delegates
+#account_threepid_delegates:
+#  msisdn: http://localhost:8090
+
+## Default: true
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#enable_set_displayname
+#enable_set_displayname: false
+
+## Default: true
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#enable_set_avatar_url
+#enable_set_avatar_url: false
+
+## Rooms new users join automatically.
+## Default: []
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#auto_join_rooms
+#auto_join_rooms:
+#- '#exampleroom:example.com'
+#- '#anotherexampleroom:example.com'
+
+## Create the auto-join rooms if they do not exist.
+## Default: true
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#autocreate_auto_join_rooms
+#autocreate_auto_join_rooms: false
+
+## Default: true
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#autocreate_auto_join_rooms_federated
+#autocreate_auto_join_rooms_federated: false
+
+## Default: public_chat
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#autocreate_auto_join_room_preset
+#autocreate_auto_join_room_preset: private_chat
+
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#auto_join_mxid_localpart
+#auto_join_mxid_localpart: system
+
+## Default: true
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#auto_join_rooms_for_guests
+#auto_join_rooms_for_guests: false
+
+## Default: false
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#inhibit_user_in_use_error
+#inhibit_user_in_use_error: true
+
+## Default: false
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#allow_underscore_prefixed_registration
+#allow_underscore_prefixed_registration: true
+
+
+## ==== Metrics =================================================================================
+## matrix-suite turns report_stats off.
+
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#sentry
+#sentry:
+#  environment: production
+#  dsn: '...'
+
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#metrics_flags
+#metrics_flags:
+#  known_servers: true
+
+## Send anonymous usage statistics to matrix.org.
+## Default: false
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#report_stats
+#report_stats: true
+
+## Default: https://matrix.org/report-usage-stats/push
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#report_stats_endpoint
+#report_stats_endpoint: https://example.com/report-usage-stats/push
+
+
+## ==== API Configuration =======================================================================
+
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#room_prejoin_state
+#room_prejoin_state:
+#  disable_default_event_types: false
+#  additional_event_types:
+#  - org.example.custom.event.typeA
+#  - - org.example.custom.event.typeB
+#    - foo
+#  - - org.example.custom.event.typeC
+#    - bar
+#  - - org.example.custom.event.typeC
+#    - baz
+
+## Track IP addresses of bridged users.
+## Default: false
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#track_puppeted_user_ips
+#track_puppeted_user_ips: true
+
+## Default: false
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#track_appservice_user_ips
+#track_appservice_user_ips: true
+
+## Default: false
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#use_appservice_legacy_authorization
+#use_appservice_legacy_authorization: true
+
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#form_secret
+#form_secret: <PRIVATE STRING>
+
+## Reads form_secret from a file instead. Set only one of the two.
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#form_secret_path
+#form_secret_path: /path/to/secrets/file
+
+
+## ==== Signing Keys ============================================================================
+
+## Default: {}
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#old_signing_keys
+#old_signing_keys:
+#  ed25519:id:
+#    key: base64string
+#    expired_ts: 123456789123
+
+## Default: 1d
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#key_refresh_interval
+#key_refresh_interval: 2d
+
+## Servers trusted to vouch for other servers' signing keys.
+## Default: [{server_name: matrix.org}]
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#trusted_key_servers
+#trusted_key_servers:
+#- server_name: my_trusted_server.example.com
+#  verify_keys:
+#    ed25519:auto: abcdefghijklmnopqrstuvwxyzabcdefghijklmopqr
+#- server_name: my_other_trusted_server.example.com
+
+## Default: false
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#suppress_key_server_warning
+#suppress_key_server_warning: true
+
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#key_server_signing_keys_path
+#key_server_signing_keys_path: key_server_signing_keys.key
+
+
+## ==== Push ====================================================================================
+
+## Push notifications. include_content: false keeps message text out of push services.
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#push
+#push:
+#  enabled: true
+#  include_content: false
+#  group_unread_count_by_room: false
+#  jitter_delay: 10s
+
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#push_rules
+#push_rules: {}
+
+
+## ==== Rooms ===================================================================================
+
+## Turn on encryption by default for new rooms.
+## Default: 'off'
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#encryption_enabled_by_default_for_room_type
+#encryption_enabled_by_default_for_room_type: invite
+
+## Who appears in user search. search_all_users includes people you share no room with.
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#user_directory
+#user_directory:
+#  enabled: false
+#  search_all_users: true
+#  prefer_local_users: true
+#  exclude_remote_users: false
+#  show_locked_users: true
+
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#stats
+#stats:
+#  enabled: false
+
+## Send notices to users from a system account.
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#server_notices
+#server_notices:
+#  system_mxid_localpart: notices
+#  system_mxid_display_name: Server Notices
+#  system_mxid_avatar_url: mxc://example.com/oumMVlgDnLYFaPVkExemNVVZ
+#  room_name: Server Notices
+#  room_avatar_url: mxc://example.com/oumMVlgDnLYFaPVkExemNVVZ
+#  room_topic: Room used by your server admin to notice you of important information
+#  auto_join: true
+
+## Default: true
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#enable_room_list_search
+#enable_room_list_search: false
+
+## Who can create room addresses.
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#alias_creation_rules
+#alias_creation_rules:
+#- null
+
+## Who can publish rooms to the public directory.
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#room_list_publication_rules
+#room_list_publication_rules:
+#- null
+
+## Default: {}
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#default_power_level_content_override
+#default_power_level_content_override:
+#  private_chat:
+#    events:
+#      com.example.foo: 0
+#  trusted_private_chat: null
+#  public_chat: null
+
+## Forget rooms automatically when users leave them.
+## Default: false
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#forget_rooms_on_leave
+#forget_rooms_on_leave: true
+
+## Default: []
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#exclude_rooms_from_sync
+#exclude_rooms_from_sync:
+#- '!foo:example.com'
+
+## Default: []
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#exclude_rooms_from_presence
+#exclude_rooms_from_presence:
+#- '!foo:example.com'
+
+
+## ==== Opentracing =============================================================================
+
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#opentracing
+#opentracing:
+#  enabled: true
+#  homeserver_whitelist:
+#  - .*
+#  force_tracing_for_users:
+#  - '@user1:server_name'
+#  - '@user2:server_name'
+#  jaeger_config:
+#    sampler:
+#      type: const
+#      param: 1
+#    logging: false
+
+
+## ==== Background Updates ======================================================================
+
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#background_updates
+#background_updates:
+#  background_update_duration_ms: 500
+#  sleep_enabled: false
+#  sleep_duration_ms: 300
+#  min_batch_size: 10
+#  default_batch_size: 50
+
+
+## ==== Auto Accept Invites =====================================================================
+
+## Join rooms automatically when invited.
+## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#auto_accept_invites
+#auto_accept_invites:
+#  enabled: true
+#  only_for_direct_messages: true
+#  only_from_local_users: true
+#  worker_to_run_on: worker_1

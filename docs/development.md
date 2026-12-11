@@ -13,6 +13,7 @@ templates/             Unraid Docker Manager templates
 templates/icons/       Template icons: SVG sources and the PNGs the templates use
 tests/                 Smoke test, template check and in-container test helpers
 docs/                  Documentation
+docs/examples/         Commented example of every override file, written or checked by generate.py
 ```
 
 Each image has the same runtime shape. `entrypoint` prepares `/run/<image>`, `configure.py` generates every service's configuration from the environment and `/data`, and supervisord starts the services. `healthcheck` covers only that image's own services.
@@ -62,6 +63,8 @@ The [Container images workflow](../.github/workflows/image.yml) runs on pushes t
 To point `latest` at another release, such as an earlier one to roll back to, run the [Move latest workflow](../.github/workflows/latest.yml) from `main` with that version.
 
 Released images carry their version and commit in the `org.opencontainers.image.version` and `org.opencontainers.image.revision` labels.
+
+After changing a version in either Dockerfile, build `matrix-suite:local` and run `python3 docs/examples/generate.py`. It rewrites the Synapse, MAS and PostgreSQL [setting examples](examples/) from each project's own list of settings, read from the new versions and the image. The other examples are written by hand; it checks them against each project's list for the new version, and stops if one misses a setting or keeps one the project dropped.
 
 Before a release, also check by hand:
 

@@ -1,0 +1,55 @@
+## lk-jwt-service 0.11.0 settings for matrix-rtc's config/rtc-auth.yaml.
+##
+## lk-jwt-service hands out call tokens to your users. It reads environment variables, and this
+## file sets them, so every value is a string: quote numbers and true or false.
+## Every line starts with #. To use a setting, remove the first # from its line, then restart
+## matrix-rtc. Lines that start with ## stay comments. Values marked placeholder are examples
+## to replace.
+## Your settings merge over matrix-rtc's own; config-effective/rtc-auth.yaml shows the result.
+## Keep secrets out of this file: write NAME: !secret name, and put the value in
+## secrets/overrides/rtc-auth/name, owned by root with mode 0600.
+## Reference: https://github.com/element-hq/lk-jwt-service/blob/v0.11.0/docs/configuration.md
+##
+## Left out, because matrix-rtc sets them: LIVEKIT_URL, LIVEKIT_KEY, LIVEKIT_SECRET_FROM_FILE,
+##   LIVEKIT_AS_REGISTRATION_FILE, LIVEKIT_HS_SERVER_NAME, LIVEKIT_JWT_BIND,
+##   LIVEKIT_ROOM_SERVICE_URL and LIVEKIT_LOCAL_FEDERATION_URL, and the other ways to give the
+##   key, secret and tokens: LIVEKIT_SECRET, LIVEKIT_KEY_FILE, LIVEKIT_KEY_FROM_FILE,
+##   LIVEKIT_AS_TOKEN and LIVEKIT_HS_TOKEN.
+## Left out, because they are retired: LIVEKIT_JWT_PORT, LIVEKIT_FULL_ACCESS_HOMESERVERS.
+## Left out, because it is for testing only: LIVEKIT_INSECURE_SKIP_VERIFY_TLS.
+
+## Servers whose users may send audio and video in your calls when they join over federation.
+## Empty means none: they can watch and listen only. Give a comma-separated list of server
+## names, or * for every server.
+## Default: ""
+#LIVEKIT_REMOTE_CAN_PUBLISH_HOMESERVERS: ""
+
+## Homeservers to reach at a fixed address instead of through .well-known, as comma-separated
+## server-name=address pairs. matrix-rtc sets your own server's pair, from MATRIX_INTERNAL_URL or
+## MATRIX_PUBLIC_URL; keep that pair first when you add others.
+#LIVEKIT_CS_API_URL_OVERRIDES: "example.org=https://chat.example.org,other.example=https://matrix.other.example"  ## placeholder
+
+## Redis, to keep pending call-leave events across restarts. Without it they are kept in memory.
+## Put the password in the URL or in LIVEKIT_REDIS_PASSWORD.
+#LIVEKIT_REDIS_URL: "redis://redis.example.org:6379"  ## placeholder
+#LIVEKIT_REDIS_PASSWORD: !secret redis
+
+## How often to ask LiveKit whether people with a pending call-leave event are still connected,
+## in seconds, in case LiveKit's notice was missed. "0" turns it off.
+## Default: "0"
+#LIVEKIT_SANITY_CHECK_INTERVAL_SECONDS: "0"
+
+## Let people change their own LiveKit name, metadata and attributes. Element Call does not
+## need this.
+## Default: "false"
+#LIVEKIT_CAN_UPDATE_OWN_METADATA: "false"
+
+## debug, info, warn or error.
+## Default: info
+#LIVEKIT_LOG_LEVEL: info
+
+## Trust a private certificate authority on outgoing connections, for example when your
+## homeserver uses an internal CA. Put the PEM files in matrix-rtc's data directory. Setting
+## either variable stops the system's certificate authorities from loading.
+#SSL_CERT_FILE: /data/config/ca.pem  ## placeholder
+#SSL_CERT_DIR: /data/config/ca  ## placeholder

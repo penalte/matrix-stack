@@ -6,6 +6,7 @@ All notable changes to this project are documented here. Both images share one v
 
 ### Added
 
+- `docs/examples/` has an example of every override file in `config/`, for Synapse, MAS, Element Web, Element Admin, Synapse's registration of matrix-rtc, PostgreSQL, LiveKit and lk-jwt-service. Each lists every setting you can change, commented out, with defaults and notes. `docs/examples/generate.py` writes the Synapse, MAS and PostgreSQL examples from each project's own list of settings, and checks the others against theirs.
 - Each release is also tagged `latest`. The **Move latest** workflow points it at an existing release, such as an earlier one to roll back to.
 
 ## 0.2.3 - 2026-12-11

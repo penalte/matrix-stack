@@ -1,0 +1,283 @@
+## Element Web 1.12.36 settings for matrix-suite's config/element-web.yaml.
+##
+## Every line starts with #. To use a setting, remove the first # from its lines, then restart
+## matrix-suite and reload Element Web. Lines that start with ## stay comments. Uncomment only
+## the settings you change. Values marked placeholder are examples to replace.
+## Your settings merge over matrix-suite's own; config-effective/element-web.yaml and
+## https://<your chat address>/config.json show the result. A list replaces the default list.
+## Browsers download these settings, so they cannot hold secrets: !secret does not work here.
+## Files you put in branding/ are served at /branding/<file>, for any setting that takes a URL.
+## Reference: https://github.com/element-hq/element-web/blob/v1.12.36/docs/config.md
+##
+## Left out, because matrix-suite sets them from MATRIX_PUBLIC_URL and MATRIX_SERVER_NAME:
+##   default_server_config, and default_server_name, default_hs_url, default_is_url and
+##   fallback_hs_url, which would conflict with it.
+## Left out, because they are developer options: sync_timeline_limit, latex_maths_delims,
+##   dangerously_allow_unsafe_and_insecure_passwords.
+## Element Desktop's own settings are left out; Element Web ignores them.
+
+
+## ==== Sign-in =================================================================================
+
+## Hide the option to sign in to another homeserver. matrix-suite turns this on.
+#disable_custom_urls: true
+
+## Turn off guest features, such as previewing rooms without an account. matrix-suite turns this on.
+#disable_guests: true
+
+## Hide the language selector on the sign-in pages.
+## Default: false
+#disable_login_language_selector: false
+
+## Hide sign-in with an email address or phone number.
+## Default: false
+#disable_3pid_login: false
+
+## Let Element Web read your server name's /.well-known files after sign-in. With false it
+## only talks to the homeserver address.
+## Default: true
+#enable_client_well_known_lookups: true
+
+## Make people confirm each new sign-in with another device or their recovery key.
+## Default: true
+#force_verification: true
+
+## Send people who are not signed in straight to the sign-in flow: always (immediate), or only
+## from the welcome page or the sign-in page.
+#sso_redirect_options:
+#  immediate: false
+#  on_welcome_page: false
+#  on_login_page: false
+
+## Page to open after signing out.
+#logout_redirect_url: https://example.org/  ## placeholder
+
+## OAuth client IDs to use with an issuer instead of registering automatically. MAS accepts the
+## automatic registration, so this is rarely needed. The issuer needs its trailing /.
+#oidc_static_clients:
+#  https://chat.example.org/auth/:  ## placeholder
+#    client_id: element-web  ## placeholder
+
+## What Element Web tells MAS about itself when it registers. MAS shows these on its consent
+## screen, and the other URIs must be on client_uri's host.
+#oidc_metadata:
+#  client_uri: https://chat.example.org  ## placeholder
+#  logo_uri: https://chat.example.org/branding/logo.svg  ## placeholder
+#  tos_uri: https://example.org/terms  ## placeholder
+#  policy_uri: https://example.org/privacy  ## placeholder
+#  contacts: [admin@example.org]  ## placeholder
+
+
+## ==== Branding ================================================================================
+
+## Name of the app, used throughout Element Web.
+## Default: Element
+#brand: Element
+
+## Images and links on the sign-in pages. matrix-suite sets auth_header_logo_url and
+## welcome_background_url to branding/logo.* and branding/background.* when those files exist.
+## welcome_background_url can also be a list, to pick one at random.
+#branding:
+#  auth_header_logo_url: themes/element/img/logos/element-logo.svg
+#  welcome_background_url: themes/element/img/backgrounds/lake.jpg
+#  logo_link_url: https://element.io
+#  auth_footer_links:
+#    - text: Privacy  ## placeholder
+#      url: https://example.org/privacy  ## placeholder
+
+## Your own welcome and home pages. matrix-suite sets welcome_url and home_url to
+## branding/welcome.html and branding/home.html when those files exist. login_for_welcome shows
+## the sign-in form instead of any welcome page.
+#embedded_pages:
+#  welcome_url: /branding/welcome.html
+#  home_url: /branding/home.html
+#  login_for_welcome: false
+
+## Theme for new users: light, dark, or the name of a custom theme.
+## Default: light
+#default_theme: light
+
+## Replace any of Element Web's text. The file maps each text's key to a language and the new
+## text, as in {"key": {"en": "New text"}}.
+#custom_translations_url: /branding/translations.json  ## placeholder
+
+## Name given to new sessions, instead of one made from the browser and system.
+#default_device_display_name: Example Chat  ## placeholder
+
+## Make shared links open in your Element Web instead of matrix.to.
+#permalink_prefix: https://chat.example.org  ## placeholder
+
+## Help links.
+#help_url: https://element.io/help
+#help_encryption_url: https://element.io/help#encryption
+#help_key_storage_url: https://element.io/help#encryption5
+
+## Notice shown to everyone, such as planned maintenance. show_once shows it once per device.
+#user_notice:
+#  title: Maintenance on Sunday  ## placeholder
+#  description: The server restarts at 22:00 for about ten minutes.  ## placeholder
+#  show_once: true
+
+## Extra terms and conditions links, shown throughout the app.
+#terms_and_conditions_links:
+#  - text: Code of conduct  ## placeholder
+#    url: https://example.org/code-of-conduct  ## placeholder
+
+## Message shown when someone reports a message, in Markdown.
+#report_event:
+#  admin_message_md: Reports go to the server's admins.  ## placeholder
+
+## Map style for location sharing. Your homeserver's m.tile_server, when set, takes precedence.
+#map_style_url: https://api.maptiler.com/maps/streets/style.json?key=KEY  ## placeholder
+
+## Where the desktop apps are. url is the download page; the url_* links download directly.
+#desktop_builds:
+#  available: true
+#  logo: vector-icons/1024.png
+#  url: https://element.io/download
+#  url_macos: https://packages.element.io/desktop/install/macos/Element.dmg
+#  url_win64: https://packages.element.io/desktop/install/win32/x64/Element%20Setup.exe
+#  url_win64arm: https://packages.element.io/desktop/install/win32/arm64/Element%20Setup.exe
+#  url_linux: https://element.io/download#linux
+
+## Where the mobile apps are. null means that app is not available.
+#mobile_builds:
+#  ios: https://apps.apple.com/app/vector/id1083446067
+#  android: https://play.google.com/store/apps/details?id=im.vector.app
+#  fdroid: https://f-droid.org/repository/browse/?fdid=im.vector.app
+
+## Suggest the mobile app to people who open Element Web on a phone.
+## Default: true
+#mobile_guide_toast: true
+
+## Which mobile app to suggest: element (Element X), element-classic or element-pro.
+## Default: element
+#mobile_guide_app_variant: element
+
+
+## ==== Defaults and features ===================================================================
+
+## Country preselected in phone number fields, as an ISO 3166 code.
+## Default: GB
+#default_country_code: GB
+
+## Let people on other servers join new rooms. This cannot be changed after a room is created.
+## Default: true
+#default_federate: true
+
+## Extra servers in the room directory's server list.
+#room_directory:
+#  servers: [matrix.org]  ## placeholder
+
+## Defaults for Element Web's own settings. Each UIFeature.* setting set to false hides that part
+## of the app for everyone. Other names are listed in Element Web's settings code:
+## https://github.com/element-hq/element-web/blob/v1.12.36/apps/web/src/settings/Settings.tsx
+#setting_defaults:
+#  UIFeature.urlPreviews: true
+#  UIFeature.feedback: true
+#  UIFeature.voip: true
+#  UIFeature.widgets: true
+#  UIFeature.advancedSettings: true
+#  UIFeature.shareQrCode: true
+#  UIFeature.shareSocial: true
+#  UIFeature.identityServer: true
+#  UIFeature.thirdPartyId: true
+#  UIFeature.registration: true
+#  UIFeature.passwordReset: true
+#  UIFeature.deactivate: true
+#  UIFeature.advancedEncryption: true
+#  UIFeature.roomHistorySettings: true
+#  UIFeature.TimelineEnableRelativeDates: true
+#  UIFeature.locationSharing: true
+#  UIFeature.allowCreatingPublicRooms: true
+#  UIFeature.allowCreatingPublicSpaces: true
+
+## Show the Labs tab, where people turn on experimental features themselves.
+## Default: false
+#show_labs_settings: false
+
+## Turn experimental features on or off for everyone, by name, such as feature_name: true.
+## Names: https://github.com/element-hq/element-web/blob/v1.12.36/docs/labs.md
+#features: {}
+
+## Show or hide online status, by homeserver address.
+#enable_presence_by_hs_url:
+#  https://chat.example.org: true  ## placeholder
+
+## Starting height of the widget panel, in pixels.
+## Default: 280
+#default_widget_container_height: 280
+
+## JavaScript modules to load, for Element Web's module API.
+#modules: [/branding/module.js]  ## placeholder
+
+
+## ==== Calls ===================================================================================
+
+## Element Call. use_exclusively hides Jitsi and one-to-one calls; disable turns Element Call off.
+## guest_spa_url is a separate Element Call app for guest links to public video rooms.
+#element_call:
+#  use_exclusively: false
+#  disable: false
+#  brand: Element Call
+#  guest_spa_url: https://call.example.org  ## placeholder
+
+## Jitsi server for conference calls started from Element Web.
+#jitsi:
+#  preferred_domain: meet.element.io
+
+## Join Jitsi calls directly, without Element Web's join screen.
+#jitsi_widget:
+#  skip_built_in_welcome_screen: false
+
+## Follow asserted identity messages in calls (MSC3086). Only for trusted setups.
+#voip:
+#  obey_asserted_identity: false
+
+## Address Element Web asks to build the call widget when someone starts a call.
+## widget_build_url_ignore_dm keeps one-to-one calls in direct messages.
+#widget_build_url: https://example.org/widget  ## placeholder
+#widget_build_url_ignore_dm: false
+
+## Live streaming address passed to Jitsi. Experimental.
+#audio_stream_url: rtmp://example.org/live  ## placeholder
+
+
+## ==== Integrations ============================================================================
+
+## The integration manager for bots, bridges and widgets. Set all three to null to turn it off.
+#integrations_ui_url: https://scalar.vector.im/
+#integrations_rest_url: https://scalar.vector.im/api
+#integrations_widgets_urls:
+#  - https://scalar.vector.im/_matrix/integrations/v1
+#  - https://scalar.vector.im/api
+#  - https://scalar-staging.vector.im/_matrix/integrations/v1
+#  - https://scalar-staging.vector.im/api
+
+
+## ==== Bug reports and analytics ===============================================================
+
+## Where bug reports go. local keeps logs on the device for download. Without it, bug reports
+## are off.
+#bug_report_endpoint_url: local
+
+## Links for existing and new issues, in the feedback dialog.
+#feedback:
+#  existing_issues_url: https://github.com/vector-im/element-web/issues?q=is%3Aopen+is%3Aissue+sort%3Areactions-%2B1-desc
+#  new_issue_url: https://github.com/vector-im/element-web/issues/new/choose
+
+## Send errors to Sentry.
+#sentry:
+#  dsn: https://key@sentry.example.org/1  ## placeholder
+#  environment: production  ## placeholder
+
+## PostHog analytics. Without these, there are no analytics and nobody is asked to opt in.
+#posthog:
+#  project_api_key: phc_example  ## placeholder
+#  api_host: https://posthog.example.org  ## placeholder
+
+## Name of whoever collects the analytics, in the opt-in dialog. Defaults to brand.
+#analytics_owner: Example  ## placeholder
+
+## Privacy policy link, including how analytics are collected.
+#privacy_policy_url: https://example.org/privacy  ## placeholder

@@ -1,0 +1,336 @@
+## MAS 1.31.0 settings for matrix-suite's config/mas.yaml.
+##
+## Every line starts with #. To use a setting, remove the first # from its line and from
+## the lines of the sections it sits in, then restart matrix-suite. Lines that start with ##
+## stay comments. Uncomment only the settings you change. Values are MAS's defaults, or
+## matrix-suite's where it sets them; values marked placeholder are examples to replace.
+## Your settings merge over matrix-suite's own; config-effective/mas.yaml shows the result.
+## Keep secrets out of this file: write key: !secret name, and put the value in
+## secrets/overrides/mas/name, owned by root with mode 0600.
+## Reference: https://element-hq.github.io/matrix-authentication-service/reference/configuration.html
+##
+## Left out, because matrix-suite sets them: database, matrix, secrets, templates, the
+## policy module, password hashing, MAS's listeners and public address, and the provider's
+## id, issuer, client ID, client secret and client authentication.
+
+
+## ==== branding ================================================================================
+## Names and links on MAS's pages and in its emails.
+## https://element-hq.github.io/matrix-authentication-service/reference/configuration.html#branding
+#branding:
+#  ## Name shown on pages and in emails.
+#  service_name: ''  ## placeholder
+#  ## Link to your privacy policy.
+#  policy_uri: ''  ## placeholder
+#  ## Link to your terms of service; people accept them on sign-up.
+#  tos_uri: ''  ## placeholder
+#  ## Legal text at the bottom of pages.
+#  imprint: ''  ## placeholder
+
+
+## ==== account =================================================================================
+## What people can change about their own account, and password sign-up and recovery.
+## https://element-hq.github.io/matrix-authentication-service/reference/configuration.html#account
+#account:
+#  ## Let people change their email address.
+#  email_change_allowed: true
+#  ## Let people change their display name.
+#  displayname_change_allowed: true
+#  ## Let people sign up with a password. Needs password sign-in, and email unless you turn off
+#  ## the next setting.
+#  password_registration_enabled: false
+#  ## Require a verified email address for password sign-up.
+#  password_registration_email_required: true
+#  ## Let people change their password.
+#  password_change_allowed: true
+#  ## Let people reset a forgotten password by email.
+#  password_recovery_enabled: false
+#  ## Require a registration token for password sign-up. Create tokens in Element Admin.
+#  password_registration_token_required: false
+#  ## Let people delete their own account.
+#  account_deactivation_allowed: true
+#  ## Let people sign in with their email address.
+#  login_with_email_allowed: false
+#  ## Older name for password_registration_token_required.
+#  registration_token_required: false  ## placeholder
+
+
+## ==== passwords ===============================================================================
+## Password sign-in. With enabled: false only single sign-on remains; matrix-suite refuses that
+## when no provider is set.
+## https://element-hq.github.io/matrix-authentication-service/reference/configuration.html#passwords
+#passwords:
+#  ## Offer the username and password form.
+#  enabled: true
+#  ## Required password strength, from 0 (weakest) to 4 (strongest).
+#  minimum_complexity: 3
+
+
+## ==== email ===================================================================================
+## Outgoing email, for verifying addresses and password recovery.
+## https://element-hq.github.io/matrix-authentication-service/reference/configuration.html#email
+#email:
+#  ## Sender address.
+#  from: '"Authentication Service" <root@localhost>'
+#  ## Reply-to address.
+#  reply_to: '"Authentication Service" <root@localhost>'
+#  ## smtp sends through a mail server; blackhole sends nothing.
+#  ## One of: blackhole, smtp, sendmail
+#  transport: blackhole
+#  ## How to connect to the SMTP server.
+#  ## One of: plain, starttls, tls
+#  mode: plain  ## placeholder
+#  hostname: ''  ## placeholder
+#  port: 0  ## placeholder
+#  username: ''  ## placeholder
+#  ## SMTP password. Use password: !secret smtp, with the value in secrets/overrides/mas/smtp,
+#  ## owned by root with mode 0600.
+#  password: ''  ## placeholder
+#  command: sendmail
+
+
+## ==== captcha =================================================================================
+## A captcha on password sign-up and other forms.
+## https://element-hq.github.io/matrix-authentication-service/reference/configuration.html#captcha
+#captcha:
+#  ## Captcha provider.
+#  ## One of: recaptcha_v2, cloudflare_turnstile, hcaptcha
+#  service: recaptcha_v2  ## placeholder
+#  site_key: ''  ## placeholder
+#  ## Use secret_key: !secret captcha, with the value in secrets/overrides/mas/captcha.
+#  secret_key: ''  ## placeholder
+
+
+## ==== rate_limiting ===========================================================================
+## How many attempts are allowed: a burst, then a steady rate per second.
+## https://element-hq.github.io/matrix-authentication-service/reference/configuration.html#rate_limiting
+#rate_limiting:
+#  account_recovery:
+#    per_ip:
+#      burst: 3
+#      per_second: 0.0008333333333333334
+#    per_address:
+#      burst: 3
+#      per_second: 0.0002777777777777778
+#  login:
+#    per_ip:
+#      burst: 3
+#      per_second: 0.05
+#    per_account:
+#      burst: 1800
+#      per_second: 0.5
+#  registration:
+#    burst: 3
+#    per_second: 0.0008333333333333334
+#  email_authentication:
+#    per_ip:
+#      burst: 5
+#      per_second: 0.016666666666666666
+#    per_address:
+#      burst: 3
+#      per_second: 0.0002777777777777778
+#    emails_per_session:
+#      burst: 2
+#      per_second: 0.0033333333333333335
+#    attempt_per_session:
+#      burst: 10
+#      per_second: 0.016666666666666666
+#  device_code_link:
+#    burst: 10
+#    per_second: 0.016666666666666666
+#  username_availability:
+#    burst: 5
+#    per_second: 1.0
+
+
+## ==== upstream_oauth2 =========================================================================
+## The single sign-on provider matrix-suite generates from MATRIX_OIDC_*. Keep id
+## 01KF5QNHKZBS6DVJN4WQMX68AG and write only what you change: matrix-suite merges it into the
+## generated provider, which keeps the issuer, client ID and secret.
+## https://element-hq.github.io/matrix-authentication-service/reference/configuration.html#upstream_oauth2
+#upstream_oauth2:
+#  providers:
+#    - id: 01KF5QNHKZBS6DVJN4WQMX68AG
+#      ## Turn the provider off without removing it.
+#      enabled: true
+#      ## Name on the sign-in button. MATRIX_OIDC_NAME also sets it.
+#      human_name: Pocket ID
+#      ## Brand icon for the button, such as google, github, apple or gitlab.
+#      brand_name: ''  ## placeholder
+#      sign_in_with_apple:
+#        private_key_file: ''  ## placeholder
+#        private_key: ''  ## placeholder
+#        team_id: ''  ## placeholder
+#        key_id: ''  ## placeholder
+#      token_endpoint_auth_signing_alg: ''  ## placeholder
+#      id_token_signed_response_alg: RS256
+#      ## Scopes requested from the provider.
+#      scope: openid profile email
+#      ## One of: oidc, insecure, disabled
+#      discovery_mode: oidc
+#      ## One of: auto, always, never
+#      pkce_method: auto
+#      ## Read claims from the provider's userinfo endpoint too.
+#      fetch_userinfo: false
+#      userinfo_signed_response_alg: ''  ## placeholder
+#      authorization_endpoint: ''  ## placeholder
+#      userinfo_endpoint: ''  ## placeholder
+#      token_endpoint: ''  ## placeholder
+#      jwks_uri: ''  ## placeholder
+#      ## One of: query, form_post
+#      response_mode: query  ## placeholder
+#      ## How the account is built from the provider's claims.
+#      claims_imports:
+#        subject:
+#          template: ''  ## placeholder
+#        ## Create the account without a confirmation screen. Needs localpart set to require,
+#        ## and no suggest.
+#        skip_confirmation: true
+#        localpart:
+#          ## One of: ignore, suggest, force, require
+#          action: require
+#          ## Jinja template over the provider's claims, such as {{ user.preferred_username }}.
+#          template: '{{ user.preferred_username }}'
+#          ## What to do when the username already exists.
+#          ## One of: fail, add, replace, set
+#          on_conflict: fail  ## placeholder
+#        displayname:
+#          ## One of: ignore, suggest, force, require
+#          action: force
+#          template: '{{ user.name }}'
+#        email:
+#          ## One of: ignore, suggest, force, require
+#          action: force
+#          template: '{{ user.email }}'
+#        account_name:
+#          template: ''  ## placeholder
+#      additional_authorization_parameters: {}  ## placeholder
+#      forward_login_hint: false
+#      ## One of: do_nothing, logout_browser_only, logout_all
+#      on_backchannel_logout: do_nothing
+#      ## Require a registration token to create an account through this provider.
+#      registration_token_required: false
+
+
+## ==== policy ==================================================================================
+## Rules checked on sign-up, email addresses, OAuth clients and requests.
+## https://element-hq.github.io/matrix-authentication-service/reference/configuration.html#policy
+#policy:
+#  data:
+#    ## Users who may request admin access. mas-cli manage promote-admin is the usual way.
+#    admin_users: []
+#    ## Client IDs that may request admin access with a client credentials grant.
+#    admin_clients: []
+#    ## Dynamic client registration.
+#    client_registration:
+#      allow_host_mismatch: false
+#      allow_insecure_uris: false
+#      allow_missing_client_uri: false
+#    ## Usernames people can pick. Each list takes literals, substrings, regexes, prefixes and suffixes.
+#    registration:
+#      allowed_usernames:
+#        literals: []
+#        regexes: []
+#      banned_usernames:
+#        literals: [admin, root]
+#        prefixes: [admin-]
+#    ## Email addresses people can add.
+#    emails:
+#      allowed_addresses:
+#        suffixes: ["@example.org"]
+#      banned_addresses:
+#        literals: []
+#    ## Requests to refuse.
+#    requester:
+#      banned_ips: []
+#      banned_user_agents:
+#        substrings: []
+
+
+## ==== experimental ============================================================================
+## Session and token lifetimes. MAS may rename these in later versions.
+## https://element-hq.github.io/matrix-authentication-service/reference/configuration.html#experimental
+#experimental:
+#  ## Access token lifetime, in seconds.
+#  access_token_ttl: 0  ## placeholder
+#  ## Lifetime of tokens for older clients, in seconds.
+#  compat_token_ttl: 0  ## placeholder
+#  ## Sign out sessions that stay inactive for a while.
+#  inactive_session_expiration:
+#    ttl: 0  ## placeholder
+#    expire_compat_sessions: true
+#    expire_oauth_sessions: true
+#    expire_user_sessions: true
+#  plan_management_iframe_uri: ''  ## placeholder
+#  ## Limit how many sessions each user can have.
+#  session_limit:
+#    soft_limit: 0  ## placeholder
+#    hard_limit: 0  ## placeholder
+#    max_session_threshold: 0  ## placeholder
+#    dangerous_hard_limit_eviction: false
+
+
+## ==== oauth ===================================================================================
+## OAuth protocol options.
+## https://element-hq.github.io/matrix-authentication-service/reference/configuration.html#oauth
+#oauth:
+#  ## Sign in devices such as TVs with a code shown on screen.
+#  device_code_grant_enabled: true
+#  device_code_user_code_auto_fill_enabled: false
+
+
+## ==== clients =================================================================================
+## OAuth clients registered ahead of time. Element Web and Element Admin do not need one.
+## https://element-hq.github.io/matrix-authentication-service/reference/configuration.html#clients
+#clients:
+#  -
+#    client_id: ''  ## placeholder
+#    ## One of: none, client_secret_basic, client_secret_post, client_secret_jwt,
+#    ## private_key_jwt
+#    client_auth_method: none  ## placeholder
+#    client_name: ''  ## placeholder
+#    client_uri: ''  ## placeholder
+#    client_secret_file: ''  ## placeholder
+#    client_secret: ''  ## placeholder
+#    jwks:
+#      keys:
+#        -
+#          use: ''  ## placeholder
+#          key_ops: []  ## placeholder
+#          alg: ''  ## placeholder
+#          kid: ''  ## placeholder
+#          x5u: ''  ## placeholder
+#          x5c: []  ## placeholder
+#          x5t: ''  ## placeholder
+#          x5t#S256: ''  ## placeholder
+#    jwks_uri: ''  ## placeholder
+#    redirect_uris: []  ## placeholder
+
+
+## ==== telemetry ===============================================================================
+## Tracing, metrics and error reporting to external services.
+## https://element-hq.github.io/matrix-authentication-service/reference/configuration.html#telemetry
+#telemetry:
+#  tracing:
+#    ## One of: none, stdout, otlp
+#    exporter: none
+#    endpoint: https://localhost:4318
+#    propagators: []
+#    sample_rate: 1.0
+#  metrics:
+#    ## One of: none, stdout, otlp, prometheus
+#    exporter: none
+#    endpoint: https://localhost:4318
+#  sentry:
+#    dsn: ''  ## placeholder
+#    environment: production
+#    sample_rate: 1.0
+#    traces_sample_rate: 0  ## placeholder
+
+
+## ==== http ====================================================================================
+## MAS's web server. matrix-suite sets its listeners and public address.
+## https://element-hq.github.io/matrix-authentication-service/reference/configuration.html#http
+#http:
+#  ## Addresses whose X-Forwarded-For header MAS trusts.
+#  trusted_proxies: [192.168.0.0/16, 172.16.0.0/12, 10.0.0.0/10, 127.0.0.1/8, 'fd00::/8', '::1/128']

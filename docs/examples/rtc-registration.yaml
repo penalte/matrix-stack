@@ -1,0 +1,42 @@
+## Synapse 1.167.0 application service settings for matrix-suite's config/rtc-registration.yaml:
+## how Synapse registers matrix-rtc's lk-jwt-service. matrix-suite uses this file only when
+## MATRIX_RTC_URL is set.
+##
+## Every line starts with #. To use a setting, remove the first # from its lines, then restart
+## matrix-suite. Lines that start with ## stay comments. Uncomment only the settings you change.
+## Values marked placeholder are examples to replace.
+## Your settings merge over matrix-suite's own; config-effective/rtc-registration.yaml shows the
+## result. A list replaces the default list.
+## Reference: https://element-hq.github.io/synapse/v1.167/application_services.html
+##
+## Left out, because matrix-suite sets them:
+##   as_token and hs_token: secrets/rtc-as and secrets/rtc-hs, which matrix-rtc also reads.
+##     matrix-suite refuses an override of either.
+##   url: null, because lk-jwt-service needs no room events.
+##   io.element.msc4502.scopes, io.element.msc4512.proxy_prefix and
+##     io.element.msc4512.proxy_url: calls, from MATRIX_RTC_URL and MATRIX_RTC_INTERNAL_URL.
+## Left out, because lk-jwt-service does not use them: protocols, receive_ephemeral,
+##   de.sorunome.msc2409.push_ephemeral, org.matrix.msc3202, io.element.msc4190.
+
+## Name of the registration. Any name no other application service uses.
+#id: lk-jwt-service
+
+## Username of the service's own account. It joins no rooms and sends nothing.
+#sender_localpart: _lk_jwt_service
+
+## Apply Synapse's rate limits to the requests the service makes for your users.
+## Default: true
+#rate_limited: true
+
+## Accept the service's token only from these addresses: the address Synapse sees for
+## matrix-rtc's requests, after your reverse proxy. Without it, any address is accepted.
+#ip_range_whitelist:
+#  - 203.0.113.10/32  ## placeholder
+
+## Users the service may act for. matrix-suite allows every user of your server, written as a
+## regular expression of their Matrix IDs; calls fail for users outside it. exclusive: false
+## leaves the accounts to Synapse.
+#namespaces:
+#  users:
+#    - exclusive: false
+#      regex: '@.*:example\.org'  ## placeholder

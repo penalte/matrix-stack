@@ -53,16 +53,18 @@ matrix-suite also keeps PostgreSQL, Synapse's media and signing key, and the ini
 
 Each image creates its override files on first start. Edit one with just the settings you want to change, then restart the container.
 
-| File in `config/` | Image | Applies to |
-|---|---|---|
-| `synapse.yaml` | matrix-suite | Synapse |
-| `mas.yaml` | matrix-suite | Matrix Authentication Service |
-| `rtc-registration.yaml` | matrix-suite | Synapse's registration of matrix-rtc, created when `MATRIX_RTC_URL` is set |
-| `element-web.yaml` | matrix-suite | Element Web's public `config.json` |
-| `element-admin.yaml` | matrix-suite | Element Admin's public settings |
-| `postgresql.conf` | matrix-suite | PostgreSQL, included by its native configuration |
-| `livekit.yaml` | matrix-rtc | LiveKit |
-| `rtc-auth.yaml` | matrix-rtc | lk-jwt-service environment variables, as string values |
+Each file's example in [`examples/`](examples/) lists every setting you can change in it, with defaults, notes and a link to the upstream reference. Every setting is commented out, so you can copy an example over the file in `config/` as it is, then uncomment the settings you want. The top of each example lists what it leaves out, such as settings the image sets itself, and why.
+
+| File in `config/` | Image | Applies to | Every setting |
+|---|---|---|---|
+| `synapse.yaml` | matrix-suite | Synapse | [example](examples/synapse.yaml) |
+| `mas.yaml` | matrix-suite | Matrix Authentication Service | [example](examples/mas.yaml) |
+| `rtc-registration.yaml` | matrix-suite | Synapse's registration of matrix-rtc, created when `MATRIX_RTC_URL` is set | [example](examples/rtc-registration.yaml) |
+| `element-web.yaml` | matrix-suite | Element Web's public `config.json` | [example](examples/element-web.yaml) |
+| `element-admin.yaml` | matrix-suite | Element Admin's public settings | [example](examples/element-admin.yaml) |
+| `postgresql.conf` | matrix-suite | PostgreSQL, included by its native configuration | [example](examples/postgresql.conf) |
+| `livekit.yaml` | matrix-rtc | LiveKit | [example](examples/livekit.yaml) |
+| `rtc-auth.yaml` | matrix-rtc | lk-jwt-service environment variables, as string values | [example](examples/rtc-auth.yaml) |
 
 Nested mappings merge recursively. Lists replace the default as a whole, except lists whose default items have an `id`, such as MAS's `upstream_oauth2.providers`: an item with the same `id` merges into the default item, and any other item is added. For example, to make Element Web default to the dark theme, put this in `element-web.yaml`:
 

@@ -1,0 +1,6 @@
+## Element Admin 0.1.21 settings for matrix-suite's config/element-admin.yaml.
+##
+## Element Admin has one setting, serverName: the homeserver it manages. matrix-suite sets it
+## to MATRIX_SERVER_NAME, and Element Admin finds MAS and Synapse from there, so there is
+## nothing to change in this file.
+## Reference: https://github.com/element-hq/element-admin/blob/v0.1.21/src/config.ts
