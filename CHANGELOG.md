@@ -7,6 +7,7 @@ All notable changes to this project are documented here. Both images share one v
 ### Added
 
 - Icons for the Unraid templates: a chat bubble for matrix-suite and a video camera for matrix-rtc.
+- `MATRIX_OIDC_CLIENT_SECRET`, a masked **OIDC client secret** field in the Unraid template, so single sign-on needs no file in the root-only secrets folder. `/data/secrets/oidc` still works.
 
 ### Changed
 

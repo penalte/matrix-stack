@@ -17,7 +17,8 @@ Both images take their deployment settings from environment variables and keep e
 | `MATRIX_TURN_HOST` | No | coturn host for Element's legacy one-to-one calls. Needs `/data/secrets/turn`. |
 | `MATRIX_TURN_UDP_PORT`, `MATRIX_TURN_TLS_PORT` | With TURN | coturn's UDP and TLS ports. Set at least one. |
 | `MATRIX_OIDC_ISSUER` | No | Exact issuer URL of Pocket ID or another OpenID Connect provider. |
-| `MATRIX_OIDC_CLIENT_ID` | With OIDC | Client ID at the provider. Needs `/data/secrets/oidc`. |
+| `MATRIX_OIDC_CLIENT_ID` | With OIDC | Client ID at the provider. |
+| `MATRIX_OIDC_CLIENT_SECRET` | With OIDC, unless `/data/secrets/oidc` exists | Client secret at the provider. Takes precedence over `/data/secrets/oidc`. Only MAS receives it: the services do not inherit the variable. |
 | `MATRIX_OIDC_NAME` | No | Name on the sign-in button. Defaults to `Pocket ID`. |
 | `PGCTLTIMEOUT` | No | Seconds PostgreSQL may take to finish crash recovery at startup. Defaults to `600`. |
 
@@ -91,11 +92,11 @@ On each start, both images write the generated configuration to `config-effectiv
 | File | Image | Source |
 |---|---|---|
 | `synapse-db`, `synapse-macaroon`, `mas-db`, `synapse-mas`, `mas-encryption`, `mas-rsa.pem` | matrix-suite | Generated on first start |
-| `rtc-as`, `rtc-hs` | matrix-suite | Generated on first start |
+| `rtc-as`, `rtc-hs` | matrix-suite | Generated on the first start with `MATRIX_RTC_URL` set |
 | `rtc-as`, `rtc-hs` | matrix-rtc | Copied from matrix-suite. See [Deployment](deployment.md#3-copy-the-call-tokens) |
 | `livekit-api` | matrix-rtc | Generated on first start |
 | `turn` | Either | You supply coturn's shared secret |
-| `oidc` | matrix-suite | You supply the OIDC client secret |
+| `oidc` | matrix-suite | You supply the OIDC client secret, unless you set `MATRIX_OIDC_CLIENT_SECRET` |
 
 ### Secrets in overrides
 
@@ -125,8 +126,9 @@ docker exec -it matrix-suite mas-cli manage register-user --config /run/matrix-s
 ### Pocket ID and other OpenID Connect providers
 
 1. In the provider, create a confidential client with the callback `https://chat.example.org/auth/upstream/callback/01KF5QNHKZBS6DVJN4WQMX68AG`, using your public URL. It needs the `openid`, `profile` and `email` scopes.
-2. Put the client secret in `/data/secrets/oidc`.
-3. Set `MATRIX_OIDC_ISSUER` to the provider's exact issuer URL and `MATRIX_OIDC_CLIENT_ID` to the client ID, then restart.
+2. Set `MATRIX_OIDC_ISSUER` to the provider's exact issuer URL, and `MATRIX_OIDC_CLIENT_ID` and `MATRIX_OIDC_CLIENT_SECRET` to the client's ID and secret. Then restart.
+
+The variable is the simplest way to supply the secret, but Docker keeps it in the container's settings, and Unraid in the saved template on the flash drive. To keep it only in the data directory, leave `MATRIX_OIDC_CLIENT_SECRET` empty and put the secret in `/data/secrets/oidc` as root.
 
 ## Customizing Element Web
 

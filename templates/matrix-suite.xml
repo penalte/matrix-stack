@@ -30,6 +30,7 @@
   <Config Name="TURN UDP port" Target="MATRIX_TURN_UDP_PORT" Default="" Mode="" Description="Optional coturn UDP port, such as 3478." Type="Variable" Display="advanced" Required="false" Mask="false"/>
   <Config Name="TURN TLS port" Target="MATRIX_TURN_TLS_PORT" Default="" Mode="" Description="Optional coturn TLS port, such as 5349." Type="Variable" Display="advanced" Required="false" Mask="false"/>
   <Config Name="OIDC issuer" Target="MATRIX_OIDC_ISSUER" Default="" Mode="" Description="Optional single sign-on with Pocket ID or another OpenID Connect provider. Use the provider's exact issuer URL." Type="Variable" Display="advanced" Required="false" Mask="false"/>
-  <Config Name="OIDC client ID" Target="MATRIX_OIDC_CLIENT_ID" Default="" Mode="" Description="Client ID from your provider. Put its client secret in appdata/secrets/oidc." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="OIDC client ID" Target="MATRIX_OIDC_CLIENT_ID" Default="" Mode="" Description="Client ID from your provider." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="OIDC client secret" Target="MATRIX_OIDC_CLIENT_SECRET" Default="" Mode="" Description="Client secret from your provider. Unraid hides it in this form but keeps it in the saved template on the flash drive. To keep it off the flash drive, leave this empty and put the secret in appdata/matrix-suite/secrets/oidc as root." Type="Variable" Display="advanced" Required="false" Mask="true"/>
   <Config Name="OIDC button name" Target="MATRIX_OIDC_NAME" Default="Pocket ID" Mode="" Description="Name shown on the single sign-on button." Type="Variable" Display="advanced" Required="false" Mask="false"/>
 </Container>

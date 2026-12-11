@@ -41,6 +41,8 @@ for name, expected in IMAGES.items():
     for item in configs:
         assert item.get("Type") in ("Path", "Port", "Variable"), f"{name}: {item.get('Target')}"
         assert item.get("Display") in ("always", "advanced"), f"{name}: {item.get('Target')}"
+        if item.get("Target", "").endswith("_SECRET"):
+            assert item.get("Mask") == "true", f"{name}: {item.get('Target')} must be masked"
     ports = {(item.get("Target"), item.get("Mode")) for item in configs if item.get("Type") == "Port"}
     assert ports == expected["ports"], f"{name}: ports {sorted(ports)}"
     paths = {(item.get("Target"), item.get("Mode")) for item in configs if item.get("Type") == "Path"}

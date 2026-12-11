@@ -53,7 +53,7 @@ start_suite() {
         -p "127.0.0.1:$suite_port:8080" \
         -e MATRIX_SERVER_NAME=localhost -e "MATRIX_PUBLIC_URL=$suite_origin" \
         -e "MATRIX_RTC_URL=$rtc_origin" -e "MATRIX_RTC_INTERNAL_URL=http://$rtc:8080" \
-        -e PUID=99 -e PGID=100 "$suite_image" >/dev/null
+        -e MATRIX_OIDC_CLIENT_SECRET=smoke-unused -e PUID=99 -e PGID=100 "$suite_image" >/dev/null
     wait_healthy "$suite"
 }
 
@@ -98,6 +98,23 @@ check_rtc() {
 docker run --rm -i --entrypoint python "$suite_image" - /opt/matrix-suite/supervisord.conf < tests/check-recovery.py
 docker run --rm -i --entrypoint python3 "$rtc_image" - /opt/matrix-rtc/supervisord.conf < tests/check-recovery.py
 
+# Single sign-on takes its client secret from MATRIX_OIDC_CLIENT_SECRET or /data/secrets/oidc.
+oidc_options=(
+    -e MATRIX_SERVER_NAME=localhost -e "MATRIX_PUBLIC_URL=$suite_origin"
+    -e MATRIX_OIDC_ISSUER=https://id.example.org -e MATRIX_OIDC_CLIENT_ID=smoke-client
+)
+configure_only='install -d -m 0755 /run/matrix-suite &&
+    install -d -m 0700 -o matrix-synapse -g matrix-synapse /data/synapse &&
+    python /opt/matrix-suite/configure.py'
+if missing=$(docker run --rm "${oidc_options[@]}" --entrypoint sh "$suite_image" -c "$configure_only" 2>&1); then
+    echo "matrix-suite configured single sign-on without a client secret" >&2
+    exit 1
+fi
+[[ "$missing" == *'Set MATRIX_OIDC_CLIENT_SECRET'* ]]
+docker run --rm "${oidc_options[@]}" -e MATRIX_OIDC_CLIENT_SECRET=smoke-oidc-secret \
+    --entrypoint sh "$suite_image" -c "$configure_only >/dev/null 2>&1 &&
+    grep -q smoke-oidc-secret /run/matrix-suite/mas.json && ! grep -rq smoke-oidc-secret /data/config-effective"
+
 docker network create "$run" >/dev/null
 docker volume create "$suite-data" >/dev/null
 docker volume create "$rtc-data" >/dev/null
@@ -123,6 +140,15 @@ for container in "$suite" "$rtc"; do
         exit 1
     fi
 done
+
+# Services do not inherit the OIDC client secret variable: read supervisord's
+# environment and that of each service it started.
+service_environment=$(docker exec "$suite" sh -c 'for status in /proc/[0-9]*/status; do
+    pid=${status#/proc/}; pid=${pid%/status}
+    [ "$pid" = 1 ] || grep -q "^PPid:[[:space:]]*1$" "$status" 2>/dev/null || continue
+    tr "\0" "\n" < "/proc/$pid/environ" 2>/dev/null
+done')
+[[ "$service_environment" == *MATRIX_SERVER_NAME=* && "$service_environment" != *MATRIX_OIDC_CLIENT_SECRET* ]]
 
 # Homeserver routes. Calls are advertised on matrix-rtc's own origin.
 [[ $(curl -fsS "$suite_origin/") == *'<title'* ]]

@@ -78,6 +78,19 @@ def branding_defaults():
     return defaults
 
 
+def oidc_client_secret():
+    """Return the OIDC client secret from MATRIX_OIDC_CLIENT_SECRET, or else /data/secrets/oidc.
+
+    The entrypoint removes the variable before the services start, so only MAS
+    receives the secret, through its configuration.
+    """
+    if value := os.getenv("MATRIX_OIDC_CLIENT_SECRET", "").strip():
+        return value
+    return secret("oidc", missing=(
+        "Set MATRIX_OIDC_CLIENT_SECRET to the OIDC client secret, or put it in /data/secrets/oidc"
+    ))
+
+
 def report_retired_settings():
     for variable in RETIRED_VARIABLES:
         if os.getenv(variable):
@@ -232,7 +245,7 @@ def main():
             raise SystemExit("MATRIX_OIDC_CLIENT_ID is required when using an OIDC issuer")
         mas["upstream_oauth2"] = {"providers": [{
             "id": PROVIDER_ID, "issuer": issuer, "human_name": os.getenv("MATRIX_OIDC_NAME", "Pocket ID"),
-            "client_id": client_id, "client_secret": secret("oidc"),
+            "client_id": client_id, "client_secret": oidc_client_secret(),
             "scope": "openid profile email", "token_endpoint_auth_method": "client_secret_basic",
             "claims_imports": {"localpart": {"action": "require", "template": "{{ user.preferred_username }}"}},
         }]}

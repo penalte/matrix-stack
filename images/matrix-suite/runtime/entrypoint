@@ -12,6 +12,9 @@ install -d -m 0755 -o postgres -g postgres "$pg_socket"
 install -d -m 0755 /run/matrix-suite
 install -d -m 0700 -o matrix-synapse -g matrix-synapse /data/synapse
 python /opt/matrix-suite/configure.py
+# configure.py wrote the secret into MAS's configuration. Keep it out of every
+# service's environment.
+unset MATRIX_OIDC_CLIENT_SECRET
 
 if [[ ! -s "$pg_data/PG_VERSION" ]]; then
     runuser -u postgres -- "$pg_bin/initdb" -D "$pg_data" \
