@@ -1,52 +1,75 @@
+"""Request LiveKit tokens through both MatrixRTC paths without public loopback.
+
+Runs inside the matrix-suite container during the smoke test. The two
+containers reach each other only through their internal addresses, so a valid
+token shows that every hop works without the public URLs.
+"""
+
 import base64
 import json
 import os
 import socket
+from urllib.error import HTTPError
 from urllib.parse import quote, urlsplit
 from urllib.request import Request, urlopen
 
 
-INTERNAL_ORIGIN = "http://127.0.0.1:8080"
-PUBLIC_ORIGIN = urlsplit(os.environ["MATRIX_PUBLIC_URL"])
-PUBLIC_RTC = f"ws://{PUBLIC_ORIGIN.netloc}/livekit/sfu"
+SUITE = os.environ["MATRIX_SUITE_INTERNAL"]
+RTC = os.environ["MATRIX_RTC_INTERNAL"]
+PUBLIC_RTC = os.environ["MATRIX_RTC_URL"].replace("http", "ws", 1) + "/livekit/sfu"
 TOKEN = os.environ["MATRIX_TEST_ACCESS_TOKEN"]
+USER = "@smoke:localhost"
 
 
-def post(path, body, authenticated=True):
-    headers = {"Content-Type": "application/json"}
-    if authenticated:
-        headers["Authorization"] = f"Bearer {TOKEN}"
-    request = Request(INTERNAL_ORIGIN + path, json.dumps(body).encode(), headers=headers)
-    with urlopen(request, timeout=15) as response:
+def request(url, body, headers):
+    return Request(url, json.dumps(body).encode(), headers={"Content-Type": "application/json", **headers})
+
+
+def post(url, body, token=TOKEN):
+    headers = {"Authorization": f"Bearer {token}"} if token else {}
+    with urlopen(request(url, body, headers), timeout=15) as response:
         return json.load(response)
+
+
+def status(url, body, headers):
+    try:
+        with urlopen(request(url, body, headers), timeout=15) as response:
+            return response.status
+    except HTTPError as error:
+        return error.code
 
 
 def assert_join_grant(token):
     payload = token.split(".")[1]
-    decoded = base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4))
-    grant = json.loads(decoded)["video"]
+    grant = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))["video"]
     assert grant["roomJoin"] and grant["room"], "LiveKit returned no room join grant"
 
 
-# The public port is bound only on the Docker host. Neither token request
-# should need public loopback to create a room or verify the local OpenID token.
-try:
-    with socket.create_connection((PUBLIC_ORIGIN.hostname, PUBLIC_ORIGIN.port), timeout=1):
-        raise AssertionError("The published test origin is reachable inside the container")
-except OSError:
-    pass
+# The public ports exist only on the Docker host.
+for variable in ("MATRIX_PUBLIC_URL", "MATRIX_RTC_URL"):
+    public = urlsplit(os.environ[variable])
+    try:
+        with socket.create_connection((public.hostname, public.port), timeout=1):
+            raise AssertionError(f"{variable} is reachable inside the container")
+    except OSError:
+        pass
 
-room = post("/_matrix/client/v3/createRoom", {"visibility": "private"})["room_id"]
-current = post("/_matrix/client/v1/rtc/livekit/get_token", {
-    "url": PUBLIC_RTC, "room_id": room, "slot_id": "m.call#room", "member_id": "smoke-device",
-})
-assert_join_grant(current["jwt"])
+room = post(f"{SUITE}/_matrix/client/v3/createRoom", {"visibility": "private"})["room_id"]
+call = {"url": PUBLIC_RTC, "room_id": room, "slot_id": "m.call#room", "member_id": "smoke-device"}
 
-mxid = quote("@smoke:localhost", safe="")
-openid = post(f"/_matrix/client/v3/user/{mxid}/openid/request_token", {})
-legacy = post("/livekit/jwt/sfu/get", {
-    "room": room, "openid_token": openid, "device_id": "smoke-device",
-}, authenticated=False)
-assert legacy["url"] == PUBLIC_RTC
+# Current clients ask the homeserver, and Synapse forwards the request to
+# matrix-rtc with its application-service token.
+assert_join_grant(post(f"{SUITE}/_matrix/client/v1/rtc/livekit/get_token", call)["jwt"])
+
+# matrix-rtc refuses the same request when it does not come from Synapse.
+for headers in ({}, {"Authorization": "Bearer not-the-hs-token", "X-Matrix-User-Identifier": USER}):
+    code = status(f"{RTC}/_matrix/client/v1/rtc/livekit/get_token", call, headers)
+    assert code == 401, f"matrix-rtc answered {code} without Synapse's token"
+
+# Older clients send an OpenID token, which matrix-rtc verifies with the homeserver.
+openid = post(f"{SUITE}/_matrix/client/v3/user/{quote(USER, safe='')}/openid/request_token", {})
+legacy = post(f"{RTC}/livekit/jwt/sfu/get",
+              {"room": room, "openid_token": openid, "device_id": "smoke-device"}, token=None)
+assert legacy["url"] == PUBLIC_RTC, legacy["url"]
 assert_join_grant(legacy["jwt"])
-print("Both MatrixRTC endpoints issued LiveKit room tokens without public loopback")
+print("Both MatrixRTC token paths work across the two containers without public loopback")

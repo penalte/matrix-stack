@@ -1,3 +1,9 @@
+"""Supervisor event listener that stops the container when a service gives up.
+
+Supervisor leaves a process in FATAL after it exhausts its start retries. Ending
+supervisord instead lets Docker's restart policy restart the whole container.
+"""
+
 import os
 import signal
 import sys
@@ -13,7 +19,7 @@ while True:
     print("RESULT 2\nOK", end="", flush=True)
     if fields.get(b"eventname") == b"PROCESS_STATE_FATAL":
         print(
-            "A critical service exhausted its startup retries. Stopping Matrix Suite. "
+            "A critical service exhausted its startup retries. Stopping the container. "
             + payload.decode(errors="replace").strip(),
             file=sys.stderr,
             flush=True,

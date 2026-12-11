@@ -1,11 +1,69 @@
 # Development and release
 
-Build the image locally with `docker build -t matrix-suite:local .`. Run `bash tests/smoke.sh matrix-suite:local` from a machine with a Linux Docker Engine. The check creates its own volume and binds its test HTTP port to loopback.
+## Repository layout
 
-The GitHub workflow builds and verifies the image with read-only repository access. On a manual publish run, a separate job uploads the same verified image to GHCR. It publishes the commit tag and `edge`. Supply a new `X.Y.Z` value to publish a release tag, then point the Docker and Unraid defaults at that version. A published version tag cannot be reused by the workflow.
+```text
+images/
+  shared/              Python modules both images use: settings, secrets, environment checks
+  matrix-suite/        Dockerfile, build/ helpers and runtime/ files for the homeserver image
+  matrix-rtc/          Dockerfile, build/ helpers and runtime/ files for the call image
+deploy/                Compose file and .env example for each image
+templates/             Unraid Docker Manager templates
+tests/                 Smoke test, template check and in-container test helpers
+docs/                  Documentation
+```
 
-The Dockerfile builds the pinned `lk-jwt-service` source with a small patch in `image/patch-rtc.py`. It keeps the public signaling URL and uses separate loopback URLs for RoomService calls and the local federation API. If an upstream release provides these settings, remove the patch after rerunning both token tests.
+Each image has the same runtime shape. `entrypoint` prepares `/run/<image>`, `configure.py` generates every service's configuration from the environment and `/data`, and supervisord starts the services. `healthcheck` covers only that image's own services.
 
-Before tagging a release, verify authenticated Element Web and Element X sessions, Element Admin's OAuth callback and a privileged operation, and calls across separate networks using direct and relayed media. Validate the XML in Unraid Docker Manager against the same image tag and recreate the container to check persistence.
+## Build
 
-GitLab's Docker package informed the persisted configuration and runtime reconfigure workflow. LinuxServer's SWAG package informed the use of editable overrides alongside image defaults. Matrix Suite tests that an existing override, account session, and signing key survive replacing the container. [GitLab Docker configuration](https://docs.gitlab.com/install/docker/configuration/) · [LinuxServer SWAG configuration](https://docs.linuxserver.io/images/docker-swag/)
+Both Dockerfiles build from the repository root:
+
+```sh
+docker build -f images/matrix-suite/Dockerfile -t matrix-suite:local .
+docker build -f images/matrix-rtc/Dockerfile -t matrix-rtc:local .
+```
+
+To run a local build with Compose, set `MATRIX_IMAGE` in the matching `deploy/<image>/.env` to the local tag.
+
+## Test
+
+```sh
+python3 tests/check-templates.py
+bash tests/smoke.sh matrix-suite:local matrix-rtc:local
+```
+
+The smoke test needs a Linux Docker Engine and binds its test ports to loopback. It runs both containers on a private network and checks:
+
+- that matrix-rtc refuses to start without the call tokens;
+- the public routes, security headers and route boundaries of both images;
+- MAS sign-in, and real LiveKit tokens through Synapse's forwarded endpoint and the legacy endpoint, with the public URLs unreachable from inside the containers;
+- that chat keeps working and the homeserver stays healthy while matrix-rtc is stopped;
+- `PUID` and `PGID` ownership and redacted previews in both images;
+- that sessions, overrides, signing keys and calls survive replacing the homeserver container.
+
+On Windows, run it from Git Bash with `MSYS_NO_PATHCONV=1` so container paths are passed unchanged.
+
+## Continuous integration
+
+The [Container images workflow](../.github/workflows/image.yml) runs on every push and pull request with read-only access. It compiles the Python files, runs ShellCheck, validates the templates, builds both images and runs the smoke test.
+
+## Release
+
+1. Update [CHANGELOG.md](../CHANGELOG.md) and point the Compose defaults, `.env` examples, templates and documentation at the new version.
+2. Run the workflow manually on `main` with **Publish** on and the version, such as `0.2.0`.
+3. The publish job pushes the tested images, without rebuilding them, to `ghcr.io/<owner>/matrix-suite` and `ghcr.io/<owner>/matrix-rtc`, each tagged with the version, the commit SHA and `edge`. It checks both images before pushing either, and refuses a version tag that already exists.
+
+Before a release, also check by hand:
+
+- sign-in from Element Web and Element X, and Element Admin's OAuth callback with a privileged operation;
+- a call between two networks, with direct media and with a forced TURN relay;
+- each template in Docker Manager against the release tag, and recreating both containers to check persistence.
+
+## Upstream components
+
+Component versions follow the [ESS Community component set](https://github.com/element-hq/ess-helm/blob/26.12.2/charts/matrix-stack/values.yaml). Base images and downloads are pinned by digest or checksum.
+
+matrix-rtc builds `lk-jwt-service` from source with a small patch, [`patch-lk-jwt-service.py`](../images/matrix-rtc/build/patch-lk-jwt-service.py). It keeps the public WebSocket URL in tokens while room management and the homeserver's federation API use separate addresses. If an upstream release adds these settings, remove the patch and rerun the smoke test.
+
+The persisted overrides and generated previews follow the model of [GitLab's Docker configuration](https://docs.gitlab.com/install/docker/configuration/) and [LinuxServer's SWAG](https://docs.linuxserver.io/images/docker-swag/).

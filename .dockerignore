@@ -1,7 +1,13 @@
+# Both Dockerfiles build from the repository root and copy only images/ and LICENSE.
 .git
 .github
-.env*
-data
-secrets
+**/.env*
+**/data
+**/secrets
 **/__pycache__
 *.dump
+*.md
+deploy
+docs
+templates
+tests

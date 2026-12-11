@@ -1,4 +1,6 @@
 #!/bin/sh
+# Docker health check: every local service answers. Calls run in matrix-rtc and
+# are left out, so an RTC outage never marks messaging unhealthy.
 set -eu
 pg_isready -q -h 127.0.0.1
 for endpoint in \
@@ -6,9 +8,7 @@ for endpoint in \
     "8080/admin/" \
     "8080/_matrix/client/versions" \
     "8080/_matrix/client/v1/auth_metadata" \
-    "8080/auth/.well-known/openid-configuration" \
-    "7880/" \
-    "8090/healthz"
+    "8080/auth/.well-known/openid-configuration"
 do
     curl --fail --silent --show-error --max-time 1 "http://127.0.0.1:$endpoint" -o /dev/null
 done

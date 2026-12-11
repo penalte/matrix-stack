@@ -1,4 +1,4 @@
-name: Container build
+name: Container images
 
 on:
   push:
@@ -7,11 +7,11 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish the tested image to GHCR
+        description: Publish the tested images to GHCR
         type: boolean
         default: false
       version:
-        description: Optional immutable release tag, in X.Y.Z format
+        description: Optional immutable release tag for both images, in X.Y.Z format
         type: string
         default: ""
 
@@ -20,44 +20,38 @@ permissions:
 
 jobs:
   build:
+    name: Build and test
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Validate the Unraid template
+      - name: Lint scripts and templates
         run: |
-          python - <<'PY'
-          import re
-          import xml.etree.ElementTree as ET
-          root = ET.parse("templates/matrix-suite.xml").getroot()
-          assert root.tag == "Container" and root.get("version") == "2"
-          assert root.findtext("Network") == "bridge"
-          assert root.findtext("Privileged") == "false"
-          assert {"--stop-timeout=60", "--restart=unless-stopped"} <= set(root.findtext("ExtraParams").split())
-          assert re.fullmatch(r"ghcr.io/penalte/matrix-suite:[0-9]+\.[0-9]+\.[0-9]+", root.findtext("Repository"))
-          configs = {(item.get("Target"), item.get("Mode")) for item in root.findall("Config")}
-          assert {("/data", "rw"), ("8080", "tcp"), ("30001", "tcp"), ("30002", "udp")} <= configs
-          defaults = {item.get("Target"): item.get("Default") for item in root.findall("Config")}
-          assert (defaults["PUID"], defaults["PGID"]) == ("99", "100")
-          PY
-      - name: Build and verify the image
-        run: |
-          docker build -t matrix-suite:ci .
-          bash tests/smoke.sh matrix-suite:ci
-      - name: Save the tested image
+          python3 -m py_compile images/shared/*.py images/*/runtime/configure.py images/matrix-rtc/build/*.py tests/*.py
+          shellcheck --severity=warning images/*/runtime/entrypoint images/*/runtime/healthcheck tests/smoke.sh
+          python3 tests/check-templates.py
+      - name: Build matrix-suite
+        run: docker build -f images/matrix-suite/Dockerfile -t matrix-suite:ci .
+      - name: Build matrix-rtc
+        run: docker build -f images/matrix-rtc/Dockerfile -t matrix-rtc:ci .
+      - name: Run the smoke test
+        run: bash tests/smoke.sh matrix-suite:ci matrix-rtc:ci
+      - name: Save the tested images
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
-        run: docker save matrix-suite:ci -o matrix-suite.tar
+        run: docker save matrix-suite:ci matrix-rtc:ci -o images.tar
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
         with:
-          name: tested-image
-          path: matrix-suite.tar
+          name: tested-images
+          path: images.tar
           compression-level: 0
           retention-days: 1
           if-no-files-found: error
 
   publish:
+    name: Publish
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
     needs: build
     runs-on: ubuntu-latest
@@ -67,8 +61,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: tested-image
-      - name: Publish the verified image
+          name: tested-images
+      - name: Publish the tested images
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_VERSION: ${{ inputs.version }}
@@ -79,20 +73,26 @@ jobs:
             exit 1
           fi
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker load -i matrix-suite.tar
-          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker load -i images.tar
+          registry="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
+          images=(matrix-suite matrix-rtc)
+          tags=("$GITHUB_SHA" edge)
           if [[ -n "$RELEASE_VERSION" ]]; then
-            if result=$(docker manifest inspect "$image:$RELEASE_VERSION" 2>&1); then
-              echo "Release $RELEASE_VERSION already exists. Choose a new version." >&2
-              exit 1
-            elif ! grep -Eqi 'no such manifest|manifest unknown' <<<"$result"; then
-              printf '%s\n' "$result" >&2
-              exit 1
-            fi
-            docker tag matrix-suite:ci "$image:$RELEASE_VERSION"
-            docker push "$image:$RELEASE_VERSION"
+            # Check both images before pushing either, so a release is never half published.
+            for image in "${images[@]}"; do
+              if result=$(docker manifest inspect "$registry/$image:$RELEASE_VERSION" 2>&1); then
+                echo "$image $RELEASE_VERSION already exists. Choose a new version." >&2
+                exit 1
+              elif ! grep -Eqi 'no such manifest|manifest unknown|name unknown' <<<"$result"; then
+                printf '%s\n' "$result" >&2
+                exit 1
+              fi
+            done
+            tags=("$RELEASE_VERSION" "${tags[@]}")
           fi
-          docker tag matrix-suite:ci "$image:$GITHUB_SHA"
-          docker tag matrix-suite:ci "$image:edge"
-          docker push "$image:$GITHUB_SHA"
-          docker push "$image:edge"
+          for image in "${images[@]}"; do
+            for tag in "${tags[@]}"; do
+              docker tag "$image:ci" "$registry/$image:$tag"
+              docker push "$registry/$image:$tag"
+            done
+          done

@@ -1,0 +1,36 @@
+# Changelog
+
+All notable changes to this project are documented here. Both images share one version number. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
+
+## 0.2.0 - Unreleased
+
+Calls now run in a separate image. Read [Upgrading](docs/upgrading.md#010-to-020) before updating.
+
+### Added
+
+- `matrix-rtc` image with LiveKit and lk-jwt-service, to run calls on a separate host such as a VPS, or next to matrix-suite.
+- `MATRIX_RTC_URL` and `MATRIX_RTC_INTERNAL_URL` on matrix-suite, to point Synapse and clients at matrix-rtc.
+- Unraid template, Compose file and `.env` example for matrix-rtc.
+- Deployment guide with DNS, reverse proxy, firewall and TURN setup, and the security model of the call tokens.
+- Template validation in CI, and a smoke test that runs both images together, including an outage of matrix-rtc.
+
+### Changed
+
+- Synapse forwards call-token requests to matrix-rtc, authenticated with the existing `rtc-hs` token.
+- matrix-suite exposes only its HTTP port. Its health check no longer depends on calls.
+- Calls are optional. Without `MATRIX_RTC_URL`, matrix-suite advertises no call service.
+- The call service's application-service namespace covers only the homeserver's own users.
+- Compose files moved to `deploy/matrix-suite/` and `deploy/matrix-rtc/`, and run the published release by default.
+- Sources moved to `images/shared/`, `images/matrix-suite/` and `images/matrix-rtc/`.
+- The repository is now `penalte/matrix-stack`, renamed from `penalte/matrix-suite`. Image names are unchanged.
+- Unraid templates follow Docker Manager's conventions for shown and advanced settings.
+- The publish workflow releases both images under one version, and checks that neither version exists before pushing either.
+
+### Removed
+
+- LiveKit, lk-jwt-service and the `30001/tcp` and `30002/udp` media ports from matrix-suite.
+- `MATRIX_RTC_NODE_IP` from matrix-suite. Set it on matrix-rtc.
+
+## 0.1.0 - 2026-12-10
+
+First release: Synapse, Matrix Authentication Service, Element Web, Element Admin, LiveKit, lk-jwt-service and PostgreSQL in one image, with a Compose file and an Unraid template.

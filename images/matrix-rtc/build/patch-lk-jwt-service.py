@@ -1,4 +1,16 @@
-"""Adapt the pinned lk-jwt-service to use local servers for server-side requests."""
+"""Let the pinned lk-jwt-service make server-side requests to direct addresses.
+
+Upstream derives every server-side address from public URLs. This build adds
+two optional variables:
+
+* LIVEKIT_ROOM_SERVICE_URL: LiveKit's RoomService API inside the container,
+  while clients keep receiving the public LIVEKIT_URL.
+* LIVEKIT_LOCAL_FEDERATION_URL: the homeserver's federation API, used to
+  verify OpenID tokens from its own users without federation discovery.
+
+The build stops if the upstream source no longer matches, so a version bump
+cannot silently drop the change. Remove this patch once upstream offers both.
+"""
 
 from pathlib import Path
 

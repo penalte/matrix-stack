@@ -1,0 +1,10 @@
+#!/bin/sh
+# Docker health check: LiveKit, lk-jwt-service and the nginx front end answer.
+set -eu
+for endpoint in \
+    "7880/" \
+    "8090/healthz" \
+    "8080/livekit/jwt/healthz"
+do
+    curl --fail --silent --show-error --max-time 1 "http://127.0.0.1:$endpoint" -o /dev/null
+done

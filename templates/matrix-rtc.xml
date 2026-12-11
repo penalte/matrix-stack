@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Container version="2">
+  <Name>matrix-rtc</Name>
+  <Repository>ghcr.io/penalte/matrix-rtc:0.2.0</Repository>
+  <Registry>https://github.com/penalte/matrix-stack/pkgs/container/matrix-rtc</Registry>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>bash</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/penalte/matrix-stack/issues</Support>
+  <Project>https://github.com/penalte/matrix-stack</Project>
+  <Overview>Voice and video calls for a Matrix Suite homeserver: LiveKit carries the media and lk-jwt-service issues call tokens to your users. Run it on a host with a public IP, such as a VPS, or on this server with its media ports forwarded.</Overview>
+  <Category>Network:Voip</Category>
+  <WebUI/>
+  <TemplateURL>https://raw.githubusercontent.com/penalte/matrix-stack/main/templates/matrix-rtc.xml</TemplateURL>
+  <Icon>https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/matrix.png</Icon>
+  <ExtraParams>--stop-timeout=60 --restart=unless-stopped</ExtraParams>
+  <PostArgs/>
+  <Requires>A Matrix Suite homeserver. A DNS name for calls, such as rtc.example.org, served by an HTTPS reverse proxy with WebSockets enabled. TCP 30001 and UDP 30002 reachable from the internet. Before the first start, copy rtc-as and rtc-hs from Matrix Suite's appdata/secrets into this container's appdata/secrets.</Requires>
+  <Config Name="Matrix server name" Target="MATRIX_SERVER_NAME" Default="" Mode="" Description="The homeserver's Matrix server name, exactly as set on matrix-suite." Type="Variable" Display="always" Required="true" Mask="false"/>
+  <Config Name="Homeserver URL" Target="MATRIX_PUBLIC_URL" Default="" Mode="" Description="The homeserver's public HTTPS URL, such as https://chat.example.org." Type="Variable" Display="always" Required="true" Mask="false"/>
+  <Config Name="Call service URL" Target="MATRIX_RTC_URL" Default="" Mode="" Description="HTTPS address your reverse proxy serves for this container, such as https://rtc.example.org. Set the same value on matrix-suite." Type="Variable" Display="always" Required="true" Mask="false"/>
+  <Config Name="Appdata" Target="/data" Default="/mnt/user/appdata/matrix-rtc" Mode="rw" Description="Editable settings and secrets, including the two tokens copied from matrix-suite." Type="Path" Display="always" Required="true" Mask="false"/>
+  <Config Name="HTTP port" Target="8080" Default="8081" Mode="tcp" Description="Point the reverse proxy for the call service URL here, with WebSockets enabled." Type="Port" Display="always" Required="true" Mask="false"/>
+  <Config Name="Call media TCP port" Target="30001" Default="30001" Mode="tcp" Description="LiveKit media over TCP. Keep host and container ports equal and make this port reachable from the internet." Type="Port" Display="always" Required="true" Mask="false"/>
+  <Config Name="Call media UDP port" Target="30002" Default="30002" Mode="udp" Description="LiveKit media over UDP. Keep host and container ports equal and make this port reachable from the internet." Type="Port" Display="always" Required="true" Mask="false"/>
+  <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="Owner of the editable files in appdata/config. Unraid uses 99 (nobody)." Type="Variable" Display="advanced" Required="true" Mask="false"/>
+  <Config Name="PGID" Target="PGID" Default="100" Mode="" Description="Group of the editable files in appdata/config. Unraid uses 100 (users)." Type="Variable" Display="advanced" Required="true" Mask="false"/>
+  <Config Name="Homeserver internal URL" Target="MATRIX_INTERNAL_URL" Default="" Mode="" Description="Optional direct address for the homeserver, such as http://matrix-suite:8080 when both containers share a custom Docker network. Defaults to the homeserver URL." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="Call media IP" Target="MATRIX_RTC_NODE_IP" Default="" Mode="" Description="Optional. Public IP that call clients connect to, if automatic detection picks the wrong one." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="TURN host" Target="MATRIX_TURN_HOST" Default="" Mode="" Description="Optional coturn server for clients behind strict firewalls. Put its shared secret in appdata/secrets/turn." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="TURN UDP port" Target="MATRIX_TURN_UDP_PORT" Default="" Mode="" Description="Optional coturn UDP port, such as 3478." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="TURN TLS port" Target="MATRIX_TURN_TLS_PORT" Default="" Mode="" Description="Optional coturn TLS port, such as 5349." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+</Container>

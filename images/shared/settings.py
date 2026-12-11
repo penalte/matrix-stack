@@ -1,3 +1,11 @@
+"""Editable overrides, generated previews and secret files on the /data volume.
+
+Each image seeds YAML overrides in /data/config, merges them over its defaults,
+and writes a redacted preview of the result to /data/config-effective. Secrets
+live in /data/secrets, which only root can read. Native nginx and supervisord
+overrides live in the root-only /data/config-admin.
+"""
+
 from dataclasses import dataclass
 import os
 from pathlib import Path
@@ -13,17 +21,23 @@ import yaml
 CONFIG = Path("/data/config")
 EFFECTIVE = Path("/data/config-effective")
 ADMIN_CONFIG = Path("/data/config-admin")
-OVERRIDE_SECRETS = Path("/data/secrets/overrides")
-EDITABLE_OVERRIDES = (
-    "synapse.yaml", "mas.yaml", "livekit.yaml", "rtc-auth.yaml", "rtc-registration.yaml",
-    "element-web.yaml", "element-admin.yaml", "postgresql.conf",
-)
+SECRETS = Path("/data/secrets")
+OVERRIDE_SECRETS = SECRETS / "overrides"
+# Browser settings are public, so they cannot reference secret files.
+PUBLIC_OVERRIDES = ("element-web.yaml", "element-admin.yaml")
+# Images before Matrix Suite 0.1.0 wrote previews to config/effective/.
 LEGACY_PREVIEWS = CONFIG / "effective"
 LEGACY_PREVIEW_NAMES = tuple(
     name + suffix
-    for name in EDITABLE_OVERRIDES[:-1] + ("nginx.conf", "nginx-extra.conf", "supervisord.conf")
+    for name in (
+        "synapse.yaml", "mas.yaml", "livekit.yaml", "rtc-auth.yaml", "rtc-registration.yaml",
+        "element-web.yaml", "element-admin.yaml", "nginx.conf", "nginx-extra.conf", "supervisord.conf",
+    )
     for suffix in ("", ".tmp")
 )
+
+# Editable files seeded during this start. PUID and PGID apply to these.
+_seeded = []
 
 
 def directory(path, mode):
@@ -51,6 +65,30 @@ def prepare_config():
            for value in (uid, gid)):
         raise SystemExit("Set PUID and PGID together to valid numeric IDs, or leave both empty")
     return int(uid), int(gid)
+
+
+def prepare_secrets():
+    directory(SECRETS, 0o700)
+    os.chown(SECRETS, 0, 0, follow_symlinks=False)
+    SECRETS.chmod(0o700)
+
+
+def secret(name, generate=None, missing=None):
+    """Return the trimmed contents of /data/secrets/<name>.
+
+    With generate, a missing secret is created on first start. Otherwise the
+    start stops with the missing message, which should say where to get it.
+    """
+    path = SECRETS / name
+    if generate and not path.exists() and not path.is_symlink():
+        write(path, generate(), durable=True)
+    try:
+        with regular_file(path) as file:
+            if value := file.read().strip():
+                return value
+    except FileNotFoundError:
+        pass
+    raise SystemExit(missing or f"Provide or restore the nonempty secret in {path}")
 
 
 def remove_legacy_previews():
@@ -92,7 +130,7 @@ def remove_legacy_previews():
 def apply_config_owner(owner):
     if owner is None:
         return
-    for path in (CONFIG / name for name in EDITABLE_OVERRIDES):
+    for path in _seeded:
         with regular_file(path) as file:
             os.fchown(file.fileno(), *owner)
             os.fchmod(file.fileno(), 0o664)
@@ -150,7 +188,15 @@ def seed(name, content):
         raise SystemExit(f"{path} must be a regular file")
     if not path.exists():
         write(path, content, mode=0o644)
+    if path not in _seeded:
+        _seeded.append(path)
     return path
+
+
+def remove_previews(*names):
+    """Delete previews of settings that this start no longer generates."""
+    for name in names:
+        (EFFECTIVE / name).unlink(missing_ok=True)
 
 
 def merge(default, override):
@@ -250,7 +296,7 @@ def resolve(name, defaults):
     if not isinstance(override, dict) or any(not isinstance(key, str) for key in override):
         raise SystemExit(f"{path} must contain a mapping with named settings")
     merged = merge(defaults, override)
-    resolved = resolve_value(name, merged, name not in ("element-web.yaml", "element-admin.yaml"))
+    resolved = resolve_value(name, merged, name not in PUBLIC_OVERRIDES)
     write(EFFECTIVE / name, yaml.safe_dump(redact(merged), sort_keys=False), mode=0o644)
     return resolved
 
