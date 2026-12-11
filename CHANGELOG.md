@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. Both images share one version number. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## 0.2.0 - Unreleased
+## 0.2.0 - 2026-12-11
 
 Calls now run in a separate image. Read [Upgrading](docs/upgrading.md#010-to-020) before updating.
 
