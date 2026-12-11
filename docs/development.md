@@ -46,7 +46,7 @@ On Windows, run it from Git Bash with `MSYS_NO_PATHCONV=1` so container paths ar
 
 ## Continuous integration
 
-The [Container images workflow](../.github/workflows/image.yml) runs on every push and pull request with read-only access. It compiles the Python files, runs ShellCheck, validates the templates, builds both images and runs the smoke test.
+The [Container images workflow](../.github/workflows/image.yml) runs on pushes to `main`, on pull requests and when started by hand, with read-only access. It compiles the Python files, runs ShellCheck, validates the templates, builds both images and runs the smoke test.
 
 ## Release
 

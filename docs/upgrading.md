@@ -15,7 +15,7 @@ In 0.2.0, calls move out of matrix-suite into the new matrix-rtc image, which ca
 **Unraid.** Edit the container:
 
 - set **Repository** to `ghcr.io/penalte/matrix-suite:0.2.0`;
-- remove the `30001/tcp` and `30002/udp` port mappings and the **Call media IP** variable;
+- remove the `30001/tcp` and `30002/udp` port mappings and the **LiveKit advertised IP** variable (`MATRIX_RTC_NODE_IP`);
 - add the variable `MATRIX_RTC_URL` with your call hostname, such as `https://rtc.example.org`.
 
 You can instead re-add the container from the updated [template](../templates/matrix-suite.xml) with the same appdata path and settings.
