@@ -198,7 +198,7 @@ docker run -d --name matrix-suite --restart unless-stopped --stop-timeout 60 \
   -e MATRIX_RTC_URL=https://rtc.example.org \
   -p 127.0.0.1:8080:8080/tcp \
   -v /srv/matrix-suite:/data \
-  ghcr.io/penalte/matrix-suite:0.2.1
+  ghcr.io/penalte/matrix-suite:0.2.2
 ```
 
 ```sh
@@ -208,5 +208,5 @@ docker run -d --name matrix-rtc --restart unless-stopped --stop-timeout 60 \
   -e MATRIX_RTC_URL=https://rtc.example.org \
   -p 127.0.0.1:8080:8080/tcp -p 30001:30001/tcp -p 30002:30002/udp \
   -v /srv/matrix-rtc:/data \
-  ghcr.io/penalte/matrix-rtc:0.2.1
+  ghcr.io/penalte/matrix-rtc:0.2.2
 ```

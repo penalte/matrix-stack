@@ -44,7 +44,7 @@ flowchart LR
 
 Both images are released together under one version. Always run the same tag on both.
 
-- `X.Y.Z` tags, such as `0.2.1`, are releases and never change.
+- `X.Y.Z` tags, such as `0.2.2`, are releases and never change.
 - `edge` is the most recent published build of `main`. Each published build is also tagged with its commit SHA.
 - The images are built for `linux/amd64`.
 

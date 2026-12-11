@@ -2,7 +2,9 @@
 
 All notable changes to this project are documented here. Both images share one version number. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.2.2 - 2026-12-11
+
+Single sign-on can take its client secret from the Unraid template. [Upgrading](docs/upgrading.md#021-to-022) needs no changes to your settings.
 
 ### Added
 
