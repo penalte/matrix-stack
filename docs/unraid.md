@@ -51,6 +51,7 @@ To keep the two containers' traffic on the server, attach both to one custom Doc
 
 ## Notes
 
+- **Branding.** Copy a `logo.svg` or `logo.png`, a `background.jpg` or a `welcome.html` to `appdata/matrix-suite/branding/` over the appdata share, then restart matrix-suite. Element Web uses them without further settings. [Customizing Element Web](configuration.md#customizing-element-web) lists the names and the other options.
 - **WebUI.** The templates leave it empty. In **Advanced View**, set it to your public URL, such as `https://chat.example.org/`, for an Open WebUI link. Sign-in needs the HTTPS URL, not the plain HTTP port.
 - **Restarts.** The templates set a 60-second stop timeout and the `unless-stopped` restart policy. If a service exhausts its retries, the container stops so Docker restarts it whole. Keep both if you customize the template.
 - **User and group IDs.** `PUID=99` and `PGID=100` make the editable files in `appdata/<name>/config` belong to `nobody:users`. Services keep their own accounts, so leave privileged mode off and avoid recursive permission resets on appdata. [Unraid container settings](https://docs.unraid.net/unraid-os/using-unraid-to/run-docker-containers/managing-and-customizing-containers/)

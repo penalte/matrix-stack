@@ -9,6 +9,8 @@ All notable changes to this project are documented here. Both images share one v
 - OCI labels with each image's release version, commit and documentation link.
 - Each release publishes a GitHub release with its changelog section.
 - Contributing guide, issue forms, pull request template and Dependabot updates for base images and GitHub Actions.
+- A `branding/` folder in matrix-suite's data directory, served at `/branding/`. Element Web picks up a logo, background, welcome page and home page placed there, with no configuration.
+- Guide to customizing Element Web from the data directory.
 
 ### Changed
 

@@ -89,7 +89,7 @@ The [deployment guide](docs/deployment.md) walks through each step, including re
 | Guide | Covers |
 |---|---|
 | [Deployment](docs/deployment.md) | DNS, reverse proxies, firewall, sharing tokens, one-host setups, verification and the security model |
-| [Configuration](docs/configuration.md) | Every environment variable, editable overrides, secrets and previews |
+| [Configuration](docs/configuration.md) | Every environment variable, editable overrides, secrets, previews and Element Web customization |
 | [Unraid](docs/unraid.md) | Installing both templates in Docker Manager |
 | [Upgrading](docs/upgrading.md) | Moving from 0.1.0, where calls ran inside matrix-suite |
 | [Development](docs/development.md) | Building, testing and releasing the images |

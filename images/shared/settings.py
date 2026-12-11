@@ -25,8 +25,10 @@ OVERRIDE_SECRETS = SECRETS / "overrides"
 # Browser settings are public, so they cannot reference secret files.
 PUBLIC_OVERRIDES = ("element-web.yaml", "element-admin.yaml")
 
-# Editable files seeded during this start. PUID and PGID apply to these.
+# Editable files seeded during this start, and the directories the operator
+# edits. PUID and PGID apply to these.
 _seeded = []
+_editable_directories = []
 
 
 def directory(path, mode):
@@ -37,8 +39,16 @@ def directory(path, mode):
         path.chmod(mode)
 
 
+def editable_directory(path):
+    """Create a directory on the data volume that the operator fills, such as /data/config."""
+    directory(path, 0o755)
+    if path not in _editable_directories:
+        _editable_directories.append(path)
+    return path
+
+
 def prepare_config():
-    directory(CONFIG, 0o755)
+    editable_directory(CONFIG)
     directory(EFFECTIVE, 0o755)
     directory(ADMIN_CONFIG, 0o700)
     os.chown(EFFECTIVE, 0, 0, follow_symlinks=False)
@@ -86,12 +96,13 @@ def apply_config_owner(owner):
         with regular_file(path) as file:
             os.fchown(file.fileno(), *owner)
             os.fchmod(file.fileno(), 0o664)
-    descriptor = os.open(CONFIG, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-    try:
-        os.fchown(descriptor, *owner)
-        os.fchmod(descriptor, 0o2775)
-    finally:
-        os.close(descriptor)
+    for path in _editable_directories:
+        descriptor = os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            os.fchown(descriptor, *owner)
+            os.fchmod(descriptor, 0o2775)
+        finally:
+            os.close(descriptor)
 
 
 def regular_file(path):

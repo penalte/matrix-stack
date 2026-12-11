@@ -41,6 +41,7 @@ For local testing, both images accept `http://localhost` origins.
 | Path under `/data` | Contents | Who edits it |
 |---|---|---|
 | `config/` | YAML overrides merged over the image defaults | You |
+| `branding/` | matrix-suite only. Logos, images and pages for Element Web, served at `/branding/` | You |
 | `config-admin/` | Native nginx and supervisord overrides, root only | Administrators |
 | `config-effective/` | Redacted previews of the generated configuration, refreshed on each start | Read only |
 | `secrets/` | Generated and supplied secrets, root only | Rarely, as root |
@@ -109,7 +110,7 @@ The preview shows a redacted reference. `element-web.yaml` and `element-admin.ya
 
 ## File ownership
 
-`PUID` and `PGID` set the owner of `config/` and the editable files in it, with group-writable modes. Unraid uses `99` and `100`. They change file ownership only: each service still runs under its own account, and databases, media, keys, secrets and `config-admin/` keep their own owners. Avoid recursive permission changes on the data directory.
+`PUID` and `PGID` set the owner of `config/`, `branding/` and the editable files in `config/`, with group-writable modes. Unraid uses `99` and `100`. They change file ownership only: each service still runs under its own account, and databases, media, keys, secrets and `config-admin/` keep their own owners. Avoid recursive permission changes on the data directory.
 
 ## Sign-in
 
@@ -126,6 +127,65 @@ docker exec -it matrix-suite mas-cli manage register-user --config /run/matrix-s
 1. In the provider, create a confidential client with the callback `https://chat.example.org/auth/upstream/callback/01KF5QNHKZBS6DVJN4WQMX68AG`, using your public URL. It needs the `openid`, `profile` and `email` scopes.
 2. Put the client secret in `/data/secrets/oidc`.
 3. Set `MATRIX_OIDC_ISSUER` to the provider's exact issuer URL and `MATRIX_OIDC_CLIENT_ID` to the client ID, then restart.
+
+## Customizing Element Web
+
+Element Web reads its settings from `/config.json`, which matrix-suite generates from `config/element-web.yaml`. Your customizations live in the data directory, not in the image, so they carry over to new releases.
+
+1. Add the [Element Web options](https://github.com/element-hq/element-web/blob/v1.12.36/docs/config.md) you want to `config/element-web.yaml`.
+2. Restart the container.
+3. Check the result at `https://chat.example.org/config.json`, or in `config-effective/element-web.yaml`.
+
+matrix-suite sets `default_server_config`, `disable_custom_urls` and `disable_guests`, so Element always uses this homeserver and offers no guest access. Keep them. Every browser downloads these settings, so never put private values in this file.
+
+| To change | Options |
+|---|---|
+| Name and theme | `brand`, `default_theme`, and colors and fonts with [`setting_defaults.custom_themes`](https://github.com/element-hq/element-web/blob/v1.12.36/docs/theming.md#custom-themes) |
+| Sign-in pages | A logo and background in [`branding/`](#your-own-logo-images-and-pages), `branding.auth_footer_links`, `embedded_pages.login_for_welcome` |
+| Welcome and home pages | `welcome.html` and `home.html` in [`branding/`](#your-own-logo-images-and-pages), or `embedded_pages.welcome_url` and `embedded_pages.home_url` |
+| Sign-in flow | `sso_redirect_options`, such as `immediate: true` to open the sign-in page directly, and `logout_redirect_url` |
+| Visible features | `UIFeature.*` flags under `setting_defaults`, such as `UIFeature.feedback` or `UIFeature.locationSharing`, and labs flags under `features` |
+| User defaults | Other settings under `setting_defaults`, such as `MessageComposerInput.showPollsButton` |
+| Calls | `element_call.use_exclusively: true` keeps only Element Call, which uses matrix-rtc, and removes the Jitsi option |
+| Integration manager | `integrations_ui_url`, `integrations_rest_url` and `integrations_widgets_urls` set to `null` turn off Element's hosted integration manager |
+| Policies and help | `terms_and_conditions_links`, `report_event.admin_message_md`, `help_url`, `user_notice` |
+
+For example:
+
+```yaml
+brand: Example Chat
+default_theme: dark
+branding:
+  auth_footer_links:
+    - text: Code of conduct
+      url: https://example.org/conduct
+element_call:
+  use_exclusively: true
+integrations_ui_url: null
+integrations_rest_url: null
+integrations_widgets_urls: null
+setting_defaults:
+  UIFeature.feedback: false
+```
+
+### Your own logo, images and pages
+
+matrix-suite creates a `branding/` folder in the data directory and serves everything in it at `https://chat.example.org/branding/`. Copy your files there; on Unraid, that is `appdata/matrix-suite/branding/` on the appdata share.
+
+Element Web uses these file names automatically after a restart:
+
+| File | Used as |
+|---|---|
+| `logo.svg`, `logo.png` or `logo.webp` | Logo on the sign-in pages |
+| `background.jpg`, `background.jpeg`, `background.png` or `background.webp` | Background of the sign-in pages |
+| `welcome.html` | Welcome page, instead of Element's own |
+| `home.html` | Home page inside the app ([guide](https://github.com/element-hq/element-web/blob/v1.12.36/docs/custom-home.md)) |
+
+Refer to any other file as `/branding/<file>`, for example in `branding.auth_footer_links` or `custom_translations_url`. Settings in `element-web.yaml` take precedence over the automatic ones, and `embedded_pages.login_for_welcome: true` replaces any welcome page with the sign-in form.
+
+Everything in `branding/` is public. Files must be readable by all users, and symbolic links are not served.
+
+The browser tab icon, the image shown in link previews and Element's built-in text come from Element's build. Configuration cannot change them, except text through `custom_translations_url`.
 
 ## Reverse proxy address
 

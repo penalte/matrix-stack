@@ -210,6 +210,8 @@ docker exec --user 99:100 -i "$suite" sh -c 'cat > /data/config/element-web.yaml
 default_theme: dark
 YAML
 docker exec "$suite" sh -c 'umask 077; install -d /data/secrets/overrides/synapse; printf "%s\n" smoke-value > /data/secrets/overrides/synapse/macaroon; printf "%s\n" "macaroon_secret_key: !secret macaroon" > /data/config/synapse.yaml'
+# The operator adds branding files directly to the data directory.
+docker exec --user 99:100 "$suite" sh -c 'printf "%s\n" "<svg xmlns=\"http://www.w3.org/2000/svg\"/>" > /data/branding/logo.svg && ln -s /run/matrix-suite/element.json /data/branding/linked.json'
 check_session
 docker stop -t 60 "$suite" >/dev/null
 docker rm "$suite" >/dev/null
@@ -218,6 +220,12 @@ start_suite
 [[ $(docker exec "$suite" stat -c '%u:%g:%a' /data/config/element-web.yaml) == '99:100:664' ]]
 web_settings=$(curl -fsS "$suite_origin/config.json")
 [[ "$web_settings" == *'"default_theme": "dark"'* && "$web_settings" == *'"m.homeserver"'* ]]
+[[ "$web_settings" == *'"auth_header_logo_url": "/branding/logo.svg"'* ]]
+[[ $(docker exec "$suite" stat -c '%u:%g:%a' /data/branding) == '99:100:2775' ]]
+logo_headers=$(curl -fsSI "$suite_origin/branding/logo.svg" | tr -d '\r')
+grep -qi '^Content-Type: image/svg+xml$' <<<"$logo_headers"
+grep -qi '^X-Content-Type-Options: nosniff$' <<<"$logo_headers"
+[[ $(status GET "$suite_origin/branding/linked.json") != 200 ]]
 synapse_preview=$(docker exec "$suite" cat /data/config-effective/synapse.yaml)
 [[ "$synapse_preview" == *'[redacted file reference]'* && "$synapse_preview" != *'smoke-value'* ]]
 docker exec "$suite" python -c 'import json; assert json.load(open("/run/matrix-suite/synapse.json"))["macaroon_secret_key"] == "smoke-value"'

@@ -16,13 +16,21 @@ import sys
 
 from environment import origin, proxy_trust, require_separate_hosts, server_name, turn_server, warn
 from settings import (
-    CONFIG, apply_config_owner, prepare_config, prepare_secrets, remove_previews,
-    render_native, resolve, secret, seed, write,
+    CONFIG, apply_config_owner, editable_directory, prepare_config, prepare_secrets,
+    remove_previews, render_native, resolve, secret, seed, write,
 )
 
 
 RUNTIME = Path("/run/matrix-suite")
 IDENTITY = Path("/data/server-name")
+# Files the operator adds for Element Web. nginx serves them at /branding/.
+BRANDING = Path("/data/branding")
+BRANDING_FILES = (
+    (("branding", "auth_header_logo_url"), ("logo.svg", "logo.png", "logo.webp")),
+    (("branding", "welcome_background_url"), ("background.jpg", "background.jpeg", "background.png", "background.webp")),
+    (("embedded_pages", "welcome_url"), ("welcome.html",)),
+    (("embedded_pages", "home_url"), ("home.html",)),
+)
 PROVIDER_ID = "01KF5QNHKZBS6DVJN4WQMX68AG"
 RTC_PROXY_PREFIX = "rtc/livekit"
 # Matrix Suite 0.1.0 also ran LiveKit and lk-jwt-service. Their settings now belong to matrix-rtc.
@@ -53,6 +61,21 @@ def check_identity(name):
         raise SystemExit("MATRIX_SERVER_NAME differs from the name initialized in /data")
     if not IDENTITY.exists():
         write(IDENTITY, name + "\n", durable=True)
+
+
+def branding_defaults():
+    """Point Element Web at the well-known files in /data/branding, such as logo.svg.
+
+    element-web.yaml can still override each of these settings.
+    """
+    editable_directory(BRANDING)
+    defaults = {}
+    for (section, key), names in BRANDING_FILES:
+        found = next((name for name in names
+                      if (BRANDING / name).is_file() and not (BRANDING / name).is_symlink()), None)
+        if found:
+            defaults.setdefault(section, {})[key] = f"/branding/{found}"
+    return defaults
 
 
 def report_retired_settings():
@@ -222,7 +245,7 @@ def main():
     runtime_config("mas.json", mas, "matrix-mas")
     element = resolve("element-web.yaml", {"default_server_config": {"m.homeserver": {
         "base_url": public.url, "server_name": name,
-    }}, "disable_custom_urls": True, "disable_guests": True})
+    }}, "disable_custom_urls": True, "disable_guests": True, **branding_defaults()})
     runtime_config("element.json", element, mode=0o644)
     runtime_config("well-known-client.json", well_known_client, mode=0o644)
     runtime_config("well-known-server.json", {"m.server": f"{public.hostname}:{public.port}"}, mode=0o644)
