@@ -44,7 +44,7 @@ flowchart LR
 
 Both images are released together under one version. Always run the same tag on both.
 
-- `X.Y.Z` tags, such as `0.2.0`, are releases and never change.
+- `X.Y.Z` tags, such as `0.2.1`, are releases and never change.
 - `edge` is the most recent published build of `main`. Each published build is also tagged with its commit SHA.
 - The images are built for `linux/amd64`.
 
@@ -91,7 +91,7 @@ The [deployment guide](docs/deployment.md) walks through each step, including re
 | [Deployment](docs/deployment.md) | DNS, reverse proxies, firewall, sharing tokens, one-host setups, verification and the security model |
 | [Configuration](docs/configuration.md) | Every environment variable, editable overrides, secrets, previews and Element Web customization |
 | [Unraid](docs/unraid.md) | Installing both templates in Docker Manager |
-| [Upgrading](docs/upgrading.md) | Moving from 0.1.0, where calls ran inside matrix-suite |
+| [Upgrading](docs/upgrading.md) | Steps between releases, including from 0.1.0, where calls ran inside matrix-suite |
 | [Development](docs/development.md) | Building, testing and releasing the images |
 | [Contributing](CONTRIBUTING.md) | Reporting problems and proposing changes |
 | [Security policy](SECURITY.md) | Reporting vulnerabilities |

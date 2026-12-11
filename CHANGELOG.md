@@ -2,7 +2,9 @@
 
 All notable changes to this project are documented here. Both images share one version number. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.2.1 - 2026-12-11
+
+A branding folder for Element Web and cleaner startup logs. [Upgrading](docs/upgrading.md#020-to-021) needs no changes to your settings.
 
 ### Added
 
