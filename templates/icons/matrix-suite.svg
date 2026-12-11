@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>matrix-suite</title>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#16bd8a"/>
+      <stop offset="1" stop-color="#0a6b55"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#background)"/>
+  <path fill="#fff" stroke="#fff" stroke-width="8" stroke-linejoin="round"
+        d="M86 64H170A32 32 0 0 1 202 96V148A32 32 0 0 1 170 180H122L86 210V180A32 32 0 0 1 54 148V96A32 32 0 0 1 86 64Z"/>
+  <g fill="#0b7a60">
+    <circle cx="96" cy="122" r="12"/>
+    <circle cx="128" cy="122" r="12"/>
+    <circle cx="160" cy="122" r="12"/>
+  </g>
+</svg>

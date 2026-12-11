@@ -13,7 +13,7 @@
   <Category>Network:Voip</Category>
   <WebUI/>
   <TemplateURL>https://raw.githubusercontent.com/penalte/matrix-stack/main/templates/matrix-rtc.xml</TemplateURL>
-  <Icon>https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/matrix.png</Icon>
+  <Icon>https://raw.githubusercontent.com/penalte/matrix-stack/main/templates/icons/matrix-rtc.png</Icon>
   <ExtraParams>--stop-timeout=60 --restart=unless-stopped</ExtraParams>
   <PostArgs/>
   <Requires>A Matrix Suite homeserver. A DNS name for calls, such as rtc.example.org, served by an HTTPS reverse proxy with WebSockets enabled. TCP 30001 and UDP 30002 reachable from the internet. Before the first start, copy rtc-as and rtc-hs from Matrix Suite's appdata/secrets into this container's appdata/secrets.</Requires>

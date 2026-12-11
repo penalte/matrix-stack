@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Both images share one v
 
 ## Unreleased
 
+### Added
+
+- Icons for the Unraid templates: a chat bubble for matrix-suite and a video camera for matrix-rtc.
+
 ### Changed
 
 - The images on GHCR are public, so pulling them no longer needs a GitHub sign-in.

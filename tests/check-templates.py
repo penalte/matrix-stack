@@ -3,10 +3,12 @@
 Run from the repository root: python3 tests/check-templates.py
 """
 
+from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
 
 
+RAW = "https://raw.githubusercontent.com/penalte/matrix-stack/main"
 IMAGES = {
     "matrix-suite": {
         "ports": {("8080", "tcp")},
@@ -26,7 +28,10 @@ for name, expected in IMAGES.items():
     repository = re.fullmatch(rf"ghcr\.io/penalte/{name}:([0-9]+\.[0-9]+\.[0-9]+)", root.findtext("Repository", ""))
     assert repository, f"{name}: the repository must pin a release tag"
     versions.add(repository[1])
-    assert root.findtext("Icon", "").startswith("https://") and root.findtext("Category"), name
+    # Each template shows its own icon from this repository: a PNG, because Docker Manager caches icons as PNG.
+    assert root.findtext("Icon") == f"{RAW}/templates/icons/{name}.png", f"{name}: icon URL"
+    assert Path(f"templates/icons/{name}.png").read_bytes().startswith(b"\x89PNG\r\n\x1a\n"), f"{name}: icon file"
+    assert root.findtext("Category"), name
     assert root.findtext("Network") == "bridge" and root.findtext("Privileged") == "false", name
     assert {"--stop-timeout=60", "--restart=unless-stopped"} <= set(root.findtext("ExtraParams", "").split()), name
 

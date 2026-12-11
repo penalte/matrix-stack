@@ -13,7 +13,7 @@
   <Category>Network:Messenger</Category>
   <WebUI/>
   <TemplateURL>https://raw.githubusercontent.com/penalte/matrix-stack/main/templates/matrix-suite.xml</TemplateURL>
-  <Icon>https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/matrix.png</Icon>
+  <Icon>https://raw.githubusercontent.com/penalte/matrix-stack/main/templates/icons/matrix-suite.png</Icon>
   <ExtraParams>--stop-timeout=60 --restart=unless-stopped</ExtraParams>
   <PostArgs/>
   <Requires>A DNS name for the server and an HTTPS reverse proxy, such as Nginx Proxy Manager, that forwards it to the HTTP port. Calls need the separate matrix-rtc container on its own hostname.</Requires>

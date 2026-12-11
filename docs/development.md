@@ -10,6 +10,7 @@ images/
   matrix-rtc/          Dockerfile, build/ helpers and runtime/ files for the call image
 deploy/                Compose file and .env example for each image
 templates/             Unraid Docker Manager templates
+templates/icons/       Template icons: SVG sources and the PNGs the templates use
 tests/                 Smoke test, template check and in-container test helpers
 docs/                  Documentation
 ```
