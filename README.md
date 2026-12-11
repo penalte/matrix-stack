@@ -45,6 +45,7 @@ flowchart LR
 Both images are released together under one version. Always run the same tag on both.
 
 - `X.Y.Z` tags, such as `0.2.3`, are releases and never change.
+- `latest` is the newest release. It moves with each release, so update both images together and read [Upgrading](docs/upgrading.md) first.
 - `edge` is the most recent published build of `main`. Each published build is also tagged with its commit SHA.
 - The images are built for `linux/amd64`.
 

@@ -114,7 +114,8 @@ jobs:
                 exit 1
               fi
             done
-            tags=("$RELEASE_VERSION" "${tags[@]}")
+            # Releases go out in version order, so latest is always the newest release.
+            tags=("$RELEASE_VERSION" "${tags[@]}" latest)
           fi
           for image in "${images[@]}"; do
             for tag in "${tags[@]}"; do

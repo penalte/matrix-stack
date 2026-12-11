@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. Both images share one version number. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- Each release is also tagged `latest`. The **Move latest** workflow points it at an existing release, such as an earlier one to roll back to.
+
 ## 0.2.3 - 2026-12-11
 
 Single sign-on creates accounts without a confirmation screen, and `mas.yaml` can change the provider by its id. The Unraid templates carry their saved-template names. [Upgrading](docs/upgrading.md#022-to-023) needs no changes to your settings.

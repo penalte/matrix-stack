@@ -56,8 +56,10 @@ The [Container images workflow](../.github/workflows/image.yml) runs on pushes t
 
 1. In [CHANGELOG.md](../CHANGELOG.md), rename **Unreleased** to the version and date, such as `## 0.2.1 - 2026-12-20`. Point the Compose defaults, `.env` examples, templates and documentation at the new version.
 2. Run the workflow manually on `main` with **Publish** on and the version, such as `0.2.1`. The build job stops early if the changelog has no dated section for that version.
-3. The publish job pushes the tested images, without rebuilding them, to `ghcr.io/<owner>/matrix-suite` and `ghcr.io/<owner>/matrix-rtc`, each tagged with the version, the commit SHA and `edge`. It checks both images before pushing either, and refuses a version tag that already exists.
+3. The publish job pushes the tested images, without rebuilding them, to `ghcr.io/<owner>/matrix-suite` and `ghcr.io/<owner>/matrix-rtc`, each tagged with the version, `latest`, the commit SHA and `edge`. It checks both images before pushing either, and refuses a version tag that already exists.
 4. It then creates the GitHub release `vX.Y.Z` on the tested commit, with the changelog section as its notes.
+
+To point `latest` at another release, such as an earlier one to roll back to, run the [Move latest workflow](../.github/workflows/latest.yml) from `main` with that version.
 
 Released images carry their version and commit in the `org.opencontainers.image.version` and `org.opencontainers.image.revision` labels.
 

@@ -1,0 +1,47 @@
+name: Move latest
+
+# Points latest at an existing release of both images, such as a release made
+# before releases were tagged latest, or an earlier one to roll back to.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Existing release to tag as latest for both images, in X.Y.Z format
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  latest:
+    name: Tag latest
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency: matrix-stack-publish
+    permissions:
+      packages: write
+    env:
+      RELEASE_VERSION: ${{ inputs.version }}
+    steps:
+      - name: Point latest at the release
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo 'The release version must use X.Y.Z' >&2
+            exit 1
+          fi
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          registry="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
+          images=(matrix-suite matrix-rtc)
+          # Pull both releases before moving either tag, so latest never mixes releases.
+          for image in "${images[@]}"; do
+            docker pull --quiet "$registry/$image:$RELEASE_VERSION"
+          done
+          for image in "${images[@]}"; do
+            docker tag "$registry/$image:$RELEASE_VERSION" "$registry/$image:latest"
+            docker push "$registry/$image:latest"
+          done
