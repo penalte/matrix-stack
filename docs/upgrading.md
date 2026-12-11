@@ -6,7 +6,7 @@ Back up matrix-suite's data directory before any upgrade, and run the same relea
 
 Set both images to `0.2.2` and restart them. No settings change.
 
-matrix-suite gains `MATRIX_OIDC_CLIENT_SECRET` for the single sign-on client secret. An existing `/data/secrets/oidc` keeps working. On Unraid, the new **OIDC client secret** field appears when you re-add matrix-suite from the updated [template](../templates/matrix-suite.xml) with the same appdata path and settings. You can instead add the variable to the existing container under **Add another Path, Port, Variable**.
+matrix-suite gains `MATRIX_OIDC_CLIENT_SECRET` for the single sign-on client secret. An existing `/data/secrets/oidc` keeps working. On Unraid, add it to the existing container: in **Edit**, choose **Add another Path, Port, Variable**, then **Variable**, set the key to `MATRIX_OIDC_CLIENT_SECRET` and turn on **Password Mask**.
 
 ## 0.2.0 to 0.2.1
 
@@ -34,7 +34,7 @@ In 0.2.0, calls move out of matrix-suite into the new matrix-rtc image, which ca
 - remove the `30001/tcp` and `30002/udp` port mappings and the **LiveKit advertised IP** variable (`MATRIX_RTC_NODE_IP`);
 - add the variable `MATRIX_RTC_URL` with your call hostname, such as `https://rtc.example.org`.
 
-You can instead re-add the container from the updated [template](../templates/matrix-suite.xml) with the same appdata path and settings.
+You can instead start from the updated template: download it over `my-matrix-suite.xml` as in [Add the templates](unraid.md#add-the-templates), then enter your settings again with the same appdata path.
 
 **Compose.** The Compose file moved to `deploy/matrix-suite/` and now runs the published release by default:
 

@@ -12,7 +12,7 @@
   <Overview>A complete Matrix chat server in one container: Synapse, Matrix Authentication Service, Element Web, Element Admin and PostgreSQL. Put it behind an HTTPS reverse proxy and open it at your public URL. Element is at /, administration at /admin/. For voice and video calls, also run the matrix-rtc container, ideally on a host with a public IP.</Overview>
   <Category>Network:Messenger</Category>
   <WebUI/>
-  <TemplateURL>https://raw.githubusercontent.com/penalte/matrix-stack/main/templates/matrix-suite.xml</TemplateURL>
+  <TemplateURL>https://raw.githubusercontent.com/penalte/matrix-stack/main/templates/my-matrix-suite.xml</TemplateURL>
   <Icon>https://raw.githubusercontent.com/penalte/matrix-stack/main/templates/icons/matrix-suite.png</Icon>
   <ExtraParams>--stop-timeout=60 --restart=unless-stopped</ExtraParams>
   <PostArgs/>

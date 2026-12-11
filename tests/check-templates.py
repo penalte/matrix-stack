@@ -22,9 +22,11 @@ IMAGES = {
 
 versions = set()
 for name, expected in IMAGES.items():
-    root = ET.parse(f"templates/{name}.xml").getroot()
+    # Named as Docker Manager names a container's saved template, so it can be copied as is.
+    root = ET.parse(f"templates/my-{name}.xml").getroot()
     assert root.tag == "Container" and root.get("version") == "2", name
     assert root.findtext("Name") == name, name
+    assert root.findtext("TemplateURL") == f"{RAW}/templates/my-{name}.xml", f"{name}: template URL"
     repository = re.fullmatch(rf"ghcr\.io/penalte/{name}:([0-9]+\.[0-9]+\.[0-9]+)", root.findtext("Repository", ""))
     assert repository, f"{name}: the repository must pin a release tag"
     versions.add(repository[1])

@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. Both images share one version number. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Changed
+
+- The Unraid templates are now `templates/my-matrix-suite.xml` and `templates/my-matrix-rtc.xml`, the names Docker Manager gives a container's saved settings, so they can be copied without renaming. Their template URLs changed to match.
+- The Unraid guide warns that a second copy of a template with the same container name makes **Edit** open its blank fields, which **Apply** then saves over the container's settings.
+
 ## 0.2.2 - 2026-12-11
 
 Single sign-on can take its client secret from the Unraid template. [Upgrading](docs/upgrading.md#021-to-022) needs no changes to your settings.

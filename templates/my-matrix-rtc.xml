@@ -12,7 +12,7 @@
   <Overview>Voice and video calls for a Matrix Suite homeserver: LiveKit carries the media and lk-jwt-service issues call tokens to your users. Run it on a host with a public IP, such as a VPS, or on this server with its media ports forwarded.</Overview>
   <Category>Network:Voip</Category>
   <WebUI/>
-  <TemplateURL>https://raw.githubusercontent.com/penalte/matrix-stack/main/templates/matrix-rtc.xml</TemplateURL>
+  <TemplateURL>https://raw.githubusercontent.com/penalte/matrix-stack/main/templates/my-matrix-rtc.xml</TemplateURL>
   <Icon>https://raw.githubusercontent.com/penalte/matrix-stack/main/templates/icons/matrix-rtc.png</Icon>
   <ExtraParams>--stop-timeout=60 --restart=unless-stopped</ExtraParams>
   <PostArgs/>

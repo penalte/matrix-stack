@@ -4,12 +4,23 @@ Both images run in Unraid's standard Docker Manager from the templates in [`temp
 
 | Template | Runs | Default appdata |
 |---|---|---|
-| [`matrix-suite.xml`](../templates/matrix-suite.xml) | The homeserver | `/mnt/user/appdata/matrix-suite` |
-| [`matrix-rtc.xml`](../templates/matrix-rtc.xml) | Calls, if they run on this server | `/mnt/user/appdata/matrix-rtc` |
+| [`my-matrix-suite.xml`](../templates/my-matrix-suite.xml) | The homeserver | `/mnt/user/appdata/matrix-suite` |
+| [`my-matrix-rtc.xml`](../templates/my-matrix-rtc.xml) | Calls, if they run on this server | `/mnt/user/appdata/matrix-rtc` |
 
 ## Add the templates
 
-Copy each XML file to `/boot/config/plugins/dockerMan/templates-user/` as `my-<name>.xml`, for example `my-matrix-suite.xml`. Docker Manager names saved templates after their container, so the file you copy stays the one it updates.
+The templates already have the names Docker Manager gives a container's saved settings, `my-<name>.xml`. Copy them unchanged to `/boot/config/plugins/dockerMan/templates-user/`, or download them there in Unraid's terminal:
+
+```sh
+cd /boot/config/plugins/dockerMan/templates-user
+wget https://raw.githubusercontent.com/penalte/matrix-stack/main/templates/my-matrix-suite.xml
+# Only if calls run on this server:
+wget https://raw.githubusercontent.com/penalte/matrix-stack/main/templates/my-matrix-rtc.xml
+```
+
+Do this once, before the first install. From then on the file holds the container's settings: change them with the container's **Edit**, and do not copy the template over it again, which would replace them.
+
+Keep one template per container in that folder. **Edit** opens the first file whose `<Name>` matches the container, so a second copy under another file name, such as `matrix-suite.xml`, makes it show that copy's empty fields, and **Apply** then saves them over your settings. Delete such copies, or move them out of `templates-user`.
 
 ## Install matrix-suite
 
@@ -45,7 +56,7 @@ To keep the two containers' traffic on the server, attach both to one custom Doc
 - **Private folders.** `config/` and `branding/` in appdata are yours to edit over the share once matrix-suite has started. `secrets/`, `config-admin/`, `postgres/` and `synapse/` stay closed to the share on purpose: they hold keys and databases, and PostgreSQL refuses to start if its folder is opened up. Change them only as root, without recursive permission changes.
 - **Branding.** Copy a `logo.svg` or `logo.png`, a `background.jpg` or a `welcome.html` to `appdata/matrix-suite/branding/` over the appdata share, then restart matrix-suite. Element Web uses them without further settings. [Customizing Element Web](configuration.md#customizing-element-web) lists the names and the other options.
 - **WebUI.** The templates leave it empty. In **Advanced View**, set it to your public URL, such as `https://chat.example.org/`, for an Open WebUI link. Sign-in needs the HTTPS URL, not the plain HTTP port.
-- **Icons.** Each template has its own icon from `templates/icons/`. A container added from an older template keeps the icon it was created with: in **Advanced View**, copy the template's **Icon URL** into the container, or re-add it from the updated template.
+- **Icons.** Each template has its own icon from `templates/icons/`. A container added from an older template keeps the icon it was created with: in **Edit**, switch to **Advanced View** and set **Icon URL** to the template's icon, such as `https://raw.githubusercontent.com/penalte/matrix-stack/main/templates/icons/matrix-suite.png`.
 - **Restarts.** The templates set a 60-second stop timeout and the `unless-stopped` restart policy. If a service exhausts its retries, the container stops so Docker restarts it whole. Keep both if you customize the template.
 - **User and group IDs.** `PUID=99` and `PGID=100` make the editable files in `appdata/<name>/config` belong to `nobody:users`. Services keep their own accounts, so leave privileged mode off and avoid recursive permission resets on appdata. [Unraid container settings](https://docs.unraid.net/unraid-os/using-unraid-to/run-docker-containers/managing-and-customizing-containers/)
 - **Local builds.** To run an image built elsewhere, move it with `docker save` and `docker load`, and set the template's repository to its local tag, such as `matrix-suite:local`.
