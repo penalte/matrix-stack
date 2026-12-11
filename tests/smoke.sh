@@ -115,6 +115,39 @@ docker run --rm "${oidc_options[@]}" -e MATRIX_OIDC_CLIENT_SECRET=smoke-oidc-sec
     --entrypoint sh "$suite_image" -c "$configure_only >/dev/null 2>&1 &&
     grep -q smoke-oidc-secret /run/matrix-suite/mas.json && ! grep -rq smoke-oidc-secret /data/config-effective"
 
+# Single sign-on creates accounts without a confirmation screen. mas.yaml can change the
+# generated provider by its id and keeps its secret, and MAS accepts both configurations.
+provider_check='import json, sys
+providers = json.load(open("/run/matrix-suite/mas.json"))["upstream_oauth2"]["providers"]
+assert len(providers) == 1 and providers[0]["client_secret"] == "smoke-oidc-secret", "provider"
+imports = providers[0]["claims_imports"]
+assert imports["skip_confirmation"] is (sys.argv[1] == "skip"), imports
+assert imports["localpart"]["action"] == sys.argv[2] and imports["email"]["action"] == "force", imports'
+mas_override='upstream_oauth2:
+  providers:
+    - id: 01KF5QNHKZBS6DVJN4WQMX68AG
+      claims_imports:
+        skip_confirmation: false
+        localpart:
+          action: suggest'
+# shellcheck disable=SC2016 # Expanded by the container's shell, from its environment.
+check_mas='mas-cli config check --config /run/matrix-suite/mas.json >/dev/null && python -c "$PROVIDER_CHECK"'
+docker run --rm "${oidc_options[@]}" -e MATRIX_OIDC_CLIENT_SECRET=smoke-oidc-secret -e "PROVIDER_CHECK=$provider_check" \
+    --entrypoint sh "$suite_image" -c "$configure_only >/dev/null 2>&1 && $check_mas skip require"
+docker run --rm "${oidc_options[@]}" -e MATRIX_OIDC_CLIENT_SECRET=smoke-oidc-secret -e "PROVIDER_CHECK=$provider_check" \
+    -e "MAS_OVERRIDE=$mas_override" --entrypoint sh "$suite_image" -c \
+    "install -d /data/config && printf '%s\n' \"\$MAS_OVERRIDE\" > /data/config/mas.yaml &&
+    $configure_only >/dev/null 2>&1 && $check_mas confirm suggest"
+
+# Turning off password sign-in without a provider would leave no way in.
+if locked=$(docker run --rm -e MATRIX_SERVER_NAME=localhost -e "MATRIX_PUBLIC_URL=$suite_origin" \
+    --entrypoint sh "$suite_image" -c \
+    "install -d /data/config && printf 'passwords:\n  enabled: false\n' > /data/config/mas.yaml && $configure_only" 2>&1); then
+    echo "matrix-suite turned off password sign-in without a single sign-on provider" >&2
+    exit 1
+fi
+[[ "$locked" == *'nobody could sign in'* ]]
+
 docker network create "$run" >/dev/null
 docker volume create "$suite-data" >/dev/null
 docker volume create "$rtc-data" >/dev/null

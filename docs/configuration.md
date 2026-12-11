@@ -64,7 +64,7 @@ Each image creates its override files on first start. Edit one with just the set
 | `livekit.yaml` | matrix-rtc | LiveKit |
 | `rtc-auth.yaml` | matrix-rtc | lk-jwt-service environment variables, as string values |
 
-Nested mappings merge recursively and lists replace the default as a whole. For example, to make Element Web default to the dark theme, put this in `element-web.yaml`:
+Nested mappings merge recursively. Lists replace the default as a whole, except lists whose default items have an `id`, such as MAS's `upstream_oauth2.providers`: an item with the same `id` merges into the default item, and any other item is added. For example, to make Element Web default to the dark theme, put this in `element-web.yaml`:
 
 ```yaml
 default_theme: dark
@@ -129,6 +129,33 @@ docker exec -it matrix-suite mas-cli manage register-user --config /run/matrix-s
 2. Set `MATRIX_OIDC_ISSUER` to the provider's exact issuer URL, and `MATRIX_OIDC_CLIENT_ID` and `MATRIX_OIDC_CLIENT_SECRET` to the client's ID and secret. Then restart.
 
 The variable is the simplest way to supply the secret, but Docker keeps it in the container's settings, and Unraid in the saved template on the flash drive. To keep it only in the data directory, leave `MATRIX_OIDC_CLIENT_SECRET` empty and put the secret in `/data/secrets/oidc` as root.
+
+The first sign-in through the provider creates the Matrix account without a confirmation screen. The username is the provider's `preferred_username`, and the display name and email address come from its `name` and `email`.
+
+### Changing how sign-in works
+
+Change sign-in in `mas.yaml`; [`config-effective/mas.yaml`](#previews) shows the current settings. To show only the provider's button, without the username and password form:
+
+```yaml
+passwords:
+  enabled: false
+```
+
+Then the provider is the only way in: accounts that have only a password can no longer sign in, and nobody can sign in while the provider is down. matrix-suite refuses this setting when no provider is set.
+
+To change the provider's settings, name it by its `id` and give only what changes. For example, to show the confirmation screen again and let people pick their own username:
+
+```yaml
+upstream_oauth2:
+  providers:
+    - id: 01KF5QNHKZBS6DVJN4WQMX68AG
+      claims_imports:
+        skip_confirmation: false
+        localpart:
+          action: suggest
+```
+
+The other import actions are `ignore`, `force` and `require`; see MAS's [claims imports](https://element-hq.github.io/matrix-authentication-service/reference/configuration.html#upstream_oauth2). Skipping the screen needs `localpart` set to `require` and no `suggest` action.
 
 ## Customizing Element Web
 

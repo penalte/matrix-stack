@@ -167,9 +167,28 @@ def merge(default, override):
     for key, value in override.items():
         if isinstance(value, dict) and isinstance(result.get(key), dict):
             result[key] = merge(result[key], value)
+        elif isinstance(value, list) and isinstance(result.get(key), list):
+            result[key] = merge_list(result[key], value)
         else:
             result[key] = value
     return result
+
+
+def item_id(item):
+    return item.get("id") if isinstance(item, dict) else None
+
+
+def merge_list(default, override):
+    """Merge a list whose default items carry an id, such as MAS providers; replace any other list.
+
+    An override item with the id of a default item merges into it, and any other item is added.
+    Default items the override does not name are kept.
+    """
+    if not any(item_id(item) is not None for item in default):
+        return override
+    named = {item_id(item): item for item in override if item_id(item) is not None}
+    result = [merge(item, named.pop(item_id(item))) if item_id(item) in named else item for item in default]
+    return result + [item for item in override if item_id(item) is None or item_id(item) in named]
 
 
 def redact(value):

@@ -247,11 +247,19 @@ def main():
             "id": PROVIDER_ID, "issuer": issuer, "human_name": os.getenv("MATRIX_OIDC_NAME", "Pocket ID"),
             "client_id": client_id, "client_secret": oidc_client_secret(),
             "scope": "openid profile email", "token_endpoint_auth_method": "client_secret_basic",
-            "claims_imports": {"localpart": {"action": "require", "template": "{{ user.preferred_username }}"}},
+            # Create the account from the provider's details without a confirmation screen.
+            "claims_imports": {
+                "skip_confirmation": True,
+                "localpart": {"action": "require", "template": "{{ user.preferred_username }}"},
+                "displayname": {"action": "force", "template": "{{ user.name }}"},
+                "email": {"action": "force", "template": "{{ user.email }}"},
+            },
         }]}
 
     synapse = resolve("synapse.yaml", synapse)
     mas = resolve("mas.yaml", mas)
+    if not mas.get("passwords", {}).get("enabled", True) and not mas.get("upstream_oauth2", {}).get("providers"):
+        raise SystemExit("mas.yaml turns off password sign-in and no OIDC provider is set, so nobody could sign in")
     if synapse.get("server_name") != name or mas.get("matrix", {}).get("homeserver") != name:
         raise SystemExit("Synapse and MAS must use the initialized MATRIX_SERVER_NAME")
     runtime_config("synapse.json", synapse, "matrix-synapse")

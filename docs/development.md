@@ -40,6 +40,7 @@ The smoke test needs a Linux Docker Engine and binds its test ports to loopback.
 - that matrix-rtc refuses to start without the call tokens;
 - that both images start without supervisor or Synapse configuration warnings;
 - the public routes, security headers and route boundaries of both images;
+- the single sign-on settings MAS accepts: the client secret, account creation without a confirmation screen, a `mas.yaml` change to the provider by its `id`, and refusal of a `mas.yaml` that leaves no way to sign in;
 - MAS sign-in, and real LiveKit tokens through Synapse's forwarded endpoint and the legacy endpoint, with the public URLs unreachable from inside the containers;
 - that chat keeps working and the homeserver stays healthy while matrix-rtc is stopped;
 - `PUID` and `PGID` ownership and redacted previews in both images;

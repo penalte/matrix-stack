@@ -6,6 +6,9 @@ All notable changes to this project are documented here. Both images share one v
 
 ### Changed
 
+- The first single sign-on creates the Matrix account without MAS's confirmation screen, with the display name and email address from the provider. `mas.yaml` can bring the screen back; see [Changing how sign-in works](docs/configuration.md#changing-how-sign-in-works).
+- In override files, a list whose default items have an `id`, such as MAS's `upstream_oauth2.providers`, merges item by item, so `mas.yaml` can change the generated provider without repeating its client secret. Other lists still replace the default.
+- matrix-suite refuses a `mas.yaml` that turns off password sign-in when no single sign-on provider is set.
 - The Unraid templates are now `templates/my-matrix-suite.xml` and `templates/my-matrix-rtc.xml`, the names Docker Manager gives a container's saved settings, so they can be copied without renaming. Their template URLs changed to match.
 - The Unraid guide warns that a second copy of a template with the same container name makes **Edit** open its blank fields, which **Apply** then saves over the container's settings.
 

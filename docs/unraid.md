@@ -52,7 +52,7 @@ To keep the two containers' traffic on the server, attach both to one custom Doc
 
 ## Notes
 
-- **Single sign-on.** For Pocket ID, fill in **OIDC issuer**, **OIDC client ID** and **OIDC client secret** in **Advanced View**. [Sign-in](configuration.md#pocket-id-and-other-openid-connect-providers) gives the callback address to register with the provider.
+- **Single sign-on.** For Pocket ID, fill in **OIDC issuer**, **OIDC client ID** and **OIDC client secret** in **Advanced View**. [Sign-in](configuration.md#pocket-id-and-other-openid-connect-providers) gives the callback address to register with the provider. To change how sign-in works, such as hiding the password form, edit `appdata/matrix-suite/config/mas.yaml` as in [Changing how sign-in works](configuration.md#changing-how-sign-in-works), then restart.
 - **Private folders.** `config/` and `branding/` in appdata are yours to edit over the share once matrix-suite has started. `secrets/`, `config-admin/`, `postgres/` and `synapse/` stay closed to the share on purpose: they hold keys and databases, and PostgreSQL refuses to start if its folder is opened up. Change them only as root, without recursive permission changes.
 - **Branding.** Copy a `logo.svg` or `logo.png`, a `background.jpg` or a `welcome.html` to `appdata/matrix-suite/branding/` over the appdata share, then restart matrix-suite. Element Web uses them without further settings. [Customizing Element Web](configuration.md#customizing-element-web) lists the names and the other options.
 - **WebUI.** The templates leave it empty. In **Advanced View**, set it to your public URL, such as `https://chat.example.org/`, for an Open WebUI link. Sign-in needs the HTTPS URL, not the plain HTTP port.
