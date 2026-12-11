@@ -11,16 +11,6 @@ Both images run in Unraid's standard Docker Manager from the templates in [`temp
 
 Copy each XML file to `/boot/config/plugins/dockerMan/templates-user/` as `my-<name>.xml`, for example `my-matrix-suite.xml`. Docker Manager names saved templates after their container, so the file you copy stays the one it updates.
 
-## Sign in to GitHub's registry
-
-The GHCR packages are private while the project is in early development. On Unraid, run:
-
-```sh
-docker login ghcr.io --username YOUR_GITHUB_LOGIN
-```
-
-Enter a GitHub personal access token (classic) with `read:packages` when asked. [GitHub registry authentication](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#authenticating-to-the-container-registry)
-
 ## Install matrix-suite
 
 1. In **Docker → Add Container**, select the `matrix-suite` template.
