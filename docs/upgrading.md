@@ -2,6 +2,15 @@
 
 Back up matrix-suite's data directory before any upgrade, and run the same release on both images.
 
+## 0.2.4 to 0.2.5
+
+Back up both data directories and upgrade both images to `0.2.5`. Sign-in
+behavior is unchanged unless you enable the [OIDC session policies](configuration.md#pocket-id-and-other-openid-connect-providers).
+Verify your provider requires a credential challenge before enabling fresh
+authentication. To roll back, remove `account.reauthentication_provider` from
+`mas.yaml` if you added it and unset `MATRIX_OIDC_FORCE_REAUTH` before
+restoring the previous images.
+
 ## 0.2.3 to 0.2.4
 
 Back up both complete data directories, including hidden files. Upgrade older installations through 0.2.3 first so all required secrets exist. Startup stops if an existing installation lacks its identity, database control files, signing key or required generated secrets. Restore a matching backup if a file is missing. A completely empty volume still starts a fresh installation.
