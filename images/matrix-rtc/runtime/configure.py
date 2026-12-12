@@ -14,7 +14,7 @@ import secrets
 import shlex
 
 from environment import ip_address, origin, require_separate_hosts, server_name, turn_server
-from settings import apply_config_owner, prepare_config, prepare_secrets, render_native, resolve, secret, write
+from settings import apply_config_owner, prepare_config, prepare_secrets, render_native, require_persisted, resolve, secret, write
 
 
 RUNTIME = Path("/run/matrix-rtc")
@@ -45,6 +45,9 @@ def main():
 
     prepare_secrets()
     config_owner = prepare_config()
+    marker = Path("/data/.rtc-initialized")
+    if marker.exists() or Path("/data/config-effective/livekit.yaml").exists():
+        require_persisted(Path("/data/secrets/livekit-api"))
     api_secret = secret("livekit-api", secrets.token_hex)
     registration = {"as_token": shared_token("rtc-as"), "hs_token": shared_token("rtc-hs")}
 
@@ -92,6 +95,7 @@ def main():
     write(RUNTIME / "nginx-extra.conf", render_native("nginx-extra.conf", "/opt/matrix-rtc/nginx-extra.conf"))
     write(RUNTIME / "supervisord.conf", render_native("supervisord.conf", "/opt/matrix-rtc/supervisord.conf"))
     apply_config_owner(config_owner)
+    write(marker, "1\n", durable=True)
 
 
 if __name__ == "__main__":

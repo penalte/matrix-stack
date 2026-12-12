@@ -196,6 +196,11 @@ def redact(value):
         return "[redacted file reference]"
     if isinstance(value, list):
         return [redact(item) for item in value]
+    if isinstance(value, str):
+        if value.lower().startswith(("postgres://", "postgresql://", "redis://", "rediss://")):
+            return "[redacted database URL]"
+        if re.search(r"[a-zA-Z][a-zA-Z0-9+.-]*://[^/?#\s]*@", value):
+            return "[redacted URL]"
     if not isinstance(value, dict):
         return value
 
@@ -213,8 +218,6 @@ def redact(value):
             or field.endswith(("_secret_key", "_private_key", "_secret_access_key"))
             or (field in ("authorization", "proxy_authorization") and isinstance(item, str))):
             result[key] = "[redacted]"
-        elif isinstance(item, str) and item.startswith(("postgres://", "postgresql://")):
-            result[key] = "[redacted database URL]"
         else:
             result[key] = redact(item)
     return result
@@ -279,7 +282,8 @@ def resolve(name, defaults):
         raise SystemExit(f"{path} must contain a mapping with named settings")
     merged = merge(defaults, override)
     resolved = resolve_value(name, merged, name not in PUBLIC_OVERRIDES)
-    write(EFFECTIVE / name, yaml.safe_dump(redact(merged), sort_keys=False), mode=0o644)
+    write(EFFECTIVE / name, yaml.safe_dump(redact(merged), sort_keys=False),
+          mode=0o644 if name in PUBLIC_OVERRIDES else 0o600)
     return resolved
 
 
@@ -298,8 +302,23 @@ def administrator_override(name):
 def render_native(name, source, replacements=None):
     """Return the administrator's override of a native file, or the bundled source."""
     override = administrator_override(name)
-    content = Path(source).read_text() if override is None else override
+    bundled = Path(source).read_text()
+    if name == "nginx.conf":
+        write(EFFECTIVE / "nginx.conf.template", bundled, mode=0o644)
+        if override is not None:
+            for token in ("@TRUST@", "@SCHEME@"):
+                if token in bundled and token not in override:
+                    raise SystemExit(f"Restore {token} in {ADMIN_CONFIG / name} using "
+                                     f"{EFFECTIVE / 'nginx.conf.template'} to keep environment settings active")
+    content = bundled if override is None else override
     for placeholder, value in (replacements or {}).items():
         content = content.replace(placeholder, value)
     write(EFFECTIVE / name, content, mode=0o644 if override is None else 0o600)
     return content
+
+
+def require_persisted(*paths):
+    for path in paths:
+        if path.is_symlink() or not path.is_file() or not path.stat().st_size:
+            raise SystemExit(f"Missing or invalid {path} on existing installation. "
+                             "Restore the matching backup before restarting.")

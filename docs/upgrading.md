@@ -2,6 +2,14 @@
 
 Back up matrix-suite's data directory before any upgrade, and run the same release on both images.
 
+## 0.2.3 to 0.2.4
+
+Back up both complete data directories, including hidden files. Upgrade older installations through 0.2.3 first so all required secrets exist. Startup stops if an existing installation lacks its identity, database control files, signing key or required generated secrets. Restore a matching backup if a file is missing. A completely empty volume still starts a fresh installation.
+
+If you replaced `config-admin/nginx.conf`, reapply your changes to the new [nginx template](configuration.md#native-overrides). The template is written even when startup rejects an old override. Extra directives in `nginx-extra.conf` need no changes.
+
+Set both images to `0.2.4` and restart them. Private YAML previews now require root access. For [token rotation](deployment.md#rotate-the-tokens), replace both tokens explicitly.
+
 ## 0.2.2 to 0.2.3
 
 Set both images to `0.2.3` and restart them. No settings change.
@@ -28,7 +36,7 @@ An installation that still runs a development build from before 0.1.0 must start
 
 ## 0.1.0 to 0.2.0
 
-In 0.2.0, calls move out of matrix-suite into the new matrix-rtc image, which can run on another host. Chat data, accounts and sessions carry over unchanged. Calls stop until matrix-rtc is running, and calls in progress during the upgrade end. These steps also take 0.1.0 straight to the latest release.
+In 0.2.0, calls move out of matrix-suite into the new matrix-rtc image, which can run on another host. Chat data, accounts and sessions carry over unchanged. Calls stop until matrix-rtc is running, and calls in progress during the upgrade end. Complete the intermediate upgrades above before installing 0.2.4.
 
 ### 1. Prepare
 

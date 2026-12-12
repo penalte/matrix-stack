@@ -78,14 +78,15 @@ Keep the application-service tokens in `secrets/rtc-as` and `secrets/rtc-hs`. ma
 
 ### Native overrides
 
-For nginx and supervisord, put a file in `config-admin/`. Make it root-owned with mode `0644` or stricter, starting from the matching preview in `config-effective/`.
+For nginx and supervisord, put a file in `config-admin/`. Make it root-owned with mode `0644` or stricter, starting from the matching preview in `config-effective/` except for `nginx.conf`.
 
 - `nginx-extra.conf` adds directives to the server block, such as `client_max_body_size` or `proxy_read_timeout`.
-- `nginx.conf` and `supervisord.conf` replace the bundled file.
+- For a full nginx replacement, copy `config-effective/nginx.conf.template` to `config-admin/nginx.conf`. Keep the active `@SCHEME@` placeholders and, on matrix-suite, `@TRUST@`. The rendered preview already contains resolved addresses and cannot track future environment changes.
+- `supervisord.conf` replaces the bundled file.
 
 ### Previews
 
-On each start, both images write the generated configuration to `config-effective/`. The previews hide credentials, tokens and database URLs, so you can read them without exposing secrets. Review a preview before sharing it.
+On each start, both images write the generated configuration to `config-effective/`. Private YAML previews require root access (0600). Known credential fields and database URLs are masked. Use `!secret` for custom settings and review files before sharing them.
 
 ## Secrets
 

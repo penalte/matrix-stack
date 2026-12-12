@@ -148,6 +148,12 @@ if locked=$(docker run --rm -e MATRIX_SERVER_NAME=localhost -e "MATRIX_PUBLIC_UR
 fi
 [[ "$locked" == *'nobody could sign in'* ]]
 
+for image in "$suite_image" "$rtc_image"; do
+    docker run --rm -i --network none --entrypoint python3 \
+        -e MATRIX_SERVER_NAME=chat.example.org -e MATRIX_PUBLIC_URL=https://chat.example.org \
+        -e MATRIX_RTC_URL=https://rtc.example.org "$image" - < tests/check-settings.py
+done
+
 docker network create "$run" >/dev/null
 docker volume create "$suite-data" >/dev/null
 docker volume create "$rtc-data" >/dev/null
@@ -176,12 +182,7 @@ done
 
 # Services do not inherit the OIDC client secret variable: read supervisord's
 # environment and that of each service it started.
-service_environment=$(docker exec "$suite" sh -c 'for status in /proc/[0-9]*/status; do
-    pid=${status#/proc/}; pid=${pid%/status}
-    [ "$pid" = 1 ] || grep -q "^PPid:[[:space:]]*1$" "$status" 2>/dev/null || continue
-    tr "\0" "\n" < "/proc/$pid/environ" 2>/dev/null
-done')
-[[ "$service_environment" == *MATRIX_SERVER_NAME=* && "$service_environment" != *MATRIX_OIDC_CLIENT_SECRET* ]]
+docker exec -i "$suite" python - < tests/check-environment.py
 
 # Homeserver routes. Calls are advertised on matrix-rtc's own origin.
 [[ $(curl -fsS "$suite_origin/") == *'<title'* ]]

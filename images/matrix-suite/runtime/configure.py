@@ -17,7 +17,7 @@ import sys
 from environment import origin, proxy_trust, require_separate_hosts, server_name, turn_server, warn
 from settings import (
     CONFIG, apply_config_owner, editable_directory, prepare_config, prepare_secrets,
-    remove_previews, render_native, resolve, secret, seed, write,
+    remove_previews, render_native, require_persisted, resolve, secret, seed, write,
 )
 
 
@@ -59,8 +59,25 @@ def listener(name, port, resources, prefix=None):
 def check_identity(name):
     if IDENTITY.exists() and IDENTITY.read_text().strip() != name:
         raise SystemExit("MATRIX_SERVER_NAME differs from the name initialized in /data")
-    if not IDENTITY.exists():
-        write(IDENTITY, name + "\n", durable=True)
+
+    data = IDENTITY.parent
+    postgres = data / "postgres"
+    synapse = data / "synapse"
+    keys = data / "secrets"
+    marker = data / ".suite-initialized"
+    # Also recognize releases predating the marker. Empty service directories
+    # are created by the entrypoint even when configuration validation fails.
+    if marker.exists() or IDENTITY.exists() or any(
+        path.exists() and any(path.iterdir()) for path in (postgres, synapse)
+    ):
+        require_persisted(IDENTITY, postgres / "PG_VERSION", postgres / "global/pg_control",
+                          synapse / "signing.key", *(keys / key for key in (
+                              "mas-encryption", "mas-rsa.pem", "synapse-mas", "synapse-macaroon",
+                              "synapse-db", "mas-db")))
+    tokens = [keys / "rtc-as", keys / "rtc-hs"]
+    if (data / ".rtc-registered").exists() or any(path.exists() for path in tokens):
+        require_persisted(*tokens)
+
 
 
 def branding_defaults():
@@ -286,6 +303,10 @@ def main():
     write(RUNTIME / "nginx-extra.conf", render_native("nginx-extra.conf", "/opt/matrix-suite/nginx-extra.conf"))
     write(RUNTIME / "supervisord.conf", render_native("supervisord.conf", "/opt/matrix-suite/supervisord.conf"))
     apply_config_owner(config_owner)
+    if rtc:
+        write(IDENTITY.parent / ".rtc-registered", "1\n", durable=True)
+    if not IDENTITY.exists():
+        write(IDENTITY, name + "\n", durable=True)
 
 
 if __name__ == "__main__":

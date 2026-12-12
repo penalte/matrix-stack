@@ -21,10 +21,14 @@ jobs:
     timeout-minutes: 20
     concurrency: matrix-stack-publish
     permissions:
+      contents: read
       packages: write
     env:
       RELEASE_VERSION: ${{ inputs.version }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Point latest at the release
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -35,13 +39,4 @@ jobs:
             exit 1
           fi
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          registry="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
-          images=(matrix-suite matrix-rtc)
-          # Pull both releases before moving either tag, so latest never mixes releases.
-          for image in "${images[@]}"; do
-            docker pull --quiet "$registry/$image:$RELEASE_VERSION"
-          done
-          for image in "${images[@]}"; do
-            docker tag "$registry/$image:$RELEASE_VERSION" "$registry/$image:latest"
-            docker push "$registry/$image:latest"
-          done
+          python3 .github/publish.py --latest

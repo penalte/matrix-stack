@@ -2,7 +2,13 @@
 
 All notable changes to this project are documented here. Both images share one version number. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.2.4 - 2026-12-12
+
+### Fixed
+
+- Check persistent keys and database files on restart, restrict private previews and redact Redis credentials. See [upgrade instructions](docs/upgrading.md) for nginx overrides and token rotation.
+- Verify both releases before promoting tags and support retrying partial publication with matching images.
+- Check every service environment for inherited OIDC secrets during smoke tests.
 
 ### Added
 

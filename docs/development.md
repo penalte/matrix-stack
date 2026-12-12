@@ -33,6 +33,7 @@ To run a local build with Compose, set `MATRIX_IMAGE` in the matching `deploy/<i
 
 ```sh
 python3 tests/check-templates.py
+python3 tests/check-publish.py
 bash tests/smoke.sh matrix-suite:local matrix-rtc:local
 ```
 
@@ -57,7 +58,7 @@ The [Container images workflow](../.github/workflows/image.yml) runs on pushes t
 
 1. In [CHANGELOG.md](../CHANGELOG.md), rename **Unreleased** to the version and date, such as `## 0.2.1 - 2026-12-20`. Point the Compose defaults, `.env` examples, templates and documentation at the new version.
 2. Run the workflow manually on `main` with **Publish** on and the version, such as `0.2.1`. The build job stops early if the changelog has no dated section for that version.
-3. The publish job pushes the tested images, without rebuilding them, to `ghcr.io/<owner>/matrix-suite` and `ghcr.io/<owner>/matrix-rtc`, each tagged with the version, `latest`, the commit SHA and `edge`. It checks both images before pushing either, and refuses a version tag that already exists.
+3. The publish job pushes the tested images, without rebuilding them, to `ghcr.io/<owner>/matrix-suite` and `ghcr.io/<owner>/matrix-rtc`, each tagged with the version, `latest`, the commit SHA and `edge`. It verifies both version tags before updating the commit tag, `edge` and `latest` in pairs. A matching image is reused. A different image under an existing version stops publication. Retry the failed publish job with the same tested artifact after an interruption. Registry writes are sequential. If one fails, the job attempts to restore prior tags for that pair. Check the log for rollback failures or tags that had no previous value.
 4. It then creates the GitHub release `vX.Y.Z` on the tested commit, with the changelog section as its notes.
 
 To point `latest` at another release, such as an earlier one to roll back to, run the [Move latest workflow](../.github/workflows/latest.yml) from `main` with that version.

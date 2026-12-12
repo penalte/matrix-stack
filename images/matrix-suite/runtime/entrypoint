@@ -46,5 +46,6 @@ trap - EXIT TERM INT
 
 runuser -u matrix-synapse -- python -m synapse.app.homeserver \
     --config-path /run/matrix-suite/synapse.json --generate-keys
+printf '1\n' > /data/.suite-initialized
 nginx -t -c /run/matrix-suite/nginx.conf
 exec /usr/bin/supervisord -n -c /run/matrix-suite/supervisord.conf

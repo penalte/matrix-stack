@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Container version="2">
   <Name>matrix-rtc</Name>
-  <Repository>ghcr.io/penalte/matrix-rtc:0.2.3</Repository>
+  <Repository>ghcr.io/penalte/matrix-rtc:0.2.4</Repository>
   <Registry>https://github.com/penalte/matrix-stack/pkgs/container/matrix-rtc</Registry>
   <Network>bridge</Network>
   <MyIP/>
