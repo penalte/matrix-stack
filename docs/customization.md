@@ -7,7 +7,7 @@ This review covers the [image defaults](../images/matrix-suite/runtime/configure
 | Component | Where to customize | What it controls |
 |---|---|---|
 | Synapse 1.167.0 | [synapse.yaml](examples/synapse.yaml) · 160 top-level keys in the example | Rooms, federation, directories, profiles, media, storage, notifications and resource limits |
-| MAS 1.31.0 | [mas.yaml](examples/mas.yaml) · 13 sections | Accounts, password and OIDC sign-in, email, policies, sessions and OAuth clients |
+| MAS 1.31.0-penalte.1 | [mas.yaml](examples/mas.yaml) | Accounts, password and OIDC sign-in, email, policies, sessions and OAuth clients |
 | Element Web 1.12.36 | [element-web.yaml](examples/element-web.yaml) · 53 top-level keys | Web branding, preferences, 18 interface switches, calls and external services |
 | Ketesa 1.5.2 | [ketesa.yaml](examples/ketesa.yaml) | Default admin UI. Customize the name, logo, background, favicon, protected users, sidebar and visible features. |
 | Element Admin 0.1.21 | [element-admin.yaml](examples/element-admin.yaml) | Its only setting, `serverName`, already follows `MATRIX_SERVER_NAME`. Grant administrator rights in MAS. |
@@ -108,6 +108,18 @@ Verify delivery and reset with a test account. Password reset and encrypted hist
 
 ## Branding and web preferences
 
+Ketesa inherits the logo and background in `/data/branding/`. To give administration its own name and sidebar link, add the following to `config/ketesa.yaml`, replace the example address and restart matrix-suite.
+
+```yaml
+instance:
+  name: Community administration
+menu:
+  - label: Open chat
+    url: https://chat.example.org/
+```
+
+The [full example](examples/ketesa.yaml) includes translations, protected accounts and visibility settings. Hiding Federation or Registration tokens only changes the interface. Configure actual access in Synapse or MAS.
+
 Use matching names on both sides. Set `brand` in Element Web and `branding.service_name` in MAS. Element's [logo, background and home page](configuration.md#customizing-element-web) belong under `/data/branding/`. MAS has its own `branding.policy_uri`, `tos_uri` and `imprint`. The built-in Element Admin configuration offers no theme controls.
 
 For example, for a Portuguese community, merge this into `element-web.yaml` and replace the example name and origin.
@@ -161,4 +173,4 @@ See the [interface switches](examples/element-web.yaml) for hiding controls and 
 
 ### Version references
 
-[Synapse configuration](https://github.com/element-hq/synapse/blob/v1.167.0/docs/usage/configuration/config_documentation.md) · [MAS schema](https://github.com/element-hq/matrix-authentication-service/blob/v1.31.0/docs/config.schema.json) · [Element Web configuration](https://github.com/element-hq/element-web/blob/v1.12.36/docs/config.md) · [Element Admin schema](https://github.com/element-hq/element-admin/blob/v0.1.21/src/config.ts)
+[Synapse configuration](https://github.com/element-hq/synapse/blob/v1.167.0/docs/usage/configuration/config_documentation.md) · [MAS schema](https://github.com/penalte/matrix-authentication-service/blob/1.31.0-penalte.1/docs/config.schema.json) · [Element Web configuration](https://github.com/element-hq/element-web/blob/v1.12.36/docs/config.md) · [Ketesa configuration](https://github.com/etkecc/ketesa/blob/v1.5.2/docs/config.md) · [Element Admin schema](https://github.com/element-hq/element-admin/blob/v0.1.21/src/config.ts)

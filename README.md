@@ -44,6 +44,8 @@ flowchart LR
 
 Both images are released together under one version. Always run the same tag on both.
 
+**Ketesa is currently available in [builds from source](docs/development.md).** The Compose and Unraid defaults still point to release `0.2.5`, which serves Element Admin and ignores `MATRIX_ADMIN_UI`.
+
 - `X.Y.Z` tags, such as `0.2.5`, are releases and never change.
 - `latest` is the newest release. It moves with each release, so update both images together and read [Upgrading](docs/upgrading.md) first.
 - `edge` is the most recent published build of `main`. Each published build is also tagged with its commit SHA.

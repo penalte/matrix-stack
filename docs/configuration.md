@@ -124,6 +124,8 @@ The preview shows a redacted reference. `element-web.yaml`, `ketesa.yaml` and `e
 
 ## Administration interface
 
+This selector is available in the development build. Release `0.2.5` always serves Element Admin. See the [upgrade instructions](upgrading.md) for existing nginx overrides.
+
 Open `/admin/` on `MATRIX_PUBLIC_URL`. Recreate the container after changing `MATRIX_ADMIN_UI`. Existing deployments also switch to Ketesa on upgrade unless you set `element` first. If you have replaced nginx.conf, update it from the new template to include the admin selector.
 
 | Value | Result |

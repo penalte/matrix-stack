@@ -2,6 +2,20 @@
 
 Back up matrix-suite's data directory before any upgrade, and run the same release on both images.
 
+## From 0.2.5 to the development build
+
+The development build defaults to Ketesa at `/admin/`. To keep Element Admin, set `MATRIX_ADMIN_UI=element` before recreating matrix-suite. Use `none` to disable the frontend. Sign out of the old interface first. Both configuration files survive a switch.
+
+If you maintain a full `config-admin/nginx.conf` override, replace the old hardcoded admin locations with this line inside the server block.
+
+```nginx
+include /opt/matrix-suite/admin-@ADMIN_UI@.conf;
+```
+
+Keep the existing `@SCHEME@` and `@TRUST@` placeholders. Startup rejects an override missing the selector and writes the new template to `config-effective/nginx.conf.template`. An override of `nginx-extra.conf` alone needs no change.
+
+After startup, check [the selected interface](configuration.md#administration-interface) through your public HTTPS address. Confirm that sign-in works or, with `none`, that `/admin/` returns 404.
+
 ## 0.2.4 to 0.2.5
 
 Back up both data directories and upgrade both images to `0.2.5`. Sign-in

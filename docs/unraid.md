@@ -32,6 +32,12 @@ Keep one template per container in that folder. **Edit** opens the first file wh
 
 The first start creates `rtc-as` and `rtc-hs` in `appdata/matrix-suite/secrets/`. Copy them to the call host before you start matrix-rtc.
 
+### Choosing the administration interface
+
+The template currently pins release `0.2.5`, which uses Element Admin. The **Administration interface** dropdown takes effect with a [development build](development.md) containing Ketesa. Choose `ketesa` (default), `element` or `none` and click **Apply**. For an existing saved template without the dropdown, add a Variable with key `MATRIX_ADMIN_UI` in **Edit**.
+
+With Ketesa selected, edit `/mnt/user/appdata/matrix-suite/config/ketesa.yaml` and restart matrix-suite. Adjust the path if you changed **Appdata**. The [commented example](examples/ketesa.yaml) lists the available settings. Check the merged result in `config-effective/ketesa.yaml`.
+
 ## Install matrix-rtc on Unraid
 
 Skip this if calls run on a VPS. There, use the [Compose file](../deploy/matrix-rtc).

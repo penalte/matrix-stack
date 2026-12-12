@@ -335,7 +335,7 @@ MAS_SECTIONS = {
     "policy": "Rules checked on sign-up, email addresses, OAuth clients and requests.",
     "experimental": "Session and token lifetimes. MAS may rename these in later versions.",
     "oauth": "OAuth protocol options.",
-    "clients": "OAuth clients registered ahead of time. Element Web and Element Admin do not need one.",
+    "clients": "OAuth clients registered ahead of time. Element Web, Ketesa and Element Admin do not need one.",
     "telemetry": "Tracing, metrics and error reporting to external services.",
     "http": "MAS's web server. matrix-suite sets its listeners and public address.",
 }
@@ -362,7 +362,7 @@ MAS_NOTES = {
     "account.password_change_allowed": "Let people change their password.",
     "account.password_recovery_enabled": "Let people reset a forgotten password by email.",
     "account.password_registration_token_required": "Require a registration token for password sign-up. "
-                                                    "Create tokens in Element Admin.",
+                                                    "Create tokens in Ketesa or Element Admin.",
     "account.account_deactivation_allowed": "Let people delete their own account.",
     "account.login_with_email_allowed": "Let people sign in with their email address.",
     "account.registration_token_required": "Older name for password_registration_token_required.",
