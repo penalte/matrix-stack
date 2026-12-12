@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. Both images share one version number. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.2.6 - 2026-12-12
 
 ### Added
 
@@ -11,6 +11,10 @@ All notable changes to this project are documented here. Both images share one v
 ### Changed
 
 - Existing installations default to Ketesa on upgrade. Set `MATRIX_ADMIN_UI=element` to keep Element Admin. Full nginx overrides must include the new `@ADMIN_UI@` selector from the bundled template.
+
+### Documentation
+
+- Clarified the admin interface upgrade, safe upgrades, Compose settings and how to verify fresh sign-in and provider logout separately.
 
 ## 0.2.5 - 2026-12-12
 

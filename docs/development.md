@@ -77,6 +77,8 @@ Before a release, also check by hand:
 
 Element component versions are based on the [ESS Community component set](https://github.com/element-hq/ess-helm/blob/26.12.2/charts/matrix-stack/values.yaml) and are updated by hand. Base images and downloads are pinned by digest or checksum. [Dependabot](../.github/dependabot.yml) proposes weekly updates to the GitHub Actions and to the Debian, Node, Rust and pnpm base images.
 
+matrix-suite pins the [PENALTE MAS fork](https://github.com/penalte/matrix-authentication-service/blob/penalte/PENALTE.md) by version and digest. Follow the fork's release procedure first. Verify the matching source tag without a `v` prefix before changing the Dockerfile. Regenerate the examples and review the diff. Test [fresh sign-in and provider logout](configuration.md#verify-the-session-policies) with a real provider and also test with both policies disabled.
+
 matrix-suite builds Ketesa from pinned source with [prepare-ketesa.mjs](../images/matrix-suite/build/prepare-ketesa.mjs). The patch locks configuration to the local server, loads local branding and scopes browser storage. When updating Ketesa, verify that signing out leaves Element Web data intact and that the OAuth callback returns to `/admin/`.
 
 matrix-rtc builds `lk-jwt-service` from source with a small patch, [`patch-lk-jwt-service.py`](../images/matrix-rtc/build/patch-lk-jwt-service.py). It keeps the public WebSocket URL in tokens while room management and the homeserver's federation API use separate addresses. If an upstream release adds these settings, remove the patch and rerun the smoke test.

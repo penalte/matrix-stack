@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Container version="2">
   <Name>matrix-suite</Name>
-  <Repository>ghcr.io/penalte/matrix-suite:0.2.5</Repository>
+  <Repository>ghcr.io/penalte/matrix-suite:0.2.6</Repository>
   <Registry>https://github.com/penalte/matrix-stack/pkgs/container/matrix-suite</Registry>
   <Network>bridge</Network>
   <MyIP/>
@@ -18,7 +18,7 @@
   <PostArgs/>
   <Requires>A DNS name for the server and an HTTPS reverse proxy, such as Nginx Proxy Manager, that forwards it to the HTTP port. Calls need the separate matrix-rtc container on its own hostname.</Requires>
   <Config Name="Matrix server name" Target="MATRIX_SERVER_NAME" Default="" Mode="" Description="Domain used in Matrix IDs, such as chat.example.org for @alice:chat.example.org. It cannot be changed after the first start." Type="Variable" Display="always" Required="true" Mask="false"/>
-  <Config Name="Administration interface" Target="MATRIX_ADMIN_UI" Default="ketesa|element|none" Mode="" Description="Select Ketesa (default), Element Admin or none at /admin/. Admin APIs stay enabled." Type="Variable" Display="always" Required="true" Mask="false">ketesa</Config>
+  <Config Name="Administration interface" Target="MATRIX_ADMIN_UI" Default="ketesa|element|none" Mode="" Description="Choose Ketesa (default), Element Admin or none at /admin/. Admin APIs stay enabled." Type="Variable" Display="always" Required="true" Mask="false">ketesa</Config>
   <Config Name="Public URL" Target="MATRIX_PUBLIC_URL" Default="" Mode="" Description="HTTPS address your reverse proxy serves, such as https://chat.example.org." Type="Variable" Display="always" Required="true" Mask="false"/>
   <Config Name="Call service URL" Target="MATRIX_RTC_URL" Default="" Mode="" Description="HTTPS address of your matrix-rtc container on its own hostname, such as https://rtc.example.org. Leave empty to run without calls." Type="Variable" Display="always" Required="false" Mask="false"/>
   <Config Name="Appdata" Target="/data" Default="/mnt/user/appdata/matrix-suite" Mode="rw" Description="Databases, media, keys, secrets, editable settings and the branding folder. Use an empty folder for the first start." Type="Path" Display="always" Required="true" Mask="false"/>

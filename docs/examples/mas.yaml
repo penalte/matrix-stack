@@ -48,7 +48,8 @@
 #  password_change_allowed: true
 #  ## Let people reset a forgotten password by email.
 #  password_recovery_enabled: false
-#  ## Require a registration token for password sign-up. Create tokens in Ketesa or Element Admin.
+#  ## Require a registration token for password sign-up. Create tokens in Ketesa or Element
+#  ## Admin.
 #  password_registration_token_required: false
 #  ## Let people delete their own account.
 #  account_deactivation_allowed: true
@@ -283,7 +284,8 @@
 
 
 ## ==== clients =================================================================================
-## OAuth clients registered ahead of time. Element Web, Ketesa and Element Admin do not need one.
+## OAuth clients registered ahead of time. Element Web, Ketesa and Element Admin do not need
+## one.
 ## https://element-hq.github.io/matrix-authentication-service/reference/configuration.html#clients
 #clients:
 #  -

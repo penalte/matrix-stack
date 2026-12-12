@@ -43,7 +43,7 @@ Forward `https://chat.example.org` to the container's HTTP port, `8080` by defau
 
 To keep administration private, restrict `/admin/`, `/_synapse/admin/` and `/auth/api/admin/` to your management network at the proxy. MAS and Synapse still check each user's permissions.
 
-Create the first administrator:
+Create the first administrator while password sign-in is enabled. Before switching to [provider-only sign-in](configuration.md#changing-how-sign-in-works), verify administrator access through the provider in another browser.
 
 ```sh
 docker exec -it matrix-suite mas-cli manage register-user --admin --config /run/matrix-suite/mas.json
@@ -198,7 +198,7 @@ docker run -d --name matrix-suite --restart unless-stopped --stop-timeout 60 \
   -e MATRIX_RTC_URL=https://rtc.example.org \
   -p 127.0.0.1:8080:8080/tcp \
   -v /srv/matrix-suite:/data \
-  ghcr.io/penalte/matrix-suite:0.2.5
+  ghcr.io/penalte/matrix-suite:0.2.6
 ```
 
 ```sh
@@ -208,5 +208,5 @@ docker run -d --name matrix-rtc --restart unless-stopped --stop-timeout 60 \
   -e MATRIX_RTC_URL=https://rtc.example.org \
   -p 127.0.0.1:8080:8080/tcp -p 30001:30001/tcp -p 30002:30002/udp \
   -v /srv/matrix-rtc:/data \
-  ghcr.io/penalte/matrix-rtc:0.2.5
+  ghcr.io/penalte/matrix-rtc:0.2.6
 ```

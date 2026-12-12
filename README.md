@@ -5,7 +5,7 @@
 
 Self-hosted Matrix chat and calls in two Docker images.
 
-- **matrix-suite** is the homeserver: Synapse, Matrix Authentication Service (MAS), Element Web, Ketesa or Element Admin and PostgreSQL in one container.
+- **matrix-suite** is the homeserver: Synapse, Matrix Authentication Service (MAS), Element Web, an administration interface and PostgreSQL in one container.
 - **matrix-rtc** handles calls: LiveKit for audio and video, and lk-jwt-service to issue call tokens.
 
 Run both on one machine, or put matrix-rtc on a small VPS so the network behind your homeserver never needs open media ports.
@@ -39,15 +39,15 @@ flowchart LR
 
 | Image | Contains | Ports |
 |---|---|---|
-| `ghcr.io/penalte/matrix-suite` | Synapse, MAS, Element Web, Ketesa or Element Admin, PostgreSQL | `8080/tcp` for the reverse proxy |
+| `ghcr.io/penalte/matrix-suite` | Synapse, MAS, Element Web, administration interface, PostgreSQL | `8080/tcp` for the reverse proxy |
 | `ghcr.io/penalte/matrix-rtc` | LiveKit, lk-jwt-service | `8080/tcp` for the reverse proxy, `30001/tcp` and `30002/udp` for media |
 
 Both images are released together under one version. Always run the same tag on both.
 
-**Ketesa is currently available in [builds from source](docs/development.md).** The Compose and Unraid defaults still point to release `0.2.5`, which serves Element Admin and ignores `MATRIX_ADMIN_UI`.
+**Release `0.2.6` defaults to Ketesa at `/admin/`.** To keep Element Admin, set `MATRIX_ADMIN_UI=element` before [upgrading](docs/upgrading.md).
 
-- `X.Y.Z` tags, such as `0.2.5`, are releases and never change.
-- `latest` is the newest release. It moves with each release, so update both images together and read [Upgrading](docs/upgrading.md) first.
+- `X.Y.Z` tags, such as `0.2.6`, are releases and never change.
+- `latest` is a movable tag. A release or rollback can change its target, so update both images together and read [Upgrading](docs/upgrading.md) first.
 - `edge` is the most recent published build of `main`. Each published build is also tagged with its commit SHA.
 - The images are built for `linux/amd64`.
 

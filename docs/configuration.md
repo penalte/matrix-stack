@@ -6,12 +6,25 @@ See [Choosing settings](customization.md) for private and community setups, sign
 
 ## Environment variables
 
+### Compose settings for both images
+
+Each project reads its own `.env`. These settings control Docker Compose.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `MATRIX_IMAGE` | Matching GHCR image tagged `0.2.6` | Select the same release for both projects. |
+| `MATRIX_DATA_PATH` | `./data` | Host directory mounted at `/data`. Give each container a separate directory. |
+| `MATRIX_HTTP_BIND` | `127.0.0.1` | Bind to a trusted LAN address for a proxy on another host. |
+| `MATRIX_HTTP_PORT` | `8080` | Host port mapped to container port 8080. Choose distinct ports when sharing a host and bind address. |
+
+After changing `.env`, run `docker compose up -d` in the affected project directory. For edits to existing YAML overrides, restart the container.
+
 ### matrix-suite
 
 | Variable | Required | Description |
 |---|---|---|
 | `MATRIX_SERVER_NAME` | Yes | Domain in Matrix IDs, such as `chat.example.org` for `@alice:chat.example.org`. Fixed after the first start. |
-| `MATRIX_ADMIN_UI` | No | [Administration interface](#administration-interface) at `/admin/`. Defaults to `ketesa`. Also accepts `element` or `none`. |
+| `MATRIX_ADMIN_UI` | No | [Administration interface](#administration-interface) at `/admin/`. Defaults to `ketesa` and also accepts `element` or `none`. Release 0.2.5 ignores this setting. |
 | `MATRIX_PUBLIC_URL` | Yes | HTTPS origin that the reverse proxy serves, such as `https://chat.example.org`. No path. |
 | `MATRIX_RTC_URL` | No | HTTPS origin of matrix-rtc, such as `https://rtc.example.org`. It must use a different hostname or port from `MATRIX_PUBLIC_URL`. Leave empty to run without calls. |
 | `MATRIX_RTC_INTERNAL_URL` | No | Direct address Synapse uses for matrix-rtc, such as `http://matrix-rtc:8080` on a shared Docker network. Defaults to `MATRIX_RTC_URL`. |
@@ -87,7 +100,7 @@ Keep the application-service tokens in `secrets/rtc-as` and `secrets/rtc-hs`. ma
 For nginx and supervisord, put a file in `config-admin/`. Make it root-owned with mode `0644` or stricter, starting from the matching preview in `config-effective/` except for `nginx.conf`.
 
 - `nginx-extra.conf` adds directives to the server block, such as `client_max_body_size` or `proxy_read_timeout`.
-- For a full nginx replacement, copy `config-effective/nginx.conf.template` to `config-admin/nginx.conf`. Keep the active `@SCHEME@` placeholders and, on matrix-suite, `@TRUST@` and `@ADMIN_UI@`. The rendered preview already contains resolved addresses and cannot track future environment changes.
+- For a full nginx replacement, copy `config-effective/nginx.conf.template` to `config-admin/nginx.conf`. Keep the active `@SCHEME@` placeholders and, on matrix-suite, `@TRUST@`. Release 0.2.6 also requires `@ADMIN_UI@`. The rendered preview already contains resolved addresses and cannot track future environment changes.
 - `supervisord.conf` replaces the bundled file.
 
 ### Previews
@@ -124,7 +137,7 @@ The preview shows a redacted reference. `element-web.yaml`, `ketesa.yaml` and `e
 
 ## Administration interface
 
-This selector is available in the development build. Release `0.2.5` always serves Element Admin. See the [upgrade instructions](upgrading.md) for existing nginx overrides.
+This selector is available from 0.2.6. Release `0.2.5` always serves Element Admin. See the [upgrade instructions](upgrading.md) for existing nginx overrides.
 
 Open `/admin/` on `MATRIX_PUBLIC_URL`. Recreate the container after changing `MATRIX_ADMIN_UI`. Existing deployments also switch to Ketesa on upgrade unless you set `element` first. If you have replaced nginx.conf, update it from the new template to include the admin selector.
 
@@ -153,30 +166,37 @@ docker exec -it matrix-suite mas-cli manage register-user --config /run/matrix-s
 ### Pocket ID and other OpenID Connect providers
 
 1. In the provider, create a confidential client with the callback `https://chat.example.org/auth/upstream/callback/01KF5QNHKZBS6DVJN4WQMX68AG`, using your public URL. It needs the `openid`, `profile` and `email` scopes.
-2. Set `MATRIX_OIDC_ISSUER` to the provider's exact issuer URL, and `MATRIX_OIDC_CLIENT_ID` and `MATRIX_OIDC_CLIENT_SECRET` to the client's ID and secret. Then restart.
+2. Set `MATRIX_OIDC_ISSUER` to the provider's exact issuer URL, and `MATRIX_OIDC_CLIENT_ID` and `MATRIX_OIDC_CLIENT_SECRET` to the client's ID and secret. Recreate matrix-suite.
 
-For shared computers, enable mandatory reauthentication on the Pocket ID
-client and set `MATRIX_OIDC_FORCE_REAUTH=true`. MAS requests `prompt=login`.
-Pocket ID controls whether it asks for a passkey. This policy covers OAuth
-consent and compatibility SSO. It leaves device codes, direct password login
-and existing sessions unchanged. Use a single upstream provider and disable
-password login if you need provider-only access. A second login in another
-tab supersedes the first. Complete approval within ten minutes.
+Docker stores `MATRIX_OIDC_CLIENT_SECRET` in the container settings and Unraid saves it in the template on the flash drive. To store it only in the data directory, leave the variable empty and put the secret in `/data/secrets/oidc` as root.
 
-To end matching MAS browser sessions when Pocket ID signs out, configure
-`https://chat.example.org/auth/upstream/backchannel-logout/01KF5QNHKZBS6DVJN4WQMX68AG`
-as the client's back-channel logout URL, substituting your public host.
-Set `MATRIX_OIDC_BACKCHANNEL_LOGOUT=logout_browser_only`. The `logout_all`
-policy also ends associated client sessions. Test an actual sign-out and
-confirm the MAS log reports a matching browser session before relying on it.
+By default, the first provider sign-in creates a Matrix account without confirmation. Check that the provider supplies `preferred_username`, `name` and `email` for the username, display name and email address.
 
-The variable is the simplest way to supply the secret, but Docker keeps it in the container's settings, and Unraid in the saved template on the flash drive. To keep it only in the data directory, leave `MATRIX_OIDC_CLIENT_SECRET` empty and put the secret in `/data/secrets/oidc` as root.
+### Fresh sign-in and logout
 
-The first sign-in through the provider creates the Matrix account without a confirmation screen. The username is the provider's `preferred_username`, and the display name and email address come from its `name` and `email`.
+Signing out of Element ends that client session. MAS and Pocket ID can each retain a browser session, so signing in again may take you straight back to the same account. The two optional policies below work independently on 0.2.6.
+
+For a shared browser, set these values in matrix-suite's `.env` or [Unraid variables](unraid.md#fresh-sign-in-and-provider-logout) and recreate matrix-suite after configuring the provider.
+
+```dotenv
+MATRIX_OIDC_FORCE_REAUTH=true
+MATRIX_OIDC_BACKCHANNEL_LOGOUT=logout_browser_only
+```
+
+- **Fresh sign-in** — Enable mandatory reauthentication for the Pocket ID client. The [PENALTE MAS fork](https://github.com/penalte/matrix-authentication-service) sends [`prompt=login`](https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest) for each new OAuth or compatibility SSO approval. The provider controls the passkey challenge. Complete approval within ten minutes. A second login in another tab supersedes the first. Existing client sessions, refresh tokens, device codes and direct password login are outside this policy.
+- **Provider logout** — Register `https://chat.example.org/auth/upstream/backchannel-logout/01KF5QNHKZBS6DVJN4WQMX68AG` as the client's [back-channel logout URL](https://openid.net/specs/openid-connect-backchannel-1_0.html), using your public host. Keep the sign-in callback above. A signed notification from the provider ends matching MAS browser sessions with `logout_browser_only`. Choose `logout_all` only if you also want to end associated client sessions. Signing out of Element alone does not trigger this provider notification.
+
+These settings require the generated provider to be enabled. Startup rejects conflicting overrides in `config/mas.yaml`. The defaults `false` and `do_nothing` leave explicit YAML settings in place. To revert, also check `account.reauthentication_provider` and the provider's `on_backchannel_logout`.
+
+### Verify the session policies
+
+1. Check `docker exec matrix-suite mas-cli --version` and review `config-effective/mas.yaml` privately. With both settings above, expect `account.reauthentication_provider` to match the provider ID in the callback and `on_backchannel_logout` to be `logout_browser_only`.
+2. Sign in to Element Web, then sign out of Element only. Keep the same browser profile and cookies. Start sign-in again and cancel the provider challenge. Confirm Element stays signed out. Repeat and complete the challenge. Test compatibility SSO separately if used.
+3. Sign out at Pocket ID and confirm MAS logs show a matching browser session ended. With browser-only logout, verify an already signed-in mobile client can still refresh.
 
 ### Changing how sign-in works
 
-Change sign-in in `mas.yaml`; [`config-effective/mas.yaml`](#previews) shows the current settings. To show only the provider's button, without the username and password form:
+Change sign-in in `mas.yaml`; [`config-effective/mas.yaml`](#previews) shows the current settings. Before disabling passwords, verify administrator access through OIDC in a separate browser. Keep a backup and host access to restore the file and restart matrix-suite if the provider fails. With a single enabled provider, hide the password form using this override.
 
 ```yaml
 passwords:

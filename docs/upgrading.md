@@ -1,10 +1,17 @@
 # Upgrading
 
-Back up matrix-suite's data directory before any upgrade, and run the same release on both images.
+## Updating an existing installation
 
-## From 0.2.5 to the development build
+Record both image versions and save the current settings privately. Stop both containers for a consistent backup of both complete data directories, including hidden files. Keep the same data paths and server name. Read the applicable version notes below in order from your installed version to your target.
 
-The development build defaults to Ketesa at `/admin/`. To keep Element Admin, set `MATRIX_ADMIN_UI=element` before recreating matrix-suite. Use `none` to disable the frontend. Sign out of the old interface first. Both configuration files survive a switch.
+- **Compose** — Set `MATRIX_IMAGE` in each project's existing `.env` to the corresponding image with the same release tag. In each project directory run `docker compose pull` followed by `docker compose up -d`. Start matrix-suite first. A restart alone reuses the previous image and environment.
+- **Unraid** — Use **Edit** to update **Repository** for each container and click **Apply**. If tracking `latest`, pull the updated images through Docker Manager. Preserve the saved templates and appdata paths.
+
+Check both containers are healthy and [verify chat and calls](deployment.md#7-verify). If a migration prevents using the previous version, restore the matching pre-upgrade data and settings before starting the previous images. Restoring a backup loses changes made since the backup.
+
+## 0.2.5 to 0.2.6
+
+Release 0.2.6 defaults to Ketesa at `/admin/`. To keep Element Admin, set `MATRIX_ADMIN_UI=element` before recreating matrix-suite. Use `none` to disable the frontend. Sign out of the old interface first. Both configuration files survive a switch.
 
 If you maintain a full `config-admin/nginx.conf` override, replace the old hardcoded admin locations with this line inside the server block.
 
@@ -31,11 +38,11 @@ Back up both complete data directories, including hidden files. Upgrade older in
 
 If you replaced `config-admin/nginx.conf`, reapply your changes to the new [nginx template](configuration.md#native-overrides). The template is written even when startup rejects an old override. Extra directives in `nginx-extra.conf` need no changes.
 
-Set both images to `0.2.4` and restart them. Private YAML previews now require root access. For [token rotation](deployment.md#rotate-the-tokens), replace both tokens explicitly.
+Set both images to `0.2.4` and recreate them. Private YAML previews now require root access. For [token rotation](deployment.md#rotate-the-tokens), replace both tokens explicitly.
 
 ## 0.2.2 to 0.2.3
 
-Set both images to `0.2.3` and restart them. No settings change.
+Set both images to `0.2.3` and recreate them. No settings change.
 
 With single sign-on, the first sign-in of a new account no longer shows MAS's confirmation screen: the account takes the provider's username, display name and email address. To keep the screen, add the example in [Changing how sign-in works](configuration.md#changing-how-sign-in-works) to `mas.yaml`.
 
@@ -45,13 +52,13 @@ On Unraid, the templates are now named `my-matrix-suite.xml` and `my-matrix-rtc.
 
 ## 0.2.1 to 0.2.2
 
-Set both images to `0.2.2` and restart them. No settings change.
+Set both images to `0.2.2` and recreate them. No settings change.
 
 matrix-suite gains `MATRIX_OIDC_CLIENT_SECRET` for the single sign-on client secret. An existing `/data/secrets/oidc` keeps working. On Unraid, add it to the existing container: in **Edit**, choose **Add another Path, Port, Variable**, then **Variable**, set the key to `MATRIX_OIDC_CLIENT_SECRET` and turn on **Password Mask**.
 
 ## 0.2.0 to 0.2.1
 
-Set both images to `0.2.1` and restart them. No settings change.
+Set both images to `0.2.1` and recreate them. No settings change.
 
 On its first start, matrix-suite creates the `branding/` folder for [Element Web customization](configuration.md#your-own-logo-images-and-pages) and a new Synapse secret, `secrets/synapse-macaroon`. Sessions carry over.
 
@@ -75,7 +82,7 @@ In 0.2.0, calls move out of matrix-suite into the new matrix-rtc image, which ca
 - remove the `30001/tcp` and `30002/udp` port mappings and the **LiveKit advertised IP** variable (`MATRIX_RTC_NODE_IP`);
 - add the variable `MATRIX_RTC_URL` with your call hostname, such as `https://rtc.example.org`.
 
-You can instead start from the updated template: download it over `my-matrix-suite.xml` as in [Add the templates](unraid.md#add-the-templates), then enter your settings again with the same appdata path.
+Keep your saved template. Use the [current template](../templates/my-matrix-suite.xml) as a reference for missing fields.
 
 **Compose.** The Compose file moved to `deploy/matrix-suite/` and now runs the published release by default:
 
@@ -95,6 +102,8 @@ On its first start, matrix-suite warns about settings that moved:
 After matrix-rtc works, you can delete those two files and `secrets/livekit-api` from matrix-suite. matrix-rtc generates its own LiveKit secret.
 
 ### 3. Install matrix-rtc
+
+For this intermediate step set the call image to `ghcr.io/penalte/matrix-rtc:0.2.3` before starting it. The current templates default to a later release.
 
 matrix-suite keeps its existing `rtc-as` and `rtc-hs` tokens. Copy them to matrix-rtc and start it as described in [Deployment](deployment.md#3-copy-the-call-tokens), or on Unraid in [Install matrix-rtc on Unraid](unraid.md#install-matrix-rtc-on-unraid).
 
