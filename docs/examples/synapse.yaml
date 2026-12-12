@@ -2,6 +2,8 @@
 ##
 ## Every line starts with #. To use a setting, remove the first # from its lines, then
 ## restart matrix-suite. Lines that start with ## stay comments.
+## Default labels describe upstream Synapse. The values below are examples. Check
+## config-effective/synapse.yaml for settings supplied by matrix-suite.
 ## Your settings merge over matrix-suite's own; config-effective/synapse.yaml shows the result.
 ## Nested settings merge key by key, and a list replaces the default list.
 ## Keep secrets out of this file: write key: !secret name, and put the value in
@@ -95,7 +97,8 @@
 ## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#require_auth_for_profile_requests
 #require_auth_for_profile_requests: true
 
-## Only show profiles to users who share a room.
+## Restrict client profile requests to users who share a room. Also enable
+## require_auth_for_profile_requests or Synapse will refuse to start.
 ## Default: false
 ## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#limit_profile_requests_to_users_who_share_rooms
 #limit_profile_requests_to_users_who_share_rooms: true
@@ -200,7 +203,8 @@
 #delete_stale_devices_after: 1y
 
 ## Outgoing email for notifications. Put smtp_pass in a secret: smtp_pass: !secret smtp, with
-## the file in secrets/overrides/synapse/smtp.
+## the file in secrets/overrides/synapse/smtp. Keep smtp_port numeric as in the Synapse mail
+## handler and upstream example. The 1.167.0 schema incorrectly expects a string.
 ## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#email
 #email:
 #  smtp_host: mail.example.org
@@ -350,10 +354,10 @@
 
 ## ==== TLS =====================================================================================
 
-## Check other servers' TLS certificates. Keep this on: the example turns it off.
+## Check other servers' TLS certificates. Keep this on.
 ## Default: true
 ## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#federation_verify_certificates
-#federation_verify_certificates: false
+#federation_verify_certificates: true
 
 ## Default: '1'
 ## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#federation_client_minimum_tls_version
@@ -603,10 +607,11 @@
 #  config:
 #    directory: /mnt/some/other/directory
 
-## Largest file users can upload. Raise your reverse proxy's limit to match.
+## Above 50M, raise client_max_body_size in config-admin/nginx-extra.conf and check the external
+## proxy limit too.
 ## Default: 50M
 ## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#max_upload_size
-#max_upload_size: 60M
+#max_upload_size: 50M
 
 ## Upload quotas per user over time.
 ## Default: []
@@ -992,12 +997,13 @@
 ## Who can create room addresses.
 ## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#alias_creation_rules
 #alias_creation_rules:
-#- null
+#- action: allow
 
-## Who can publish rooms to the public directory.
+## Who can publish rooms to the public directory. Omit for admin-only publication. The example
+## denies ordinary users.
 ## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#room_list_publication_rules
 #room_list_publication_rules:
-#- null
+#- action: deny
 
 ## Default: {}
 ## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#default_power_level_content_override
@@ -1005,8 +1011,6 @@
 #  private_chat:
 #    events:
 #      com.example.foo: 0
-#  trusted_private_chat: null
-#  public_chat: null
 
 ## Forget rooms automatically when users leave them.
 ## Default: false

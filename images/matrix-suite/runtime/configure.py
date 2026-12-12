@@ -166,7 +166,42 @@ def register_rtc_authorizer(name, target):
     runtime_config("rtc-registration.json", registration, "matrix-synapse")
 
 
+def configure_ketesa(public, branding):
+    instance = {"disabled": {"federation": False, "registration_tokens": False, "attributions": False}}
+    for field, key in (("logo_url", "auth_header_logo_url"), ("background_url", "welcome_background_url")):
+        if key in branding:
+            instance[field] = public.url + branding[key]
+    options = resolve("ketesa.yaml", {
+        "restrictBaseUrl": public.url, "wellKnownDiscovery": False,
+        "externalAuthProvider": True, "corsCredentials": "same-origin",
+        "asManagedUsers": [], "menu": [], "instance": instance,
+    })
+    if options.get("restrictBaseUrl") != public.url or options.get("wellKnownDiscovery") is not False:
+        raise SystemExit("ketesa.yaml must keep restrictBaseUrl at MATRIX_PUBLIC_URL and wellKnownDiscovery false")
+    if "etkeccAdmin" in options:
+        raise SystemExit("ketesa.yaml uses local instance settings, remove etkeccAdmin")
+    if options.get("corsCredentials") not in ("same-origin", "omit"):
+        raise SystemExit("ketesa.yaml corsCredentials must be same-origin or omit")
+    instance = options.pop("instance")
+    if not isinstance(instance, dict) or not isinstance(instance.get("disabled"), dict):
+        raise SystemExit("ketesa.yaml instance and instance.disabled must be mappings")
+    runtime_config("ketesa.json", options, mode=0o644)
+    runtime_config("ketesa-instance.json", instance, mode=0o644)
+
+
+def configure_element_admin(name):
+    admin = Path("/srv/element-admin/index.html").read_text()
+    if admin.count("APP_CONFIG_PLACEHOLDER") != 1:
+        raise SystemExit("Element Admin HTML does not have exactly one runtime configuration placeholder")
+    admin_options = resolve("element-admin.yaml", {"serverName": name})
+    injected = base64.b64encode(json.dumps(admin_options).encode()).decode()
+    write(RUNTIME / "admin.html", admin.replace("APP_CONFIG_PLACEHOLDER", injected), mode=0o644)
+
+
 def main():
+    admin_ui = os.getenv("MATRIX_ADMIN_UI", "ketesa")
+    if admin_ui not in ("ketesa", "element", "none"):
+        raise SystemExit("MATRIX_ADMIN_UI must be ketesa, element or none")
     name = server_name()
     public = origin("MATRIX_PUBLIC_URL")
     rtc = origin("MATRIX_RTC_URL", required=False)
@@ -319,22 +354,25 @@ def main():
             raise SystemExit("Unable to read the effective MAS configuration") from None
         if effective.get("account", {}).get("reauthentication_provider") != expected:
             raise SystemExit("MAS did not accept account.reauthentication_provider. Check the image and configuration.")
+    branding = branding_defaults()
     element = resolve("element-web.yaml", {"default_server_config": {"m.homeserver": {
         "base_url": public.url, "server_name": name,
-    }}, "disable_custom_urls": True, "disable_guests": True, **branding_defaults()})
+    }}, "disable_custom_urls": True, "disable_guests": True, **branding})
     runtime_config("element.json", element, mode=0o644)
     runtime_config("well-known-client.json", well_known_client, mode=0o644)
     runtime_config("well-known-server.json", {"m.server": f"{public.hostname}:{public.port}"}, mode=0o644)
 
-    admin = Path("/srv/element-admin/index.html").read_text()
-    if admin.count("APP_CONFIG_PLACEHOLDER") != 1:
-        raise SystemExit("Element Admin HTML does not have exactly one runtime configuration placeholder")
-    admin_options = resolve("element-admin.yaml", {"serverName": name})
-    injected = base64.b64encode(json.dumps(admin_options).encode()).decode()
-    write(RUNTIME / "admin.html", admin.replace("APP_CONFIG_PLACEHOLDER", injected), mode=0o644)
+    if admin_ui == "ketesa":
+        configure_ketesa(public, branding.get("branding", {}))
+    else:
+        remove_previews("ketesa.yaml")
+    if admin_ui == "element":
+        configure_element_admin(name)
+    else:
+        remove_previews("element-admin.yaml")
 
     nginx = render_native("nginx.conf", "/opt/matrix-suite/nginx.conf", {
-        "@SCHEME@": public.scheme, "@TRUST@": trust,
+        "@ADMIN_UI@": admin_ui, "@SCHEME@": public.scheme, "@TRUST@": trust,
         "/data/config/nginx-extra.conf": str(RUNTIME / "nginx-extra.conf"),
     })
     write(RUNTIME / "nginx.conf", nginx)

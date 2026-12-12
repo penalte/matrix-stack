@@ -5,7 +5,7 @@
 
 Self-hosted Matrix chat and calls in two Docker images.
 
-- **matrix-suite** is the homeserver: Synapse, Matrix Authentication Service (MAS), Element Web, Element Admin and PostgreSQL in one container.
+- **matrix-suite** is the homeserver: Synapse, Matrix Authentication Service (MAS), Element Web, Ketesa or Element Admin and PostgreSQL in one container.
 - **matrix-rtc** handles calls: LiveKit for audio and video, and lk-jwt-service to issue call tokens.
 
 Run both on one machine, or put matrix-rtc on a small VPS so the network behind your homeserver never needs open media ports.
@@ -39,7 +39,7 @@ flowchart LR
 
 | Image | Contains | Ports |
 |---|---|---|
-| `ghcr.io/penalte/matrix-suite` | Synapse, MAS, Element Web, Element Admin, PostgreSQL | `8080/tcp` for the reverse proxy |
+| `ghcr.io/penalte/matrix-suite` | Synapse, MAS, Element Web, Ketesa or Element Admin, PostgreSQL | `8080/tcp` for the reverse proxy |
 | `ghcr.io/penalte/matrix-rtc` | LiveKit, lk-jwt-service | `8080/tcp` for the reverse proxy, `30001/tcp` and `30002/udp` for media |
 
 Both images are released together under one version. Always run the same tag on both.
@@ -91,6 +91,7 @@ The [deployment guide](docs/deployment.md) walks through each step, including re
 |---|---|
 | [Deployment](docs/deployment.md) | DNS, reverse proxies, firewall, sharing tokens, one-host setups, verification and the security model |
 | [Configuration](docs/configuration.md) | Every environment variable, editable overrides, secrets, previews and Element Web customization |
+| [Choosing settings](docs/customization.md) | Family and community examples, sign-up rules, federation, privacy and Element Web preferences |
 | [Unraid](docs/unraid.md) | Installing both templates in Docker Manager |
 | [Upgrading](docs/upgrading.md) | Steps between releases, including from 0.1.0, where calls ran inside matrix-suite |
 | [Development](docs/development.md) | Building, testing and releasing the images |
@@ -105,12 +106,15 @@ The [deployment guide](docs/deployment.md) walks through each step, including re
 | [Synapse](https://github.com/element-hq/synapse) | 1.167.0 | matrix-suite | Matrix homeserver |
 | [Matrix Authentication Service](https://github.com/penalte/matrix-authentication-service/tree/1.31.0-penalte.1) | 1.31.0-penalte.1 | matrix-suite | Sign-in with optional [fresh upstream authentication](docs/configuration.md#pocket-id-and-other-openid-connect-providers) |
 | [Element Web](https://github.com/element-hq/element-web) | 1.12.36 | matrix-suite | Browser client at `/` |
-| [Element Admin](https://github.com/element-hq/element-admin) | 0.1.21 | matrix-suite | Administration at `/admin/` |
+| [Ketesa](https://github.com/etkecc/ketesa) | 1.5.2 | matrix-suite | Default administration at `/admin/` |
+| [Element Admin](https://github.com/element-hq/element-admin) | 0.1.21 | matrix-suite | Optional administration at `/admin/` |
 | [PostgreSQL](https://www.postgresql.org/) | 17 | matrix-suite | Separate Synapse and MAS databases |
 | [LiveKit](https://github.com/livekit/livekit) | 1.14.0 | matrix-rtc | Call media and signaling |
 | [lk-jwt-service](https://github.com/element-hq/lk-jwt-service) | 0.11.0 | matrix-rtc | Call tokens for the homeserver's users, with a small [routing patch](images/matrix-rtc/build/patch-lk-jwt-service.py) |
 
-Versions follow the [ESS Community 26.12.2 component set](https://github.com/element-hq/ess-helm/blob/26.12.2/charts/matrix-stack/values.yaml). Element Admin is built with a subpath patch for its assets, router and OAuth callback.
+Set [`MATRIX_ADMIN_UI`](docs/configuration.md#administration-interface) to `ketesa` (default), `element` or `none`. Ketesa manages only the configured homeserver.
+
+Element component versions follow the [ESS Community 26.12.2 component set](https://github.com/element-hq/ess-helm/blob/26.12.2/charts/matrix-stack/values.yaml). Element Admin is built with a subpath patch for its assets, router and OAuth callback.
 
 ## License
 

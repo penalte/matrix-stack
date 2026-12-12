@@ -69,7 +69,7 @@ After changing a version in either Dockerfile, build `matrix-suite:local` and ru
 
 Before a release, also check by hand:
 
-- sign-in from Element Web and Element X, and Element Admin's OAuth callback with a privileged operation;
+- sign-in from Element Web and Element X, and the OAuth callbacks of Ketesa and Element Admin with a privileged operation;
 - a call between two networks, with direct media and with a forced TURN relay;
 - each template in Docker Manager against the release tag, and recreating both containers to check persistence.
 

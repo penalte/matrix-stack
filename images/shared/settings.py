@@ -23,7 +23,7 @@ ADMIN_CONFIG = Path("/data/config-admin")
 SECRETS = Path("/data/secrets")
 OVERRIDE_SECRETS = SECRETS / "overrides"
 # Browser settings are public, so they cannot reference secret files.
-PUBLIC_OVERRIDES = ("element-web.yaml", "element-admin.yaml")
+PUBLIC_OVERRIDES = ("element-web.yaml", "element-admin.yaml", "ketesa.yaml")
 
 # Editable files seeded during this start, and the directories the operator
 # edits. PUID and PGID apply to these.
@@ -306,7 +306,7 @@ def render_native(name, source, replacements=None):
     if name == "nginx.conf":
         write(EFFECTIVE / "nginx.conf.template", bundled, mode=0o644)
         if override is not None:
-            for token in ("@TRUST@", "@SCHEME@"):
+            for token in ("@TRUST@", "@SCHEME@", "@ADMIN_UI@"):
                 if token in bundled and token not in override:
                     raise SystemExit(f"Restore {token} in {ADMIN_CONFIG / name} using "
                                      f"{EFFECTIVE / 'nginx.conf.template'} to keep environment settings active")

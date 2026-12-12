@@ -1,0 +1,41 @@
+## Ketesa 1.5.2 public settings for /data/config/ketesa.yaml.
+## Remove one leading # from the settings you want, including their parent keys.
+## Replace example addresses, restart matrix-suite and reload /admin/.
+## Check config-effective/ketesa.yaml for the merged settings. Lists replace defaults.
+## Browsers download these settings. Never put secrets here. !secret is unavailable.
+## The suite uses local instance settings. etkeccAdmin and its hosted support, actions,
+## monitoring, notifications and payments features are excluded.
+## The suite pins restrictBaseUrl to MATRIX_PUBLIC_URL and wellKnownDiscovery to false.
+## See https://github.com/etkecc/ketesa/blob/v1.5.2/docs/config.md
+##
+## MAS manages authentication. The external provider hint affects the guest filter
+## and the password prompt on reactivation. It does not configure sign-in.
+# externalAuthProvider: true
+## Cookie handling for API requests. Use same-origin or omit.
+# corsCredentials: same-origin
+##
+## JavaScript regular expressions against full Matrix user IDs. Use single quotes.
+## These discourage accidental edits to service accounts in the UI.
+# asManagedUsers:
+#   - '^@bridge_bot:example\.org$'
+#   - '^@_bot_.*:example\.org$'
+##
+## Sidebar links open in a new tab. Use trusted URLs. Icon and translations are optional.
+# menu:
+#   - label: Open chat
+#     url: https://chat.example.org/
+#     icon: SupportAgent
+#     i18n:
+#       pt: Abrir conversa
+##
+## Matrix Suite supplies the instance settings locally. The login page inherits the
+## logo and background from /data/branding when present. Use absolute URLs for OAuth.
+# instance:
+#   name: Example Administration
+#   logo_url: https://chat.example.org/branding/admin-logo.png
+#   background_url: https://chat.example.org/branding/admin-background.jpg
+#   favicon_url: https://chat.example.org/branding/admin-icon.png
+#   disabled:
+#     federation: false
+#     registration_tokens: false
+#     attributions: false

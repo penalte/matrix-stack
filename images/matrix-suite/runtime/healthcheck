@@ -5,10 +5,17 @@ set -eu
 pg_isready -q -h 127.0.0.1
 for endpoint in \
     "8080/config.json" \
-    "8080/admin/" \
     "8080/_matrix/client/versions" \
     "8080/_matrix/client/v1/auth_metadata" \
     "8080/auth/.well-known/openid-configuration"
 do
     curl --fail --silent --show-error --max-time 1 "http://127.0.0.1:$endpoint" -o /dev/null
+done
+case "${MATRIX_ADMIN_UI-ketesa}" in
+    ketesa) pages="/admin/ /admin/config.json /admin/instance.json /admin/auth-callback/" ;;
+    element) pages="/admin/" ;;
+    none) test "$(curl -sS -o /dev/null -w '%{http_code}' --max-time 1 http://127.0.0.1:8080/admin/)" = 404; exit ;;
+esac
+for page in $pages; do
+    curl -fsS --max-time 1 "http://127.0.0.1:8080$page" -o /dev/null
 done

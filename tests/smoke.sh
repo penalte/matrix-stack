@@ -206,6 +206,8 @@ client=$(curl -fsS "$suite_origin/.well-known/matrix/client")
 [[ $(curl -fsS "$suite_origin/_matrix/client/v3/login") == *'"flows"'* ]]
 [[ $(curl -fsS "$suite_origin/_matrix/client/v1/auth_metadata") == *"$suite_origin/auth/"* ]]
 [[ $(status GET "$suite_origin/livekit/jwt/healthz") == 404 ]]
+[[ $(curl -fsS "$suite_origin/admin/config.json") == *"\"restrictBaseUrl\": \"$suite_origin\""* ]]
+[[ $(curl -fsS "$suite_origin/admin/auth-callback/") == *'/admin/assets/auth-callback/'* ]]
 admin=$(curl -fsS "$suite_origin/admin/login")
 asset=$(sed -n 's/.*src="\(\/admin\/assets\/[^"]\+\.js\)".*/\1/p' <<<"$admin" | head -n 1)
 [[ -n "$asset" ]]
@@ -254,7 +256,7 @@ docker start "$rtc" >/dev/null
 wait_healthy "$rtc"
 
 # Editable files follow PUID and PGID. Data, secrets and native overrides keep their owners.
-for file in synapse.yaml mas.yaml element-web.yaml element-admin.yaml rtc-registration.yaml postgresql.conf; do
+for file in synapse.yaml mas.yaml element-web.yaml ketesa.yaml rtc-registration.yaml postgresql.conf; do
     [[ $(docker exec "$suite" stat -c '%u:%g:%a' "/data/config/$file") == '99:100:664' ]]
 done
 for file in livekit.yaml rtc-auth.yaml; do
@@ -293,6 +295,7 @@ docker rm "$suite" >/dev/null
 start_suite
 [[ $(curl -fsS "$suite_origin/auth/oauth2/keys.json") == "$keys" ]]
 [[ $(docker exec "$suite" stat -c '%u:%g:%a' /data/config/element-web.yaml) == '99:100:664' ]]
+[[ $(curl -fsS "$suite_origin/admin/instance.json") == *"$suite_origin/branding/logo.svg"* ]]
 web_settings=$(curl -fsS "$suite_origin/config.json")
 [[ "$web_settings" == *'"default_theme": "dark"'* && "$web_settings" == *'"m.homeserver"'* ]]
 [[ "$web_settings" == *'"auth_header_logo_url": "/branding/logo.svg"'* ]]

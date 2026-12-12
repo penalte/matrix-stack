@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
-# Matrix Suite: Synapse, Matrix Authentication Service, Element Web, Element Admin
+# Matrix Suite: Synapse, Matrix Authentication Service, Element Web, Ketesa, Element Admin
 # and PostgreSQL. Build from the repository root:
 #   docker build -f images/matrix-suite/Dockerfile -t matrix-suite:local .
 
@@ -18,12 +18,21 @@ RUN tar -xzf /tmp/element-admin.tar.gz --strip-components=1 \
     && pnpm install --frozen-lockfile \
     && pnpm run build
 
+FROM node:26-trixie@sha256:dbb2466ce9312874d6fb2e7424c0b85a11ba3da17d1c322d0760c78c47d031ff AS ketesa
+WORKDIR /app
+ADD --checksum=sha256:8cb7b7be3f8135f0ce90569b109d47212cba0969ac1b3babffec38cd493257d1 https://codeload.github.com/etkecc/ketesa/tar.gz/refs/tags/v1.5.2 /tmp/ketesa.tar.gz
+RUN tar -xzf /tmp/ketesa.tar.gz --strip-components=1 \
+    && npm install -g yarn@1.22.22 --force \
+    && yarn install --frozen-lockfile --network-timeout 120000
+COPY images/matrix-suite/build/prepare-ketesa.mjs /tmp/prepare-ketesa.mjs
+RUN node /tmp/prepare-ketesa.mjs && KETESA_VERSION=v1.5.2 yarn build --base=/admin/
+
 FROM oci.element.io/synapse:v1.167.0@sha256:f71842bcef5d2b5e233944500f60ac1e11220425dccb125f8e1212ec25e3138a
 # CI passes the release version and commit. Local builds keep these defaults.
 ARG VERSION=dev
 ARG REVISION=unknown
 LABEL org.opencontainers.image.title="PENALTE Matrix Suite" \
-      org.opencontainers.image.description="Synapse, Matrix Authentication Service, Element Web, Element Admin and PostgreSQL" \
+      org.opencontainers.image.description="Synapse, Matrix Authentication Service, Element Web, Ketesa, Element Admin and PostgreSQL" \
       org.opencontainers.image.source="https://github.com/penalte/matrix-stack" \
       org.opencontainers.image.documentation="https://github.com/penalte/matrix-stack#readme" \
       org.opencontainers.image.version="${VERSION}" \
@@ -43,6 +52,8 @@ RUN apt-get update \
 COPY --from=mas /usr/local/bin/mas-cli /usr/local/bin/mas-cli
 COPY --from=mas /usr/local/share/mas-cli /usr/local/share/mas-cli
 COPY --from=web /app /srv/element-web
+COPY --from=ketesa /app/dist /srv/ketesa/admin
+COPY --from=ketesa /app/LICENSE /usr/share/doc/ketesa/LICENSE
 COPY --from=admin /app/dist /srv/element-admin
 COPY images/shared/ /opt/matrix-suite/
 COPY images/matrix-suite/runtime/ /opt/matrix-suite/

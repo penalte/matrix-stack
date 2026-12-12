@@ -12,7 +12,7 @@ Include the affected version, your deployment layout, steps to reproduce and the
 
 ## Upstream components
 
-A vulnerability in Synapse, Matrix Authentication Service, Element Web, Element Admin, LiveKit, lk-jwt-service or PostgreSQL belongs to that project. Report it under its own security policy. If it affects how this project configures or packages the component, also report it here.
+A vulnerability in Synapse, Matrix Authentication Service, Element Web, Ketesa, Element Admin, LiveKit, lk-jwt-service or PostgreSQL belongs to that project. Report it under its own security policy. If it affects how this project configures or packages the component, also report it here.
 
 ## Deployment security
 

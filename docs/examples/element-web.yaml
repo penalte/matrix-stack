@@ -173,6 +173,15 @@
 ## of the app for everyone. Other names are listed in Element Web's settings code:
 ## https://github.com/element-hq/element-web/blob/v1.12.36/apps/web/src/settings/Settings.tsx
 #setting_defaults:
+#  ## Starting preferences. Users can change them. See docs/customization.md for more keys.
+#  language: en
+#  sendReadReceipts: true
+#  sendTypingNotifications: true
+#  showJoinLeaves: true
+#  RoomList.showMessagePreview: false
+#  autoplayGifs: false
+#  autoplayVideo: false
+#  ## Interface controls for this web client.
 #  UIFeature.urlPreviews: true
 #  UIFeature.feedback: true
 #  UIFeature.voip: true
@@ -187,7 +196,7 @@
 #  UIFeature.deactivate: true
 #  UIFeature.advancedEncryption: true
 #  UIFeature.roomHistorySettings: true
-#  UIFeature.TimelineEnableRelativeDates: true
+#  UIFeature.timelineEnableRelativeDates: true
 #  UIFeature.locationSharing: true
 #  UIFeature.allowCreatingPublicRooms: true
 #  UIFeature.allowCreatingPublicSpaces: true

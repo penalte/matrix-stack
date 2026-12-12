@@ -2,6 +2,8 @@
 
 Both images take their deployment settings from environment variables and keep everything else under `/data`. This page lists the variables, the editable files and the secrets for each image.
 
+See [Choosing settings](customization.md) for private and community setups, sign-up options, branding, calls and Element Web preferences.
+
 ## Environment variables
 
 ### matrix-suite
@@ -9,6 +11,7 @@ Both images take their deployment settings from environment variables and keep e
 | Variable | Required | Description |
 |---|---|---|
 | `MATRIX_SERVER_NAME` | Yes | Domain in Matrix IDs, such as `chat.example.org` for `@alice:chat.example.org`. Fixed after the first start. |
+| `MATRIX_ADMIN_UI` | No | [Administration interface](#administration-interface) at `/admin/`. Defaults to `ketesa`. Also accepts `element` or `none`. |
 | `MATRIX_PUBLIC_URL` | Yes | HTTPS origin that the reverse proxy serves, such as `https://chat.example.org`. No path. |
 | `MATRIX_RTC_URL` | No | HTTPS origin of matrix-rtc, such as `https://rtc.example.org`. It must use a different hostname or port from `MATRIX_PUBLIC_URL`. Leave empty to run without calls. |
 | `MATRIX_RTC_INTERNAL_URL` | No | Direct address Synapse uses for matrix-rtc, such as `http://matrix-rtc:8080` on a shared Docker network. Defaults to `MATRIX_RTC_URL`. |
@@ -55,7 +58,7 @@ matrix-suite also keeps PostgreSQL, Synapse's media and signing key, and the ini
 
 Each image creates its override files on first start. Edit one with just the settings you want to change, then restart the container.
 
-Each file's example in [`examples/`](examples/) lists every setting you can change in it, with defaults, notes and a link to the upstream reference. Every setting is commented out, so you can copy an example over the file in `config/` as it is, then uncomment the settings you want. The top of each example lists what it leaves out, such as settings the image sets itself, and why.
+The [examples](examples/) list options, upstream defaults and settings the image manages. Copy only the entries you need into your existing file and remove one leading `#` from each selected line, including parent keys. Replace placeholders before restarting. The examples include alternatives that cannot run together. Copying a fully commented file over an existing override resets your changes.
 
 | File in `config/` | Image | Applies to | Every setting |
 |---|---|---|---|
@@ -63,6 +66,7 @@ Each file's example in [`examples/`](examples/) lists every setting you can chan
 | `mas.yaml` | matrix-suite | Matrix Authentication Service | [example](examples/mas.yaml) |
 | `rtc-registration.yaml` | matrix-suite | Synapse's registration of matrix-rtc, created when `MATRIX_RTC_URL` is set | [example](examples/rtc-registration.yaml) |
 | `element-web.yaml` | matrix-suite | Element Web's public `config.json` | [example](examples/element-web.yaml) |
+| `ketesa.yaml` | matrix-suite | Ketesa public settings and branding | [example](examples/ketesa.yaml) |
 | `element-admin.yaml` | matrix-suite | Element Admin's public settings | [example](examples/element-admin.yaml) |
 | `postgresql.conf` | matrix-suite | PostgreSQL, included by its native configuration | [example](examples/postgresql.conf) |
 | `livekit.yaml` | matrix-rtc | LiveKit | [example](examples/livekit.yaml) |
@@ -83,7 +87,7 @@ Keep the application-service tokens in `secrets/rtc-as` and `secrets/rtc-hs`. ma
 For nginx and supervisord, put a file in `config-admin/`. Make it root-owned with mode `0644` or stricter, starting from the matching preview in `config-effective/` except for `nginx.conf`.
 
 - `nginx-extra.conf` adds directives to the server block, such as `client_max_body_size` or `proxy_read_timeout`.
-- For a full nginx replacement, copy `config-effective/nginx.conf.template` to `config-admin/nginx.conf`. Keep the active `@SCHEME@` placeholders and, on matrix-suite, `@TRUST@`. The rendered preview already contains resolved addresses and cannot track future environment changes.
+- For a full nginx replacement, copy `config-effective/nginx.conf.template` to `config-admin/nginx.conf`. Keep the active `@SCHEME@` placeholders and, on matrix-suite, `@TRUST@` and `@ADMIN_UI@`. The rendered preview already contains resolved addresses and cannot track future environment changes.
 - `supervisord.conf` replaces the bundled file.
 
 ### Previews
@@ -112,17 +116,33 @@ email:
   smtp_pass: !secret smtp-pass
 ```
 
-The preview shows a redacted reference. `element-web.yaml` and `element-admin.yaml` cannot use secrets, because browsers download those settings.
+The preview shows a redacted reference. `element-web.yaml`, `ketesa.yaml` and `element-admin.yaml` cannot use secrets, because browsers download those settings.
 
 ## File ownership
 
 `PUID` and `PGID` set the owner of `config/`, `branding/` and the editable files in `config/`, with group-writable modes. Unraid uses `99` and `100`. They change file ownership only: each service still runs under its own account, and databases, media, keys, secrets and `config-admin/` keep their own owners. Avoid recursive permission changes on the data directory.
 
+## Administration interface
+
+Open `/admin/` on `MATRIX_PUBLIC_URL`. Recreate the container after changing `MATRIX_ADMIN_UI`. Existing deployments also switch to Ketesa on upgrade unless you set `element` first. If you have replaced nginx.conf, update it from the new template to include the admin selector.
+
+| Value | Result |
+| --- | --- |
+| `ketesa` | Ketesa with MAS sign-in. Edit [ketesa.yaml](examples/ketesa.yaml) for branding, sidebar links and account protection. |
+| `element` | Element Admin with its existing `element-admin.yaml`. |
+| `none` | Both `/admin` and `/admin/` and all their subpaths return 404. |
+
+Only the active frontend reads its settings. Switching preserves both override files. Sign out before switching to clear the old session. Switching or disabling the frontend leaves sessions and administration APIs active. [Restrict administrative routes at the reverse proxy](deployment.md) if needed.
+
+Ketesa uses `MATRIX_PUBLIC_URL` even when Matrix IDs use a delegated domain. The suite locks `restrictBaseUrl`, disables discovery overrides and limits browser API connections to the same origin. It uses local `instance` settings instead of the hosted `etkeccAdmin` service. Hosting controls for support, payments, actions, monitoring and notifications are unavailable. The upstream cookie option `include` is excluded. Theme and language remain browser preferences.
+
+Ketesa uses a separate storage prefix to keep its logout from clearing Element Web data. Both apps still share an origin, so a script vulnerability in one could expose the other's data. The frontend restrictions do not grant or enforce server permissions.
+
 ## Sign-in
 
 ### Local accounts
 
-Public registration is off. Create accounts with MAS, adding `--admin` for an administrator:
+Password registration is off by default. An enabled OpenID Connect provider can still create accounts on first sign-in. Create local accounts with MAS, adding `--admin` for an administrator:
 
 ```sh
 docker exec -it matrix-suite mas-cli manage register-user --config /run/matrix-suite/mas.json

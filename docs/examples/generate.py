@@ -7,8 +7,8 @@ Run from the repository root after changing a version in either Dockerfile:
 It reads the versions from images/*/Dockerfile and writes three files: synapse.yaml and mas.yaml
 from Synapse's and MAS's configuration schemas, and postgresql.conf from PostgreSQL's own sample
 in the matrix-suite image (MATRIX_SUITE_IMAGE, by default matrix-suite:local, so build it first).
-Element Web, Element Admin, LiveKit, lk-jwt-service and Synapse's application service registration
-publish no schema, so element-web.yaml, element-admin.yaml, livekit.yaml, rtc-auth.yaml and
+Element Web, Ketesa, Element Admin, LiveKit, lk-jwt-service and Synapse's application service registration
+publish no schema, so element-web.yaml, ketesa.yaml, element-admin.yaml, livekit.yaml, rtc-auth.yaml and
 rtc-registration.yaml are written by hand. The script checks each of them against that project's
 list of options for the pinned version, and stops when one misses an option or names one that no
 longer exists.
@@ -35,6 +35,7 @@ RTC_DOCKERFILE = (ROOT / "images" / "matrix-rtc" / "Dockerfile").read_text()
 SYNAPSE = re.search(r"/synapse:v([0-9]+\.[0-9]+\.[0-9]+)@", DOCKERFILE)[1]
 MAS = re.search(r"/matrix-authentication-service:([0-9]+\.[0-9]+\.[0-9]+(?:-penalte\.[0-9]+)?)@", DOCKERFILE)[1]
 ELEMENT_WEB = re.search(r"/element-web:v([0-9]+\.[0-9]+\.[0-9]+)@", DOCKERFILE)[1]
+KETESA = re.search(r"/ketesa/tar\.gz/refs/tags/v([0-9]+\.[0-9]+\.[0-9]+) ", DOCKERFILE)[1]
 ELEMENT_ADMIN = re.search(r"/element-admin/tar\.gz/refs/tags/v([0-9]+\.[0-9]+\.[0-9]+) ", DOCKERFILE)[1]
 POSTGRES = re.search(r" postgresql-([0-9]+) ", DOCKERFILE)[1]
 LIVEKIT = re.search(r"/livekit-server:v([0-9]+\.[0-9]+\.[0-9]+)@", RTC_DOCKERFILE)[1]
@@ -141,7 +142,8 @@ SYNAPSE_SECTION_NOTES = {
 SYNAPSE_NOTES = {
     "presence": "Share users' online status. Turning it off saves server load.",
     "require_auth_for_profile_requests": "Only signed-in users can look up profiles.",
-    "limit_profile_requests_to_users_who_share_rooms": "Only show profiles to users who share a room.",
+    "limit_profile_requests_to_users_who_share_rooms": "Restrict client profile requests to users who share a room. "
+        "Also enable require_auth_for_profile_requests or Synapse will refuse to start.",
     "include_profile_data_on_invite": "Include the inviter's name and avatar in invites.",
     "allow_public_rooms_without_auth": "Let anyone read the public room directory without signing in.",
     "allow_public_rooms_over_federation": "Let other servers read your public room directory.",
@@ -150,7 +152,8 @@ SYNAPSE_NOTES = {
     "enable_search": "Message search on the server.",
     "web_client_location": "Where to send browsers that open the server's root page.",
     "email": "Outgoing email for notifications. Put smtp_pass in a secret: smtp_pass: !secret smtp, "
-             "with the file in secrets/overrides/synapse/smtp.",
+             "with the file in secrets/overrides/synapse/smtp. Keep smtp_port numeric as in the "
+             "Synapse mail handler and upstream example. The 1.167.0 schema incorrectly expects a string.",
     "admin_contact": "Contact address shown in some error messages.",
     "hs_disabled": "Maintenance mode: refuse all actions except by admins.",
     "hs_disabled_message": "Message shown in maintenance mode.",
@@ -166,8 +169,9 @@ SYNAPSE_NOTES = {
     "allow_profile_lookup_over_federation": "Let other servers look up your users' profiles.",
     "allow_device_name_lookup_over_federation": "Let other servers see your users' device names.",
     "federation_ip_range_blacklist": "Addresses Synapse refuses to contact over federation.",
-    "federation_verify_certificates": "Check other servers' TLS certificates. Keep this on: the example turns it off.",
-    "max_upload_size": "Largest file users can upload. Raise your reverse proxy's limit to match.",
+    "federation_verify_certificates": "Check other servers' TLS certificates. Keep this on.",
+    "max_upload_size": "Above 50M, raise client_max_body_size in config-admin/nginx-extra.conf "
+        "and check the external proxy limit too.",
     "max_image_pixels": "Largest image Synapse makes thumbnails of.",
     "dynamic_thumbnails": "Make thumbnails at the size clients ask for.",
     "url_preview_enabled": "Link previews. Synapse also needs url_preview_ip_range_blacklist.",
@@ -181,7 +185,8 @@ SYNAPSE_NOTES = {
     "user_directory": "Who appears in user search. search_all_users includes people you share no room with.",
     "encryption_enabled_by_default_for_room_type": "Turn on encryption by default for new rooms.",
     "server_notices": "Send notices to users from a system account.",
-    "room_list_publication_rules": "Who can publish rooms to the public directory.",
+    "room_list_publication_rules": "Who can publish rooms to the public directory. "
+        "Omit for admin-only publication. The example denies ordinary users.",
     "alias_creation_rules": "Who can create room addresses.",
     "forget_rooms_on_leave": "Forget rooms automatically when users leave them.",
     "push": "Push notifications. include_content: false keeps message text out of push services.",
@@ -207,8 +212,13 @@ def synapse_sections(documentation):
     return sections
 
 
-# Upstream examples that Synapse itself refuses, replaced with values it accepts.
+# Replace invalid upstream examples and align examples with the bundled proxy and TLS defaults.
 SYNAPSE_EXAMPLES = {
+    "alias_creation_rules": [{"action": "allow"}],
+    "room_list_publication_rules": [{"action": "deny"}],
+    "default_power_level_content_override": {"private_chat": {"events": {"com.example.foo": 0}}},
+    "federation_verify_certificates": True,
+    "max_upload_size": "50M",
     "gc_min_interval": ["1s", "10s", "1m"],
     # Upstream sets force_tls without enable_tls, and a password in plain text.
     "email": {
@@ -265,6 +275,8 @@ def write_synapse():
         "##",
         "## Every line starts with #. To use a setting, remove the first # from its lines, then",
         "## restart matrix-suite. Lines that start with ## stay comments.",
+        "## Default labels describe upstream Synapse. The values below are examples. Check",
+        "## config-effective/synapse.yaml for settings supplied by matrix-suite.",
         "## Your settings merge over matrix-suite's own; config-effective/synapse.yaml shows the result.",
         "## Nested settings merge key by key, and a list replaces the default list.",
         "## Keep secrets out of this file: write key: !secret name, and put the value in",
@@ -744,10 +756,31 @@ def check_hand_written(filename, problems):
     settings = uncommented(text)
     if filename == "element-web.yaml":
         assert text.startswith(f"## Element Web {ELEMENT_WEB} "), f"{filename}: not for Element Web {ELEMENT_WEB}"
-        # Options such as setting_defaults take names of their own, so any name below an option is fine.
+        # The config interface leaves setting_defaults open. Check the UI switches separately.
+        source = download(f"https://raw.githubusercontent.com/element-hq/element-web/v{ELEMENT_WEB}"
+                          "/apps/web/src/settings/UIFeature.ts")
+        switches = set(re.findall(r'"(UIFeature\.\w+)"', source))
+        documented = {key for key in settings["setting_defaults"] if key.startswith("UIFeature.")}
+        problems += compare(filename, switches, documented, set())
         problems += compare(filename, element_web_options(), key_paths(settings), ELEMENT_WEB_LEFT_OUT,
                             lambda name, known: any(name == option or name.startswith(option + ".")
                                                     for option in known))
+    elif filename == "ketesa.yaml":
+        assert text.startswith(f"## Ketesa {KETESA} "), f"{filename}: not for Ketesa {KETESA}"
+        raw = f"https://raw.githubusercontent.com/etkecc/ketesa/v{KETESA}/src"
+        config = download(f"{raw}/utils/config.ts")
+        instance = download(f"{raw}/components/etke.cc/InstanceConfig.tsx")
+
+        def fields(source, interface):
+            body = source.split(f"export interface {interface} {{", 1)[1].split("\n}", 1)[0]
+            return set(re.findall(r"^  (\w+)\??:", body, re.M))
+
+        problems += compare(filename, fields(config, "Config"), set(settings) - {"instance"},
+                            {"restrictBaseUrl", "wellKnownDiscovery", "etkeccAdmin"})
+        problems += compare(filename, fields(config, "MenuItem"), set(settings["menu"][0]), set())
+        problems += compare(filename, fields(instance, "InstanceConfig"), set(settings["instance"]), set())
+        problems += compare(filename, fields(instance, "DisableFeatures"), set(settings["instance"]["disabled"]),
+                            {"actions", "monitoring", "notifications", "payments", "support"})
     elif filename == "element-admin.yaml":
         assert text.startswith(f"## Element Admin {ELEMENT_ADMIN} "), f"{filename}: not for Element Admin {ELEMENT_ADMIN}"
         source = download(f"https://raw.githubusercontent.com/element-hq/element-admin/v{ELEMENT_ADMIN}/src/config.ts")
@@ -790,7 +823,7 @@ for filename, text in (("synapse.yaml", write_synapse()), ("mas.yaml", write_mas
     print(f"Wrote docs/examples/{filename}: {len(text.splitlines())} lines")
 
 problems = []
-for filename in ("element-web.yaml", "element-admin.yaml", "rtc-registration.yaml", "livekit.yaml", "rtc-auth.yaml"):
+for filename in ("element-web.yaml", "ketesa.yaml", "element-admin.yaml", "rtc-registration.yaml", "livekit.yaml", "rtc-auth.yaml"):
     check_hand_written(filename, problems)
 if problems:
     raise SystemExit("\n".join(problems))

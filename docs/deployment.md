@@ -4,7 +4,7 @@ This guide sets up chat on a homeserver host and calls on a separate call host, 
 
 | Hostname | Serves | Runs on |
 |---|---|---|
-| `chat.example.org` | Matrix, sign-in, Element Web, Element Admin | Homeserver host, with matrix-suite |
+| `chat.example.org` | Matrix, sign-in, Element Web, Ketesa or Element Admin | Homeserver host, with matrix-suite |
 | `rtc.example.org` | Call signaling and call tokens | Call host, with matrix-rtc |
 
 Calls need their own hostname even when both containers run on one machine, so call traffic never loops through the homeserver's address. [One host](#running-both-on-one-host) covers that setup.

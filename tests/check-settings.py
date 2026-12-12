@@ -45,6 +45,23 @@ if suite:
     for name in ("postgres/PG_VERSION", "postgres/global/pg_control", "secrets/mas-encryption",
                  "secrets/mas-rsa.pem", "secrets/rtc-as", "server-name"):
         missing(data / name)
+    ui = config / "ketesa.yaml"
+    for setting, failure in (("restrictBaseUrl: https://other.example.org", "restrictBaseUrl"),
+                             ("wellKnownDiscovery: true", "wellKnownDiscovery"),
+                             ("menu: !secret token", "!secret is unavailable")):
+        ui.write_text(setting)
+        configure(failure)
+    ui.write_text("instance: {name: Test}\n")
+    for mode in ("none", "element", "ketesa"):
+        os.environ["MATRIX_ADMIN_UI"] = mode
+        configure()
+        assert f"admin-{mode}.conf" in (runtime / "nginx.conf").read_text()
+        assert ui.read_text() == "instance: {name: Test}\n"
+        subprocess.run(["nginx", "-t", "-c", str(runtime / "nginx.conf")], check=True)
+    assert "Test" in (runtime / "ketesa-instance.json").read_text()
+    os.environ["MATRIX_ADMIN_UI"] = "both"
+    configure("MATRIX_ADMIN_UI")
+    del os.environ["MATRIX_ADMIN_UI"]
     override = data / "config-admin/nginx.conf"
     override.write_bytes((preview / "nginx.conf").read_bytes())
     configure("@TRUST@")

@@ -9,6 +9,7 @@ services:
     env_file: .env
     environment:
       MATRIX_SERVER_NAME: ${MATRIX_SERVER_NAME:?Set MATRIX_SERVER_NAME in .env}
+      MATRIX_ADMIN_UI: ${MATRIX_ADMIN_UI:-ketesa}
       MATRIX_PUBLIC_URL: ${MATRIX_PUBLIC_URL:?Set MATRIX_PUBLIC_URL in .env}
     ports:
       - "${MATRIX_HTTP_BIND:-127.0.0.1}:${MATRIX_HTTP_PORT:-8080}:8080/tcp"
