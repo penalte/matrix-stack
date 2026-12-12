@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Container version="2">
   <Name>matrix-suite</Name>
-  <Repository>ghcr.io/penalte/matrix-suite:0.2.4</Repository>
+  <Repository>ghcr.io/penalte/matrix-suite:0.2.5</Repository>
   <Registry>https://github.com/penalte/matrix-stack/pkgs/container/matrix-suite</Registry>
   <Network>bridge</Network>
   <MyIP/>
@@ -33,4 +33,6 @@
   <Config Name="OIDC client ID" Target="MATRIX_OIDC_CLIENT_ID" Default="" Mode="" Description="Client ID from your provider." Type="Variable" Display="advanced" Required="false" Mask="false"/>
   <Config Name="OIDC client secret" Target="MATRIX_OIDC_CLIENT_SECRET" Default="" Mode="" Description="Client secret from your provider. Unraid hides it in this form but keeps it in the saved template on the flash drive. To keep it off the flash drive, leave this empty and put the secret in appdata/matrix-suite/secrets/oidc as root." Type="Variable" Display="advanced" Required="false" Mask="true"/>
   <Config Name="OIDC button name" Target="MATRIX_OIDC_NAME" Default="Pocket ID" Mode="" Description="Name shown on the single sign-on button." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="Fresh OIDC login" Target="MATRIX_OIDC_FORCE_REAUTH" Default="false|true" Mode="" Description="Require a new provider sign-in before OAuth and compatibility SSO approvals. Configure reauthentication at the provider too." Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
+  <Config Name="OIDC back-channel logout" Target="MATRIX_OIDC_BACKCHANNEL_LOGOUT" Default="do_nothing|logout_browser_only|logout_all" Mode="" Description="Choose which associated sessions to end on signed logout notifications from the provider." Type="Variable" Display="advanced" Required="false" Mask="false">do_nothing</Config>
 </Container>
