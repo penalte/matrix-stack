@@ -175,9 +175,7 @@ def configure_ketesa(public, branding):
         "restrictBaseUrl": public.url, "wellKnownDiscovery": False,
         "externalAuthProvider": True, "corsCredentials": "same-origin",
         "asManagedUsers": [], "menu": [], "instance": instance,
-    })
-    if options.get("restrictBaseUrl") != public.url or options.get("wellKnownDiscovery") is not False:
-        raise SystemExit("ketesa.yaml must keep restrictBaseUrl at MATRIX_PUBLIC_URL and wellKnownDiscovery false")
+    }, locked=("restrictBaseUrl", "wellKnownDiscovery"))
     if "etkeccAdmin" in options:
         raise SystemExit("ketesa.yaml uses local instance settings, remove etkeccAdmin")
     if options.get("corsCredentials") not in ("same-origin", "omit"):
@@ -193,12 +191,15 @@ def configure_element_admin(name):
     admin = Path("/srv/element-admin/index.html").read_text()
     if admin.count("APP_CONFIG_PLACEHOLDER") != 1:
         raise SystemExit("Element Admin HTML does not have exactly one runtime configuration placeholder")
-    admin_options = resolve("element-admin.yaml", {"serverName": name})
+    admin_options = resolve("element-admin.yaml", {"serverName": name}, locked=("serverName",))
     injected = base64.b64encode(json.dumps(admin_options).encode()).decode()
     write(RUNTIME / "admin.html", admin.replace("APP_CONFIG_PLACEHOLDER", injected), mode=0o644)
 
 
 def main():
+    web_client = os.getenv("MATRIX_WEB_CLIENT", "element")
+    if web_client not in ("element", "sable"):
+        raise SystemExit("MATRIX_WEB_CLIENT must be element or sable")
     admin_ui = os.getenv("MATRIX_ADMIN_UI", "ketesa")
     if admin_ui not in ("ketesa", "element", "none"):
         raise SystemExit("MATRIX_ADMIN_UI must be ketesa, element or none")
@@ -220,7 +221,7 @@ def main():
     prepare_secrets()
     config_owner = prepare_config()
     report_retired_settings()
-    seed("postgresql.conf", "# PostgreSQL overrides. Database access is local to the container.\n")
+    seed("postgresql.conf")
 
     synapse_password = secret("synapse-db", secrets.token_hex)
     mas_password = secret("mas-db", secrets.token_hex)
@@ -298,7 +299,8 @@ def main():
         if not (client_id := os.getenv("MATRIX_OIDC_CLIENT_ID")):
             raise SystemExit("MATRIX_OIDC_CLIENT_ID is required when using an OIDC issuer")
         mas["upstream_oauth2"] = {"providers": [{
-            "id": PROVIDER_ID, "issuer": issuer, "human_name": os.getenv("MATRIX_OIDC_NAME", "Pocket ID"),
+            "id": PROVIDER_ID, "issuer": issuer,
+            "human_name": os.getenv("MATRIX_OIDC_NAME", "").strip() or "Single sign-on",
             "client_id": client_id, "client_secret": oidc_client_secret(),
             "scope": "openid profile email", "token_endpoint_auth_method": "client_secret_basic",
             # Create the account from the provider's details without a confirmation screen.
@@ -326,17 +328,18 @@ def main():
 
     synapse = resolve("synapse.yaml", synapse)
     mas = resolve("mas.yaml", mas)
+    providers = (mas.get("upstream_oauth2") or {}).get("providers") or []
+    enabled = [p for p in providers if isinstance(p, dict) and p.get("enabled", True) is True]
     if force_reauth == "true" or logout != "do_nothing":
-        providers = mas.get("upstream_oauth2", {}).get("providers", [])
-        provider = next((p for p in providers if p.get("id") == PROVIDER_ID and p.get("enabled", True)), None)
+        provider = next((p for p in enabled if p.get("id") == PROVIDER_ID), None)
         if not provider:
             raise SystemExit("OIDC session policies require the generated provider to be enabled")
         if force_reauth == "true" and mas.get("account", {}).get("reauthentication_provider") != PROVIDER_ID:
             raise SystemExit("mas.yaml conflicts with MATRIX_OIDC_FORCE_REAUTH")
         if logout != "do_nothing" and provider.get("on_backchannel_logout") != logout:
             raise SystemExit("mas.yaml conflicts with MATRIX_OIDC_BACKCHANNEL_LOGOUT")
-    if not mas.get("passwords", {}).get("enabled", True) and not mas.get("upstream_oauth2", {}).get("providers"):
-        raise SystemExit("mas.yaml turns off password sign-in and no OIDC provider is set, so nobody could sign in")
+    if not mas.get("passwords", {}).get("enabled", True) and not enabled:
+        raise SystemExit("mas.yaml turns off password sign-in and no OIDC provider is enabled, so nobody could sign in")
     if synapse.get("server_name") != name or mas.get("matrix", {}).get("homeserver") != name:
         raise SystemExit("Synapse and MAS must use the initialized MATRIX_SERVER_NAME")
     runtime_config("synapse.json", synapse, "matrix-synapse")
@@ -355,10 +358,21 @@ def main():
         if effective.get("account", {}).get("reauthentication_provider") != expected:
             raise SystemExit("MAS did not accept account.reauthentication_provider. Check the image and configuration.")
     branding = branding_defaults()
-    element = resolve("element-web.yaml", {"default_server_config": {"m.homeserver": {
-        "base_url": public.url, "server_name": name,
-    }}, "disable_custom_urls": True, "disable_guests": True, **branding})
-    runtime_config("element.json", element, mode=0o644)
+    if web_client == "sable":
+        remove_previews("element-web.yaml")
+        web = resolve("sable.yaml", {
+            "homeserverList": [name], "defaultHomeserver": 0,
+            "allowCustomHomeservers": False,
+        }, locked=("homeserverList", "defaultHomeserver"))
+    else:
+        remove_previews("sable.yaml")
+        web = resolve("element-web.yaml", {"default_server_config": {"m.homeserver": {
+            "base_url": public.url, "server_name": name,
+        }}, "disable_custom_urls": True, "disable_guests": True, **branding},
+            locked=(("default_server_config", "m.homeserver"),),
+            forbidden=("defaultServerConfig", "default_server_name", "defaultServerName",
+                       "default_hs_url", "defaultHsUrl", "fallback_hs_url", "fallbackHsUrl"))
+    runtime_config(f"{web_client}.json", web, mode=0o644)
     runtime_config("well-known-client.json", well_known_client, mode=0o644)
     runtime_config("well-known-server.json", {"m.server": f"{public.hostname}:{public.port}"}, mode=0o644)
 
@@ -372,7 +386,7 @@ def main():
         remove_previews("element-admin.yaml")
 
     nginx = render_native("nginx.conf", "/opt/matrix-suite/nginx.conf", {
-        "@ADMIN_UI@": admin_ui, "@SCHEME@": public.scheme, "@TRUST@": trust,
+        "@WEB_CLIENT@": web_client, "@ADMIN_UI@": admin_ui, "@SCHEME@": public.scheme, "@TRUST@": trust,
         "/data/config/nginx-extra.conf": str(RUNTIME / "nginx-extra.conf"),
     })
     write(RUNTIME / "nginx.conf", nginx)

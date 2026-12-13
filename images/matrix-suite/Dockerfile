@@ -1,10 +1,17 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
-# Matrix Suite: Synapse, Matrix Authentication Service, Element Web, Ketesa, Element Admin
+# Matrix Suite: Synapse, Matrix Authentication Service, Element Web, Sable, Ketesa, Element Admin
 # and PostgreSQL. Build from the repository root:
 #   docker build -f images/matrix-suite/Dockerfile -t matrix-suite:local .
 
 FROM ghcr.io/penalte/matrix-authentication-service:1.31.0-penalte.1@sha256:0769ec4cc44e8a277a133ac1ff55737256a9c15c725d97c64e73ea45c1429780 AS mas
 FROM oci.element.io/element-web:v1.12.36@sha256:8812792403c7b9f94c0cd433bd2eb8dd9f1eb8a7908261aece71c1d5e2540561 AS web
+
+FROM node:26-trixie@sha256:dbb2466ce9312874d6fb2e7424c0b85a11ba3da17d1c322d0760c78c47d031ff AS sable
+ADD --checksum=sha256:990b274b176da52b08fff68ef43a7912ac4126f35e65b931f8f01244b6fc8c89 https://git.sable.moe/SableClient/sable-next/releases/download/v26.12.3/sable-26.12.3-web.tar.gz /tmp/sable.tar.gz
+WORKDIR /app
+RUN tar -xzf /tmp/sable.tar.gz && test -s index.html && test -s config.json \
+    && sed -e 's/^header /add_header /' -e 's/$/ always;/' csp.caddy > /sable-csp.conf \
+    && grep -q '^add_header Content-Security-Policy ' /sable-csp.conf
 
 FROM ghcr.io/pnpm/pnpm:12@sha256:c1e1c5314d3d41c540c138073b33094f482ebbff3e8b6f80e3ad62157664377c AS pnpm
 FROM node:26-trixie@sha256:dbb2466ce9312874d6fb2e7424c0b85a11ba3da17d1c322d0760c78c47d031ff AS admin
@@ -32,7 +39,7 @@ FROM oci.element.io/synapse:v1.167.0@sha256:f71842bcef5d2b5e233944500f60ac1e1122
 ARG VERSION=dev
 ARG REVISION=unknown
 LABEL org.opencontainers.image.title="PENALTE Matrix Suite" \
-      org.opencontainers.image.description="Synapse, Matrix Authentication Service, Element Web, Ketesa, Element Admin and PostgreSQL" \
+      org.opencontainers.image.description="Synapse, Matrix Authentication Service, Element Web, Sable, Ketesa, Element Admin and PostgreSQL" \
       org.opencontainers.image.source="https://github.com/penalte/matrix-stack" \
       org.opencontainers.image.documentation="https://github.com/penalte/matrix-stack#readme" \
       org.opencontainers.image.version="${VERSION}" \
@@ -52,11 +59,17 @@ RUN apt-get update \
 COPY --from=mas /usr/local/bin/mas-cli /usr/local/bin/mas-cli
 COPY --from=mas /usr/local/share/mas-cli /usr/local/share/mas-cli
 COPY --from=web /app /srv/element-web
+COPY --from=sable /app /srv/sable
+COPY --from=sable /sable-csp.conf /opt/matrix-suite/sable-csp.conf
 COPY --from=ketesa /app/dist /srv/ketesa/admin
 COPY --from=ketesa /app/LICENSE /usr/share/doc/ketesa/LICENSE
 COPY --from=admin /app/dist /srv/element-admin
 COPY images/shared/ /opt/matrix-suite/
 COPY images/matrix-suite/runtime/ /opt/matrix-suite/
+COPY docs/examples/synapse.yaml docs/examples/mas.yaml docs/examples/postgresql.conf \
+     docs/examples/rtc-registration.yaml docs/examples/element-web.yaml docs/examples/sable.yaml \
+     docs/examples/ketesa.yaml docs/examples/element-admin.yaml /opt/matrix-suite/examples/
+RUN python -c "from pathlib import Path; assert all(not line.strip() or line.lstrip().startswith('#') for path in Path('/opt/matrix-suite/examples').iterdir() for line in path.read_text().splitlines()), 'Active setting in a configuration example'"
 COPY LICENSE /usr/share/doc/matrix-suite/LICENSE
 RUN chmod 0755 /opt/matrix-suite/entrypoint /opt/matrix-suite/healthcheck
 VOLUME ["/data"]

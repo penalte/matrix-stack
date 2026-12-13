@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Container version="2">
   <Name>matrix-suite</Name>
-  <Repository>ghcr.io/penalte/matrix-suite:0.2.6</Repository>
+  <Repository>ghcr.io/penalte/matrix-suite:0.2.7</Repository>
   <Registry>https://github.com/penalte/matrix-stack/pkgs/container/matrix-suite</Registry>
   <Network>bridge</Network>
   <MyIP/>
@@ -9,7 +9,7 @@
   <Privileged>false</Privileged>
   <Support>https://github.com/penalte/matrix-stack/issues</Support>
   <Project>https://github.com/penalte/matrix-stack</Project>
-  <Overview>A complete Matrix chat server in one container: Synapse, Matrix Authentication Service, Element Web, Ketesa or Element Admin and PostgreSQL. Put it behind an HTTPS reverse proxy and open it at your public URL. Element is at /, administration at /admin/. For voice and video calls, also run the matrix-rtc container, ideally on a host with a public IP.</Overview>
+  <Overview>A complete Matrix chat server in one container: Synapse, Matrix Authentication Service, Element Web or Sable, Ketesa or Element Admin and PostgreSQL. Put it behind an HTTPS reverse proxy and open it at your public URL. The selected web client is at /, administration at /admin/. For voice and video calls, also run the matrix-rtc container, ideally on a host with a public IP.</Overview>
   <Category>Network:Messenger</Category>
   <WebUI/>
   <TemplateURL>https://raw.githubusercontent.com/penalte/matrix-stack/main/templates/my-matrix-suite.xml</TemplateURL>
@@ -18,6 +18,7 @@
   <PostArgs/>
   <Requires>A DNS name for the server and an HTTPS reverse proxy, such as Nginx Proxy Manager, that forwards it to the HTTP port. Calls need the separate matrix-rtc container on its own hostname.</Requires>
   <Config Name="Matrix server name" Target="MATRIX_SERVER_NAME" Default="" Mode="" Description="Domain used in Matrix IDs, such as chat.example.org for @alice:chat.example.org. It cannot be changed after the first start." Type="Variable" Display="always" Required="true" Mask="false"/>
+  <Config Name="Web client" Target="MATRIX_WEB_CLIENT" Default="element|sable" Mode="" Description="Choose Element Web (default) or Sable at /." Type="Variable" Display="always" Required="true" Mask="false">element</Config>
   <Config Name="Administration interface" Target="MATRIX_ADMIN_UI" Default="ketesa|element|none" Mode="" Description="Choose Ketesa (default), Element Admin or none at /admin/. Admin APIs stay enabled." Type="Variable" Display="always" Required="true" Mask="false">ketesa</Config>
   <Config Name="Public URL" Target="MATRIX_PUBLIC_URL" Default="" Mode="" Description="HTTPS address your reverse proxy serves, such as https://chat.example.org." Type="Variable" Display="always" Required="true" Mask="false"/>
   <Config Name="Call service URL" Target="MATRIX_RTC_URL" Default="" Mode="" Description="HTTPS address of your matrix-rtc container on its own hostname, such as https://rtc.example.org. Leave empty to run without calls." Type="Variable" Display="always" Required="false" Mask="false"/>
@@ -30,10 +31,10 @@
   <Config Name="TURN host" Target="MATRIX_TURN_HOST" Default="" Mode="" Description="Optional coturn server for legacy one-to-one calls. Put its shared secret in appdata/secrets/turn." Type="Variable" Display="advanced" Required="false" Mask="false"/>
   <Config Name="TURN UDP port" Target="MATRIX_TURN_UDP_PORT" Default="" Mode="" Description="Optional coturn UDP port, such as 3478." Type="Variable" Display="advanced" Required="false" Mask="false"/>
   <Config Name="TURN TLS port" Target="MATRIX_TURN_TLS_PORT" Default="" Mode="" Description="Optional coturn TLS port, such as 5349." Type="Variable" Display="advanced" Required="false" Mask="false"/>
-  <Config Name="OIDC issuer" Target="MATRIX_OIDC_ISSUER" Default="" Mode="" Description="Optional single sign-on with Pocket ID or another OpenID Connect provider. Use the provider's exact issuer URL." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="OIDC issuer" Target="MATRIX_OIDC_ISSUER" Default="" Mode="" Description="Leave empty for local password login. For optional single sign-on, use your OpenID Connect provider's exact issuer URL." Type="Variable" Display="advanced" Required="false" Mask="false"/>
   <Config Name="OIDC client ID" Target="MATRIX_OIDC_CLIENT_ID" Default="" Mode="" Description="Client ID from your provider." Type="Variable" Display="advanced" Required="false" Mask="false"/>
   <Config Name="OIDC client secret" Target="MATRIX_OIDC_CLIENT_SECRET" Default="" Mode="" Description="Client secret from your provider. Unraid hides it in this form but keeps it in the saved template on the flash drive. To keep it off the flash drive, leave this empty and put the secret in appdata/matrix-suite/secrets/oidc as root." Type="Variable" Display="advanced" Required="false" Mask="true"/>
-  <Config Name="OIDC button name" Target="MATRIX_OIDC_NAME" Default="Pocket ID" Mode="" Description="Name shown on the single sign-on button." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="OIDC button name" Target="MATRIX_OIDC_NAME" Default="Single sign-on" Mode="" Description="Name shown on the optional single sign-on button." Type="Variable" Display="advanced" Required="false" Mask="false"/>
   <Config Name="Fresh OIDC login" Target="MATRIX_OIDC_FORCE_REAUTH" Default="false|true" Mode="" Description="Require a new provider sign-in before OAuth and compatibility SSO approvals. Configure reauthentication at the provider too." Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
   <Config Name="OIDC back-channel logout" Target="MATRIX_OIDC_BACKCHANNEL_LOGOUT" Default="do_nothing|logout_browser_only|logout_all" Mode="" Description="Choose which associated sessions to end on signed logout notifications from the provider." Type="Variable" Display="advanced" Required="false" Mask="false">do_nothing</Config>
 </Container>

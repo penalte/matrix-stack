@@ -23,7 +23,7 @@ ADMIN_CONFIG = Path("/data/config-admin")
 SECRETS = Path("/data/secrets")
 OVERRIDE_SECRETS = SECRETS / "overrides"
 # Browser settings are public, so they cannot reference secret files.
-PUBLIC_OVERRIDES = ("element-web.yaml", "element-admin.yaml", "ketesa.yaml")
+PUBLIC_OVERRIDES = ("element-web.yaml", "sable.yaml", "element-admin.yaml", "ketesa.yaml")
 
 # Editable files seeded during this start, and the directories the operator
 # edits. PUID and PGID apply to these.
@@ -145,11 +145,15 @@ def write(path, content, user="root", mode=0o600, durable=False):
         temporary.unlink(missing_ok=True)
 
 
-def seed(name, content):
+def seed(name):
     path = CONFIG / name
     if path.is_symlink() or (path.exists() and not path.is_file()):
         raise SystemExit(f"{path} must be a regular file")
     if not path.exists():
+        examples = Path(__file__).with_name("examples")
+        # Matrix Suite ships commented examples. Matrix RTC uses a minimal override.
+        content = ((examples / name).read_text() if examples.is_dir() else
+                   "# Add service settings here. Restart the container to apply changes.\n{}\n")
         write(path, content, mode=0o644)
     if path not in _seeded:
         _seeded.append(path)
@@ -265,8 +269,12 @@ def resolve_value(name, value, allow_secrets):
         raise SystemExit(f"Override secret {path} is missing") from None
 
 
-def resolve(name, defaults):
-    path = seed(name, "# Add service settings here. Restart the container to apply changes.\n{}\n")
+def resolve(name, defaults, *, locked=(), forbidden=()):
+    """Validate managed settings before publishing the merged preview.
+
+    A tuple path descends into a mapping without splitting literal dotted keys.
+    """
+    path = seed(name)
     try:
         with regular_file(path) as file:
             override = yaml.load(file, Loader=OverrideLoader)
@@ -282,6 +290,18 @@ def resolve(name, defaults):
         raise SystemExit(f"{path} must contain a mapping with named settings")
     merged = merge(defaults, override)
     resolved = resolve_value(name, merged, name not in PUBLIC_OVERRIDES)
+    for key in forbidden:
+        if key in override:
+            raise SystemExit(f"Remove {key} from {path}. Matrix Stack manages this setting")
+    for field in locked:
+        keys = (field,) if isinstance(field, str) else field
+        expected, actual = defaults, resolved
+        for key in keys:
+            expected = expected[key]
+            actual = actual.get(key) if isinstance(actual, dict) else None
+        # YAML false and 0 compare equal in Python but have different JSON types.
+        if type(actual) is not type(expected) or actual != expected:
+            raise SystemExit(f"Remove {'.'.join(keys)} from {path}. It conflicts with the generated setting")
     write(EFFECTIVE / name, yaml.safe_dump(redact(merged), sort_keys=False),
           mode=0o644 if name in PUBLIC_OVERRIDES else 0o600)
     return resolved
@@ -306,8 +326,12 @@ def render_native(name, source, replacements=None):
     if name == "nginx.conf":
         write(EFFECTIVE / "nginx.conf.template", bundled, mode=0o644)
         if override is not None:
-            for token in ("@TRUST@", "@SCHEME@", "@ADMIN_UI@"):
-                if token in bundled and token not in override:
+            for token in ("@TRUST@", "@SCHEME@", "@ADMIN_UI@", "@WEB_CLIENT@"):
+                # Older full templates hard-code Element and work with the default.
+                required = int(token in bundled)
+                if token == "@WEB_CLIENT@":
+                    required = bundled.count(token) if replacements.get(token) == "sable" else 0
+                if override.count(token) < required:
                     raise SystemExit(f"Restore {token} in {ADMIN_CONFIG / name} using "
                                      f"{EFFECTIVE / 'nginx.conf.template'} to keep environment settings active")
     content = bundled if override is None else override

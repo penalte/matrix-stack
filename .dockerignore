@@ -1,4 +1,4 @@
-# Both Dockerfiles build from the repository root and copy only images/ and LICENSE.
+# Matrix Suite also packages the commented configuration examples.
 .git
 .github
 **/.env*
@@ -9,5 +9,7 @@
 *.md
 deploy
 docs
+!docs/examples/*.yaml
+!docs/examples/postgresql.conf
 templates
 tests

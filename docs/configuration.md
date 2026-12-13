@@ -12,7 +12,7 @@ Each project reads its own `.env`. These settings control Docker Compose.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `MATRIX_IMAGE` | Matching GHCR image tagged `0.2.6` | Select the same release for both projects. |
+| `MATRIX_IMAGE` | Matching GHCR image tagged `0.2.7` | Select the same release for both projects. |
 | `MATRIX_DATA_PATH` | `./data` | Host directory mounted at `/data`. Give each container a separate directory. |
 | `MATRIX_HTTP_BIND` | `127.0.0.1` | Bind to a trusted LAN address for a proxy on another host. |
 | `MATRIX_HTTP_PORT` | `8080` | Host port mapped to container port 8080. Choose distinct ports when sharing a host and bind address. |
@@ -24,6 +24,7 @@ After changing `.env`, run `docker compose up -d` in the affected project direct
 | Variable | Required | Description |
 |---|---|---|
 | `MATRIX_SERVER_NAME` | Yes | Domain in Matrix IDs, such as `chat.example.org` for `@alice:chat.example.org`. Fixed after the first start. |
+| `MATRIX_WEB_CLIENT` | No | [Web client](#web-client) at `/`. Defaults to `element`, also accepts `sable` from 0.2.7. |
 | `MATRIX_ADMIN_UI` | No | [Administration interface](#administration-interface) at `/admin/`. Defaults to `ketesa` and also accepts `element` or `none`. Release 0.2.5 ignores this setting. |
 | `MATRIX_PUBLIC_URL` | Yes | HTTPS origin that the reverse proxy serves, such as `https://chat.example.org`. No path. |
 | `MATRIX_RTC_URL` | No | HTTPS origin of matrix-rtc, such as `https://rtc.example.org`. It must use a different hostname or port from `MATRIX_PUBLIC_URL`. Leave empty to run without calls. |
@@ -32,10 +33,10 @@ After changing `.env`, run `docker compose up -d` in the affected project direct
 | `PUID`, `PGID` | No | Owner and group of the editable files in `/data/config`. Set both or neither. |
 | `MATRIX_TURN_HOST` | No | coturn host for Element's legacy one-to-one calls. Needs `/data/secrets/turn`. |
 | `MATRIX_TURN_UDP_PORT`, `MATRIX_TURN_TLS_PORT` | With TURN | coturn's UDP and TLS ports. Set at least one. |
-| `MATRIX_OIDC_ISSUER` | No | Exact issuer URL of Pocket ID or another OpenID Connect provider. |
+| `MATRIX_OIDC_ISSUER` | No | Leave empty for local accounts. For optional single sign-on, use the exact issuer URL from your OpenID Connect provider. |
 | `MATRIX_OIDC_CLIENT_ID` | With OIDC | Client ID at the provider. |
 | `MATRIX_OIDC_CLIENT_SECRET` | With OIDC, unless `/data/secrets/oidc` exists | Client secret at the provider. Takes precedence over `/data/secrets/oidc`. Only MAS receives it: the services do not inherit the variable. |
-| `MATRIX_OIDC_NAME` | No | Name on the sign-in button. Defaults to `Pocket ID`. |
+| `MATRIX_OIDC_NAME` | No | Name on the sign-in button. Defaults to `Single sign-on` when unset or blank. |
 | `MATRIX_OIDC_FORCE_REAUTH` | No | Set to `true` to require a fresh upstream transaction for each OAuth or compatibility SSO approval. Defaults to `false`. Requires the PENALTE MAS build. |
 | `MATRIX_OIDC_BACKCHANNEL_LOGOUT` | No | How MAS handles signed provider logout notifications. Choose `do_nothing` (default), `logout_browser_only`, or `logout_all`. |
 | `PGCTLTIMEOUT` | No | Seconds PostgreSQL may take to finish crash recovery at startup. Defaults to `600`. |
@@ -69,7 +70,7 @@ matrix-suite also keeps PostgreSQL, Synapse's media and signing key, and the ini
 
 ## Editable overrides
 
-Each image creates its override files on first start. Edit one with just the settings you want to change, then restart the container.
+Matrix Suite creates each missing override file from its commented [example](examples/) when the corresponding component first runs. For example, selecting Sable creates `config/sable.yaml`. All settings start commented out, so the generated defaults still apply. Existing files, including older files containing only `{}`, stay untouched. Remove the empty `{}` before adding YAML keys to an older file. Matrix RTC still creates minimal overrides.
 
 The [examples](examples/) list options, upstream defaults and settings the image manages. Copy only the entries you need into your existing file and remove one leading `#` from each selected line, including parent keys. Replace placeholders before restarting. The examples include alternatives that cannot run together. Copying a fully commented file over an existing override resets your changes.
 
@@ -78,6 +79,7 @@ The [examples](examples/) list options, upstream defaults and settings the image
 | `synapse.yaml` | matrix-suite | Synapse | [example](examples/synapse.yaml) |
 | `mas.yaml` | matrix-suite | Matrix Authentication Service | [example](examples/mas.yaml) |
 | `rtc-registration.yaml` | matrix-suite | Synapse's registration of matrix-rtc, created when `MATRIX_RTC_URL` is set | [example](examples/rtc-registration.yaml) |
+| `sable.yaml` | matrix-suite | Sable’s public `config.json` | [example](examples/sable.yaml) |
 | `element-web.yaml` | matrix-suite | Element Web's public `config.json` | [example](examples/element-web.yaml) |
 | `ketesa.yaml` | matrix-suite | Ketesa public settings and branding | [example](examples/ketesa.yaml) |
 | `element-admin.yaml` | matrix-suite | Element Admin's public settings | [example](examples/element-admin.yaml) |
@@ -91,16 +93,31 @@ Nested mappings merge recursively. Lists replace the default as a whole, except 
 default_theme: dark
 ```
 
-The images rely on their documented loopback addresses and reserve the initialized server name. If you change a listener or a backend path, change every service that depends on it.
+### Which settings are locked?
 
-Keep the application-service tokens in `secrets/rtc-as` and `secrets/rtc-hs`. matrix-suite refuses an `rtc-registration.yaml` that overrides them, because matrix-rtc reads the same files.
+The images generate defaults and merge your overrides. A **locked** value must match the generated value or startup stops. Only selected components load their overrides. Removing a conflicting key restores the generated value on the next start. A setting omitted from an example may still be technically editable.
+
+| File | What the stack enforces | What remains editable |
+|---|---|---|
+| `sable.yaml` | `homeserverList` contains only `MATRIX_SERVER_NAME`. `defaultHomeserver` is the integer `0`. | `allowCustomHomeservers`, `disableAccountSwitcher`, branding, initial and locked user preferences |
+| `element-web.yaml` | `default_server_config.m.homeserver` uses `MATRIX_PUBLIC_URL` and `MATRIX_SERVER_NAME`. Alternate server selectors are rejected. | Other discovery entries, `disable_custom_urls`, `disable_guests`, branding and preferences |
+| `element-admin.yaml` | `serverName` equals `MATRIX_SERVER_NAME`. | No other upstream settings |
+| `ketesa.yaml` | `restrictBaseUrl` equals `MATRIX_PUBLIC_URL` and `wellKnownDiscovery` is false. Hosted `etkeccAdmin` is excluded. | Local instance, branding, menu and `corsCredentials` set to `same-origin` or `omit` |
+| `synapse.yaml` | `server_name` matches the initialized server name. | The loader also accepts changes to the public URL, listeners, database, MAS connection and RTC registration list. Preserve these connections. |
+| `mas.yaml` | `matrix.homeserver` matches the initialized server name. Explicit [OIDC session policies](#sign-in) must agree with the generated provider. Disabling passwords requires an enabled provider. | Branding, templates, claims, additional providers and account policies. The loader also accepts changes to backend endpoints and credentials. |
+| `rtc-registration.yaml` | `as_token` and `hs_token` must match `secrets/rtc-as` and `secrets/rtc-hs`. | Namespaces and rate limits. Changing proxy routing or scopes can break calls. |
+| `postgresql.conf` | The bundled startup commands set loopback listening and the Unix socket directory. PostgreSQL reads this file directly. | Tuning settings. Changing the port or data paths can break startup. |
+| `livekit.yaml` | The RTC image checks that the initialized API secret still exists. It does not lock the merged LiveKit settings. | Media tuning. Keep the generated ports, keys, webhook and `room.auto_create` so they agree with the authorizer. |
+| `rtc-auth.yaml` | Keys must be valid environment variable names and values must be strings. The image requires both registration tokens. | Logging, Redis and federation options. The loader also accepts changes to service URLs, credentials and the homeserver name. |
+
+Keep the generated backend connections unless you manage all dependent services. In particular, preserve `/run/matrix-suite/rtc-registration.json` in Synapse's `app_service_config_files` when adding bridges with calls enabled. Service-specific validation can still reject settings accepted by the override loader.
 
 ### Native overrides
 
 For nginx and supervisord, put a file in `config-admin/`. Make it root-owned with mode `0644` or stricter, starting from the matching preview in `config-effective/` except for `nginx.conf`.
 
 - `nginx-extra.conf` adds directives to the server block, such as `client_max_body_size` or `proxy_read_timeout`.
-- For a full nginx replacement, copy `config-effective/nginx.conf.template` to `config-admin/nginx.conf`. Keep the active `@SCHEME@` placeholders and, on matrix-suite, `@TRUST@`. Release 0.2.6 also requires `@ADMIN_UI@`. The rendered preview already contains resolved addresses and cannot track future environment changes.
+- For a full nginx replacement, copy `config-effective/nginx.conf.template` to `config-admin/nginx.conf`. Keep the active `@SCHEME@` placeholders and, on matrix-suite, `@TRUST@`. Release 0.2.6 also requires `@ADMIN_UI@`. Keep both occurrences of `@WEB_CLIENT@` for client switching. The rendered preview already contains resolved addresses and cannot track future environment changes.
 - `supervisord.conf` replaces the bundled file.
 
 ### Previews
@@ -129,11 +146,30 @@ email:
   smtp_pass: !secret smtp-pass
 ```
 
-The preview shows a redacted reference. `element-web.yaml`, `ketesa.yaml` and `element-admin.yaml` cannot use secrets, because browsers download those settings.
+The preview shows a redacted reference. `element-web.yaml`, `sable.yaml`, `ketesa.yaml` and `element-admin.yaml` cannot use secrets, because browsers download those settings.
 
 ## File ownership
 
 `PUID` and `PGID` set the owner of `config/`, `branding/` and the editable files in `config/`, with group-writable modes. Unraid uses `99` and `100`. They change file ownership only: each service still runs under its own account, and databases, media, keys, secrets and `config-admin/` keep their own owners. Avoid recursive permission changes on the data directory.
+
+## Web client
+
+Set `MATRIX_WEB_CLIENT=element` (default) or `MATRIX_WEB_CLIENT=sable` and recreate matrix-suite. One client serves `/` and `/config.json` at a time. This choice is independent of the admin UI and installed mobile apps. Versions through 0.2.6 only serve Element.
+
+Before switching, check your recovery key and encrypted message backup. Sign out of the old web client and close its tabs. Expect to sign in and verify the new browser session. Switch back by restoring the previous setting and recreating the container. Both clients keep their own override files. Only the active one is loaded.
+
+Sable uses `MATRIX_SERVER_NAME` for HTTPS Matrix discovery. Serve `/.well-known/matrix/client` on that domain even if the public URL uses a different host or port. The default login screen offers just that server. This is a client preference, not a server access policy.
+
+After starting Sable, edit [`config/sable.yaml`](examples/sable.yaml). For example, to suggest Portuguese for new users, uncomment the following two lines under initial preferences and change the language value. Leave the separate `settingsLocked` section commented so users can choose another language.
+
+```yaml
+settingsDefaults:
+  language: pt
+```
+
+Restart matrix-suite and check `config-effective/sable.yaml` or `/config.json` for the result. Element themes and branding settings do not transfer. The suite supplies a minimal configuration without the [upstream sample service endpoints](https://docs.sable.moe/installation/self-hosting/). Review optional services such as push notifications before configuring them. The bundled schema is available at `/config.schema.json`.
+
+If you maintain a full nginx override, merge the web include and config alias from `config-effective/nginx.conf.template` before selecting Sable. Existing Element-only templates can keep running with the default.
 
 ## Administration interface
 
@@ -157,13 +193,17 @@ Ketesa uses a separate storage prefix to keep its logout from clearing Element W
 
 ### Local accounts
 
+Local username and password sign-in works by default in both Element and Sable. Leave the OIDC settings empty. The bundled Matrix Authentication Service (MAS) handles local passwords. A client can open the MAS sign-in page without using an external identity provider.
+
 Password registration is off by default. An enabled OpenID Connect provider can still create accounts on first sign-in. Create local accounts with MAS, adding `--admin` for an administrator:
 
 ```sh
 docker exec -it matrix-suite mas-cli manage register-user --config /run/matrix-suite/mas.json
 ```
 
-### Pocket ID and other OpenID Connect providers
+### Optional OpenID Connect
+
+Adding an external provider keeps local password login enabled. Set `MATRIX_OIDC_NAME` to the label you want on the button. To use only single sign-on, [disable passwords](#changing-how-sign-in-works) after you have verified access through the provider.
 
 1. In the provider, create a confidential client with the callback `https://chat.example.org/auth/upstream/callback/01KF5QNHKZBS6DVJN4WQMX68AG`, using your public URL. It needs the `openid`, `profile` and `email` scopes.
 2. Set `MATRIX_OIDC_ISSUER` to the provider's exact issuer URL, and `MATRIX_OIDC_CLIENT_ID` and `MATRIX_OIDC_CLIENT_SECRET` to the client's ID and secret. Recreate matrix-suite.
@@ -174,16 +214,16 @@ By default, the first provider sign-in creates a Matrix account without confirma
 
 ### Fresh sign-in and logout
 
-Signing out of Element ends that client session. MAS and Pocket ID can each retain a browser session, so signing in again may take you straight back to the same account. The two optional policies below work independently on 0.2.6.
+Signing out of a client ends that client session. MAS can retain a browser session. If you also use an external provider, its browser session may sign you back in. The two optional policies below work independently from 0.2.6 onward.
 
-For a shared browser, set these values in matrix-suite's `.env` or [Unraid variables](unraid.md#fresh-sign-in-and-provider-logout) and recreate matrix-suite after configuring the provider.
+If you use an external provider on a shared browser, you can set these values in matrix-suite's `.env` or [Unraid variables](unraid.md#fresh-sign-in-and-provider-logout) and recreate matrix-suite after configuring the provider.
 
 ```dotenv
 MATRIX_OIDC_FORCE_REAUTH=true
 MATRIX_OIDC_BACKCHANNEL_LOGOUT=logout_browser_only
 ```
 
-- **Fresh sign-in** — Enable mandatory reauthentication for the Pocket ID client. The [PENALTE MAS fork](https://github.com/penalte/matrix-authentication-service) sends [`prompt=login`](https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest) for each new OAuth or compatibility SSO approval. The provider controls the passkey challenge. Complete approval within ten minutes. A second login in another tab supersedes the first. Existing client sessions, refresh tokens, device codes and direct password login are outside this policy.
+- **Fresh sign-in** — Configure reauthentication for your OIDC client if the provider supports it. The [PENALTE MAS fork](https://github.com/penalte/matrix-authentication-service) sends [`prompt=login`](https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest) for each new OAuth or compatibility SSO approval. The provider controls the authentication challenge. Complete approval within ten minutes. A second login in another tab supersedes the first. Existing client sessions, refresh tokens, device codes and direct password login are outside this policy.
 - **Provider logout** — Register `https://chat.example.org/auth/upstream/backchannel-logout/01KF5QNHKZBS6DVJN4WQMX68AG` as the client's [back-channel logout URL](https://openid.net/specs/openid-connect-backchannel-1_0.html), using your public host. Keep the sign-in callback above. A signed notification from the provider ends matching MAS browser sessions with `logout_browser_only`. Choose `logout_all` only if you also want to end associated client sessions. Signing out of Element alone does not trigger this provider notification.
 
 These settings require the generated provider to be enabled. Startup rejects conflicting overrides in `config/mas.yaml`. The defaults `false` and `do_nothing` leave explicit YAML settings in place. To revert, also check `account.reauthentication_provider` and the provider's `on_backchannel_logout`.
@@ -192,7 +232,7 @@ These settings require the generated provider to be enabled. Startup rejects con
 
 1. Check `docker exec matrix-suite mas-cli --version` and review `config-effective/mas.yaml` privately. With both settings above, expect `account.reauthentication_provider` to match the provider ID in the callback and `on_backchannel_logout` to be `logout_browser_only`.
 2. Sign in to Element Web, then sign out of Element only. Keep the same browser profile and cookies. Start sign-in again and cancel the provider challenge. Confirm Element stays signed out. Repeat and complete the challenge. Test compatibility SSO separately if used.
-3. Sign out at Pocket ID and confirm MAS logs show a matching browser session ended. With browser-only logout, verify an already signed-in mobile client can still refresh.
+3. Sign out at the external provider and confirm MAS logs show a matching browser session ended. With browser-only logout, verify an already signed-in mobile client can still refresh.
 
 ### Changing how sign-in works
 
@@ -227,7 +267,7 @@ Element Web reads its settings from `/config.json`, which matrix-suite generates
 2. Restart the container.
 3. Check the result at `https://chat.example.org/config.json`, or in `config-effective/element-web.yaml`.
 
-matrix-suite sets `default_server_config`, `disable_custom_urls` and `disable_guests`, so Element always uses this homeserver and offers no guest access. Keep them. Every browser downloads these settings, so never put private values in this file.
+Matrix Suite fixes the default homeserver. By default, `disable_custom_urls` and `disable_guests` are true. Both can be changed independently. Every browser downloads these settings, so never put private values in this file.
 
 | To change | Options |
 |---|---|

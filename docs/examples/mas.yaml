@@ -61,7 +61,7 @@
 
 ## ==== passwords ===============================================================================
 ## Password sign-in. With enabled: false only single sign-on remains; matrix-suite refuses that
-## when no provider is set.
+## when no provider is enabled.
 ## https://element-hq.github.io/matrix-authentication-service/reference/configuration.html#passwords
 #passwords:
 #  ## Offer the username and password form.
@@ -158,7 +158,7 @@
 #      ## Turn the provider off without removing it.
 #      enabled: true
 #      ## Name on the sign-in button. MATRIX_OIDC_NAME also sets it.
-#      human_name: Pocket ID
+#      human_name: Single sign-on
 #      ## Brand icon for the button, such as google, github, apple or gitlab.
 #      brand_name: ''  ## placeholder
 #      sign_in_with_apple:

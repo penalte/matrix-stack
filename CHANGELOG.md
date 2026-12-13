@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here. Both images share one version number. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## 0.2.7 - 2026-12-13
+
+### Added
+
+- Select Sable 26.12.3 at `/` with [`MATRIX_WEB_CLIENT=sable`](docs/configuration.md#web-client). Element Web remains the default. Compose and Unraid expose the same choice independently of the administration interface.
+- Matrix Suite creates missing files in `config/` from the commented examples. Existing overrides stay untouched. The [Sable example](docs/examples/sable.yaml) covers its bundled configuration schema.
+
+### Changed
+
+- Matrix Suite rejects conflicting default homeservers in Element Web, Sable and Element Admin. Review the [upgrade notes](docs/upgrading.md#026-to-027) before switching.
+- Local password login remains the default. The optional OIDC button uses `Single sign-on` unless you set a provider name.
+- The password sign-in check now rejects a MAS configuration where every OIDC provider is disabled and passwords are off.
+
 ## 0.2.6 - 2026-12-12
 
 ### Added
@@ -21,7 +34,7 @@ All notable changes to this project are documented here. Both images share one v
 ### Added
 
 - Optional fresh upstream sign-in for OAuth and compatibility SSO approvals through [PENALTE MAS](https://github.com/penalte/matrix-authentication-service). Set `MATRIX_OIDC_FORCE_REAUTH=true` to enable it.
-- Configure signed provider logout notifications with `MATRIX_OIDC_BACKCHANNEL_LOGOUT`. Both changes preserve the default sign-in behavior. See [OIDC configuration](docs/configuration.md#pocket-id-and-other-openid-connect-providers).
+- Configure signed provider logout notifications with `MATRIX_OIDC_BACKCHANNEL_LOGOUT`. Both changes preserve the default sign-in behavior. See [OIDC configuration](docs/configuration.md#optional-openid-connect).
 
 ## 0.2.4 - 2026-12-12
 

@@ -9,9 +9,10 @@
 ## Files you put in branding/ are served at /branding/<file>, for any setting that takes a URL.
 ## Reference: https://github.com/element-hq/element-web/blob/v1.12.36/docs/config.md
 ##
-## Left out, because matrix-suite sets them from MATRIX_PUBLIC_URL and MATRIX_SERVER_NAME:
-##   default_server_config, and default_server_name, default_hs_url, default_is_url and
-##   fallback_hs_url, which would conflict with it.
+## Matrix Suite locks m.homeserver in default_server_config to MATRIX_PUBLIC_URL and
+## MATRIX_SERVER_NAME. It rejects default_server_name, default_hs_url,
+## fallback_hs_url and legacy camelCase server settings. Other discovery entries can be added.
+## For an identity server, prefer m.identity_server in default_server_config over default_is_url.
 ## Left out, because they are developer options: sync_timeline_limit, latex_maths_delims,
 ##   dangerously_allow_unsafe_and_insecure_passwords.
 ## Element Desktop's own settings are left out; Element Web ignores them.

@@ -4,9 +4,9 @@ Run from the repository root after changing a version in either Dockerfile:
 
     python3 docs/examples/generate.py
 
-It reads the versions from images/*/Dockerfile and writes three files: synapse.yaml and mas.yaml
-from Synapse's and MAS's configuration schemas, and postgresql.conf from PostgreSQL's own sample
-in the matrix-suite image (MATRIX_SUITE_IMAGE, by default matrix-suite:local, so build it first).
+It reads the versions from images/*/Dockerfile and writes four files. Synapse and MAS use their
+upstream schemas. Sable uses config.schema.json and PostgreSQL uses its own sample from the
+matrix-suite image (MATRIX_SUITE_IMAGE, by default matrix-suite:local, so build it first).
 Element Web, Ketesa, Element Admin, LiveKit, lk-jwt-service and Synapse's application service registration
 publish no schema, so element-web.yaml, ketesa.yaml, element-admin.yaml, livekit.yaml, rtc-auth.yaml and
 rtc-registration.yaml are written by hand. The script checks each of them against that project's
@@ -35,6 +35,7 @@ RTC_DOCKERFILE = (ROOT / "images" / "matrix-rtc" / "Dockerfile").read_text()
 SYNAPSE = re.search(r"/synapse:v([0-9]+\.[0-9]+\.[0-9]+)@", DOCKERFILE)[1]
 MAS = re.search(r"/matrix-authentication-service:([0-9]+\.[0-9]+\.[0-9]+(?:-penalte\.[0-9]+)?)@", DOCKERFILE)[1]
 ELEMENT_WEB = re.search(r"/element-web:v([0-9]+\.[0-9]+\.[0-9]+)@", DOCKERFILE)[1]
+SABLE = re.search(r"/sable-next/releases/download/v([0-9.]+)/", DOCKERFILE)[1]
 KETESA = re.search(r"/ketesa/tar\.gz/refs/tags/v([0-9]+\.[0-9]+\.[0-9]+) ", DOCKERFILE)[1]
 ELEMENT_ADMIN = re.search(r"/element-admin/tar\.gz/refs/tags/v([0-9]+\.[0-9]+\.[0-9]+) ", DOCKERFILE)[1]
 POSTGRES = re.search(r" postgresql-([0-9]+) ", DOCKERFILE)[1]
@@ -325,7 +326,7 @@ MAS_SECTIONS = {
     "branding": "Names and links on MAS's pages and in its emails.",
     "account": "What people can change about their own account, and password sign-up and recovery.",
     "passwords": "Password sign-in. With enabled: false only single sign-on remains; matrix-suite "
-                 "refuses that when no provider is set.",
+                 "refuses that when no provider is enabled.",
     "email": "Outgoing email, for verifying addresses and password recovery.",
     "captcha": "A captcha on password sign-up and other forms.",
     "rate_limiting": "How many attempts are allowed: a burst, then a steady rate per second.",
@@ -400,7 +401,7 @@ MAS_NOTES = {
 
 # The provider settings matrix-suite generates, shown in place of MAS's defaults.
 GENERATED_PROVIDER = {
-    "human_name": "Pocket ID",
+    "human_name": "Single sign-on",
     "scope": "openid profile email",
     "claims_imports": {
         "skip_confirmation": True,
@@ -573,13 +574,12 @@ POSTGRES_SKIPPED_SECTIONS = ("FILE LOCATIONS", "CONFIG FILE INCLUDES", "CUSTOMIZ
 POSTGRES_VALUES = {"lc_messages": "'C'"}
 
 
-def postgres_sample():
-    """Read the sample from the image: Debian's copy adds settings that upstream's lacks."""
+def suite_file(path):
+    """Read the exact file bundled in the local image."""
     # Under WSL without Docker Desktop's integration, docker is a stub and docker.exe works.
     docker = shutil.which("docker.exe") or shutil.which("docker")
     if not docker:
-        raise SystemExit("Reading PostgreSQL's sample needs Docker and the matrix-suite image")
-    path = f"/usr/share/postgresql/{POSTGRES}/postgresql.conf.sample"
+        raise SystemExit(f"Reading {path} needs Docker and the matrix-suite image")
     result = subprocess.run([docker, "run", "--rm", "--entrypoint", "cat", SUITE_IMAGE, path],
                             capture_output=True, text=True)
     if result.returncode:
@@ -588,7 +588,7 @@ def postgres_sample():
 
 
 def write_postgres():
-    sample = postgres_sample().replace("\r\n", "\n").splitlines()
+    sample = suite_file(f"/usr/share/postgresql/{POSTGRES}/postgresql.conf.sample").splitlines()
     sections, title = {}, None
     for index, line in enumerate(sample):
         if line.startswith("#---") and index + 2 < len(sample) and sample[index + 2].startswith("#---"):
@@ -640,6 +640,130 @@ def write_postgres():
         assert not re.search(rf"^#{name} = ", text, re.M), f"postgresql.conf: {name} is still listed"
     # Continuation comments start with tabs.
     assert all(line.lstrip().startswith("#") or not line for line in text.splitlines()), "postgresql.conf: uncommented line"
+    return text
+
+
+# ---------------------------------------------------------------------------------------------
+# Sable
+# ---------------------------------------------------------------------------------------------
+
+def write_sable():
+    schema = json.loads(suite_file("/srv/sable/config.schema.json"))
+    properties = schema["properties"]
+    lines = f"""## Sable {SABLE} public settings for matrix-suite's config/sable.yaml.
+## Remove one leading # from the settings you want, including their parent keys.
+## Keep ## lines as comments. Replace example addresses, restart matrix-suite and reload Sable.
+## Check config-effective/sable.yaml or /config.json. Lists replace the entire default list.
+## Browsers download this file's settings. Never put secrets here. !secret is unavailable.
+## Reference: https://docs.sable.moe/installation/self-hosting/
+## Schema: /config.schema.json on the server running Sable.
+##
+## Matrix Suite locks homeserverList to [MATRIX_SERVER_NAME] and defaultHomeserver to 0.
+## Allowing custom homeservers lets users enter another address without changing that default.
+## Account switching is a separate preference.
+# allowCustomHomeservers: false
+# disableAccountSwitcher: false
+##
+## Sign-in and registration. These affect the interface. MAS controls account access.
+## ssoRedirect accepts immediate, loginPage or null. Check SSO before hiding password fields.
+# auth:
+#   ssoRedirect: null
+#   disableRegistration: false
+#   logoutRedirectUrl: https://chat.example.org/
+#   deviceDisplayName: Sable Web
+# hideUsernamePasswordFields: false
+##
+## Branding. Put local assets in /data/branding/ and refer to them under /branding/.
+# branding:
+#   appName: Example Chat
+#   logoUrl: /branding/logo.svg
+#   faviconUrl: /branding/favicon.png
+#   themeUrl: /branding/theme.sable.css
+#   lightThemeUrl: /branding/light.sable.css
+#   darkThemeUrl: /branding/dark.sable.css
+##
+## Community directory, help links and policies.
+# featuredCommunities:
+#   servers: [chat.example.org]
+# hideCommunityLinks: false
+# links:
+#   help: https://example.org/help
+#   privacy: https://example.org/privacy
+#   terms:
+#     - text: Terms of service
+#       url: https://example.org/terms
+#   supportRoom: '#support:chat.example.org'
+#   bugReport: https://example.org/issues
+##
+## Calls use Matrix discovery. Set a fallback only if needed.
+# calls:
+#   livekitServiceUrl: https://rtc.example.org/livekit/jwt
+## STUN servers for search sharing.
+# searchSharing:
+#   stunServers: ['stun:stun.example.org:3478']
+##
+## Push notifications. Supply the gateway, public VAPID key and web app ID together.
+## The native and UnifiedPush entries are optional. Use null for the whole section to disable.
+# pushNotificationDetails:
+#   pushNotifyUrl: https://push.example.org/_matrix/push/v1/notify
+#   vapidPublicKey: REPLACE_WITH_PUBLIC_VAPID_KEY
+#   webPushAppID: org.example.chat.web
+#   nativePushAppID: org.example.chat.android
+#   iosPushAppID: org.example.chat.ios
+#   unifiedPushGatewayUrl: https://push.example.org/_matrix/push/v1/notify
+#   unifiedPushEmbeddedServerUrl: https://push.example.org
+##
+## External services. Replace the sample verification key with the service's public key.
+# embeds:
+#   serviceUrl: https://preview.example.org
+# supporterAwards:
+#   serviceUrl: https://awards.example.org
+#   keys:
+#     '1': AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+## Choose tenor, klipy or giphy. Only use keys intended for public browser clients.
+# gifs:
+#   provider: tenor
+#   proxyUrl: gifs.example.org
+#   klipyApiKey: REPLACE_WITH_PUBLIC_KEY
+#   tenorApiKey: REPLACE_WITH_PUBLIC_KEY
+#   giphyApiKey: REPLACE_WITH_PUBLIC_KEY""".splitlines()
+    for group, note in (
+        ("settingsDefaults", "Initial preferences. Users can change these values."),
+        ("settingsLocked", "Enforced preferences. Enable only the values you want to lock."),
+    ):
+        lines.extend(["", "## " + note, "## Values show schema defaults unless marked as examples.", f"# {group}:"])
+        for key, option in properties[group]["properties"].items():
+            label = option.get("title", key).replace("{{appName}}", "Sable")
+            if "description" in option:
+                label += ". " + option["description"]
+            if "enum" in option:
+                label += ". Choices " + ", ".join(map(str, option["enum"]))
+            for bound in ("minimum", "maximum"):
+                if bound in option:
+                    label += f". {bound.capitalize()} {option[bound]}"
+            if "default" not in option:
+                label += ". Example value"
+            lines.extend(textwrap.wrap(label, 96, initial_indent="##   ", subsequent_indent="##   ",
+                                       break_on_hyphens=False))
+            lines.append(f"#   {key}: {flow(option.get('default', placeholder(option)))}")
+    text = "\n".join(lines) + "\n"
+
+    def coverage(node, value, path):
+        if "properties" in node:
+            # $schema is editor metadata.
+            expected = set(node["properties"]) - {"$schema"}
+            assert expected == set(value), f"{path}: check {expected ^ set(value)}"
+            for key, child in value.items():
+                coverage(node["properties"][key], child, f"{path}.{key}")
+        if "items" in node:
+            for item in value:
+                coverage(node["items"], item, path)
+
+    # Check the effective shape, including the two managed values omitted from the example.
+    example = uncommented(text)
+    managed = {"homeserverList": ["chat.example.org"], "defaultHomeserver": 0}
+    assert not managed.keys() & example.keys()
+    coverage(schema, {**managed, **example}, "sable.yaml")
     return text
 
 
@@ -815,7 +939,7 @@ def check(name, text):
     assert isinstance(uncommented(text), dict), f"{name}: uncommented settings are not a mapping"
 
 
-for filename, text in (("synapse.yaml", write_synapse()), ("mas.yaml", write_mas()),
+for filename, text in (("synapse.yaml", write_synapse()), ("mas.yaml", write_mas()), ("sable.yaml", write_sable()),
                        ("postgresql.conf", write_postgres())):
     if filename.endswith(".yaml"):
         check(filename, text)

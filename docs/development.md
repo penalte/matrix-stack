@@ -65,11 +65,11 @@ To point `latest` at another release, such as an earlier one to roll back to, ru
 
 Released images carry their version and commit in the `org.opencontainers.image.version` and `org.opencontainers.image.revision` labels.
 
-After changing a version in either Dockerfile, build `matrix-suite:local` and run `python3 docs/examples/generate.py`. It rewrites the Synapse, MAS and PostgreSQL [setting examples](examples/) from each project's own list of settings, read from the new versions and the image. The other examples are written by hand; it checks them against each project's list for the new version, and stops if one misses a setting or keeps one the project dropped.
+After changing a version in either Dockerfile, build `matrix-suite:local` and run `python3 docs/examples/generate.py`. It rewrites the Synapse, MAS, Sable and PostgreSQL [setting examples](examples/) from each project's own list of settings, read from the new versions and the image. The other examples are written by hand; it checks them against each project's list for the new version, and stops if one misses a setting or keeps one the project dropped.
 
 Before a release, also check by hand:
 
-- sign-in from Element Web and Element X, and the OAuth callbacks of Ketesa and Element Admin with a privileged operation;
+- sign-in from Element Web, Sable and Element X, and the OAuth callbacks of Ketesa and Element Admin with a privileged operation;
 - a call between two networks, with direct media and with a forced TURN relay;
 - each template in Docker Manager against the release tag, and recreating both containers to check persistence.
 

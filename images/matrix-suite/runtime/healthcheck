@@ -4,6 +4,7 @@
 set -eu
 pg_isready -q -h 127.0.0.1
 for endpoint in \
+    "8080/" \
     "8080/config.json" \
     "8080/_matrix/client/versions" \
     "8080/_matrix/client/v1/auth_metadata" \

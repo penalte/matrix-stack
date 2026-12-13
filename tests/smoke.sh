@@ -53,7 +53,7 @@ start_suite() {
         -p "127.0.0.1:$suite_port:8080" \
         -e MATRIX_SERVER_NAME=localhost -e "MATRIX_PUBLIC_URL=$suite_origin" \
         -e "MATRIX_RTC_URL=$rtc_origin" -e "MATRIX_RTC_INTERNAL_URL=http://$rtc:8080" \
-        -e MATRIX_OIDC_CLIENT_SECRET=smoke-unused -e PUID=99 -e PGID=100 "$suite_image" >/dev/null
+        "$@" -e MATRIX_OIDC_CLIENT_SECRET=smoke-unused -e PUID=99 -e PGID=100 "$suite_image" >/dev/null
     wait_healthy "$suite"
 }
 
@@ -118,7 +118,10 @@ docker run --rm "${oidc_options[@]}" -e MATRIX_OIDC_CLIENT_SECRET=smoke-oidc-sec
 # Single sign-on creates accounts without a confirmation screen. mas.yaml can change the
 # generated provider by its id and keeps its secret, and MAS accepts both configurations.
 provider_check='import json, sys
-providers = json.load(open("/run/matrix-suite/mas.json"))["upstream_oauth2"]["providers"]
+config = json.load(open("/run/matrix-suite/mas.json"))
+assert config["passwords"]["enabled"] is True, "OIDC must preserve local login by default"
+providers = config["upstream_oauth2"]["providers"]
+assert providers[0]["human_name"] == "Single sign-on"
 assert len(providers) == 1 and providers[0]["client_secret"] == "smoke-oidc-secret", "provider"
 imports = providers[0]["claims_imports"]
 assert imports["skip_confirmation"] is (sys.argv[1] == "skip"), imports
@@ -148,6 +151,12 @@ assert provider["on_backchannel_logout"] == "logout_browser_only"'
 docker run --rm "${oidc_options[@]}" -e MATRIX_OIDC_CLIENT_SECRET=smoke-oidc-secret \
     -e MATRIX_OIDC_FORCE_REAUTH=true -e MATRIX_OIDC_BACKCHANNEL_LOGOUT=logout_browser_only \
     -e "PROVIDER_CHECK=$strict_check" --entrypoint sh "$suite_image" -c "$configure_only && $check_mas"
+# A custom provider label and SSO-only login are independent operator choices.
+docker run --rm "${oidc_options[@]}" -e MATRIX_OIDC_CLIENT_SECRET=smoke-oidc-secret \
+    -e MATRIX_OIDC_NAME="Example Login" -e MATRIX_WEB_CLIENT=sable --entrypoint sh "$suite_image" -c \
+    "install -d /data/config && printf 'passwords:\n  enabled: false\n' > /data/config/mas.yaml &&
+     $configure_only && mas-cli config check --config /run/matrix-suite/mas.json >/dev/null &&
+     grep -q 'Example Login' /run/matrix-suite/mas.json"
 if docker run --rm "${oidc_options[@]}" -e MATRIX_OIDC_CLIENT_SECRET=smoke-oidc-secret \
     -e MATRIX_OIDC_FORCE_REAUTH=invalid --entrypoint sh "$suite_image" -c "$configure_only"; then
     echo "matrix-suite accepted an invalid reauthentication policy" >&2
@@ -289,6 +298,17 @@ YAML
 docker exec "$suite" sh -c 'umask 077; install -d /data/secrets/overrides/synapse; printf "%s\n" smoke-value > /data/secrets/overrides/synapse/macaroon; printf "%s\n" "macaroon_secret_key: !secret macaroon" > /data/config/synapse.yaml'
 # The operator adds branding files directly to the data directory.
 docker exec --user 99:100 "$suite" sh -c 'printf "%s\n" "<svg xmlns=\"http://www.w3.org/2000/svg\"/>" > /data/branding/logo.svg && ln -s /run/matrix-suite/element.json /data/branding/linked.json'
+check_session
+docker stop -t 60 "$suite" >/dev/null
+docker rm "$suite" >/dev/null
+start_suite -e MATRIX_WEB_CLIENT=sable
+[[ $(curl -fsS "$suite_origin/") == *Sable* ]]
+[[ $(curl -fsS "$suite_origin/config.json") == *'"homeserverList"'* ]]
+[[ $(curl -fsS "$suite_origin/login") == *Sable* ]]
+[[ $(status GET "$suite_origin/.well-known/sable") == 404 ]]
+[[ $(status GET "$suite_origin/livekit/jwt/healthz") == 404 ]]
+[[ $(status GET "$suite_origin/_app/missing.js") == 404 ]]
+[[ $(curl -fsS "$suite_origin/admin/config.json") == *restrictBaseUrl* ]]
 check_session
 docker stop -t 60 "$suite" >/dev/null
 docker rm "$suite" >/dev/null

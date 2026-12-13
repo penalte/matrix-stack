@@ -9,6 +9,15 @@ Record both image versions and save the current settings privately. Stop both co
 
 Check both containers are healthy and [verify chat and calls](deployment.md#7-verify). If a migration prevents using the previous version, restore the matching pre-upgrade data and settings before starting the previous images. Restoring a backup loses changes made since the backup.
 
+## 0.2.6 to 0.2.7
+
+Review the [locked settings](configuration.md#which-settings-are-locked) before upgrading or switching frontends. Existing overrides are preserved. A conflicting value stops startup and the error identifies the affected setting.
+
+- In `element-web.yaml`, remove conflicting `m.homeserver` entries under `default_server_config`. Remove `default_server_name`, `default_hs_url`, `fallback_hs_url` and their camelCase equivalents. Use the canonical `default_server_config` spelling for other discovery entries.
+- In `element-admin.yaml`, remove any conflicting `serverName`. In `sable.yaml`, leave `homeserverList` and `defaultHomeserver` to the stack.
+- The optional OIDC button now defaults to `Single sign-on`. Set `MATRIX_OIDC_NAME` to preserve a custom label. Existing explicit names still apply.
+- If MAS passwords are off, verify that at least one OIDC provider is enabled. Test sign-in before closing the current session.
+
 ## 0.2.5 to 0.2.6
 
 Release 0.2.6 defaults to Ketesa at `/admin/`. To keep Element Admin, set `MATRIX_ADMIN_UI=element` before recreating matrix-suite. Use `none` to disable the frontend. Sign out of the old interface first. Both configuration files survive a switch.
@@ -26,7 +35,7 @@ After startup, check [the selected interface](configuration.md#administration-in
 ## 0.2.4 to 0.2.5
 
 Back up both data directories and upgrade both images to `0.2.5`. Sign-in
-behavior is unchanged unless you enable the [OIDC session policies](configuration.md#pocket-id-and-other-openid-connect-providers).
+behavior is unchanged unless you enable the [OIDC session policies](configuration.md#optional-openid-connect).
 Verify your provider requires a credential challenge before enabling fresh
 authentication. To roll back, remove `account.reauthentication_provider` from
 `mas.yaml` if you added it and unset `MATRIX_OIDC_FORCE_REAUTH` before

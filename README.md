@@ -5,7 +5,7 @@
 
 Self-hosted Matrix chat and calls in two Docker images.
 
-- **matrix-suite** is the homeserver: Synapse, Matrix Authentication Service (MAS), Element Web, an administration interface and PostgreSQL in one container.
+- **matrix-suite** is the homeserver: Synapse, Matrix Authentication Service (MAS), Element Web or Sable, an administration interface and PostgreSQL in one container.
 - **matrix-rtc** handles calls: LiveKit for audio and video, and lk-jwt-service to issue call tokens.
 
 Run both on one machine, or put matrix-rtc on a small VPS so the network behind your homeserver never needs open media ports.
@@ -16,7 +16,7 @@ Run both on one machine, or put matrix-rtc on a small VPS so the network behind 
 
 ```mermaid
 flowchart LR
-    clients["Element Web<br/>Element X"]
+    clients["Element Web or Sable<br/>Element X"]
     subgraph home["Homeserver host"]
         proxy1["HTTPS proxy<br/>chat.example.org"] --> suite["matrix-suite<br/>Synapse · MAS · Element · PostgreSQL"]
     end
@@ -39,14 +39,14 @@ flowchart LR
 
 | Image | Contains | Ports |
 |---|---|---|
-| `ghcr.io/penalte/matrix-suite` | Synapse, MAS, Element Web, administration interface, PostgreSQL | `8080/tcp` for the reverse proxy |
+| `ghcr.io/penalte/matrix-suite` | Synapse, MAS, Element Web or Sable, administration interface, PostgreSQL | `8080/tcp` for the reverse proxy |
 | `ghcr.io/penalte/matrix-rtc` | LiveKit, lk-jwt-service | `8080/tcp` for the reverse proxy, `30001/tcp` and `30002/udp` for media |
 
 Both images are released together under one version. Always run the same tag on both.
 
-**Release `0.2.6` defaults to Ketesa at `/admin/`.** To keep Element Admin, set `MATRIX_ADMIN_UI=element` before [upgrading](docs/upgrading.md).
+**Release `0.2.7` adds Sable as an optional web client.** Element Web and Ketesa remain the defaults. Review [the upgrade notes](docs/upgrading.md#026-to-027) for changes to homeserver validation.
 
-- `X.Y.Z` tags, such as `0.2.6`, are releases and never change.
+- `X.Y.Z` tags, such as `0.2.7`, are releases and never change.
 - `latest` is a movable tag. A release or rollback can change its target, so update both images together and read [Upgrading](docs/upgrading.md) first.
 - `edge` is the most recent published build of `main`. Each published build is also tagged with its commit SHA.
 - The images are built for `linux/amd64`.
@@ -57,7 +57,8 @@ The stack targets personal, family and small-community servers that one administ
 
 - One matrix-suite container serves one homeserver with its own PostgreSQL. It does not run Synapse workers or scale across hosts.
 - One matrix-rtc container serves the calls of one homeserver.
-- Configuration comes from a few environment variables, with optional YAML overrides for anything else ([Configuration](docs/configuration.md)).
+- [Local username and password sign-in](docs/configuration.md#local-accounts) works by default. You can add [OpenID Connect](docs/configuration.md#optional-openid-connect) for single sign-on.
+- Environment variables configure the deployment. YAML overrides customize the services and clients. See [which settings are locked](docs/configuration.md#which-settings-are-locked).
 
 For larger or supported deployments, use Element's official Element Server Suite.
 
@@ -106,13 +107,16 @@ The [deployment guide](docs/deployment.md) walks through each step, including re
 | Component | Version | Image | Role |
 |---|---|---|---|
 | [Synapse](https://github.com/element-hq/synapse) | 1.167.0 | matrix-suite | Matrix homeserver |
-| [Matrix Authentication Service](https://github.com/penalte/matrix-authentication-service/tree/1.31.0-penalte.1) | 1.31.0-penalte.1 | matrix-suite | Sign-in with optional [fresh upstream authentication](docs/configuration.md#pocket-id-and-other-openid-connect-providers) |
+| [Matrix Authentication Service](https://github.com/penalte/matrix-authentication-service/tree/1.31.0-penalte.1) | 1.31.0-penalte.1 | matrix-suite | Sign-in with optional [fresh upstream authentication](docs/configuration.md#optional-openid-connect) |
 | [Element Web](https://github.com/element-hq/element-web) | 1.12.36 | matrix-suite | Browser client at `/` |
+| [Sable](https://git.sable.moe/SableClient/sable-next) | 26.12.3 | matrix-suite | Optional browser client at `/` |
 | [Ketesa](https://github.com/etkecc/ketesa) | 1.5.2 | matrix-suite | Default administration at `/admin/` |
 | [Element Admin](https://github.com/element-hq/element-admin) | 0.1.21 | matrix-suite | Optional administration at `/admin/` |
 | [PostgreSQL](https://www.postgresql.org/) | 17 | matrix-suite | Separate Synapse and MAS databases |
 | [LiveKit](https://github.com/livekit/livekit) | 1.14.0 | matrix-rtc | Call media and signaling |
 | [lk-jwt-service](https://github.com/element-hq/lk-jwt-service) | 0.11.0 | matrix-rtc | Call tokens for the homeserver's users, with a small [routing patch](images/matrix-rtc/build/patch-lk-jwt-service.py) |
+
+Set [`MATRIX_WEB_CLIENT`](docs/configuration.md#web-client) to `element` (default) or `sable`. Sable is available from 0.2.7.
 
 Set [`MATRIX_ADMIN_UI`](docs/configuration.md#administration-interface) to `ketesa` (default), `element` or `none`. Ketesa manages only the configured homeserver.
 

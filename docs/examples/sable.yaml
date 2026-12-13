@@ -1,0 +1,1129 @@
+## Sable 26.12.3 public settings for matrix-suite's config/sable.yaml.
+## Remove one leading # from the settings you want, including their parent keys.
+## Keep ## lines as comments. Replace example addresses, restart matrix-suite and reload Sable.
+## Check config-effective/sable.yaml or /config.json. Lists replace the entire default list.
+## Browsers download this file's settings. Never put secrets here. !secret is unavailable.
+## Reference: https://docs.sable.moe/installation/self-hosting/
+## Schema: /config.schema.json on the server running Sable.
+##
+## Matrix Suite locks homeserverList to [MATRIX_SERVER_NAME] and defaultHomeserver to 0.
+## Allowing custom homeservers lets users enter another address without changing that default.
+## Account switching is a separate preference.
+# allowCustomHomeservers: false
+# disableAccountSwitcher: false
+##
+## Sign-in and registration. These affect the interface. MAS controls account access.
+## ssoRedirect accepts immediate, loginPage or null. Check SSO before hiding password fields.
+# auth:
+#   ssoRedirect: null
+#   disableRegistration: false
+#   logoutRedirectUrl: https://chat.example.org/
+#   deviceDisplayName: Sable Web
+# hideUsernamePasswordFields: false
+##
+## Branding. Put local assets in /data/branding/ and refer to them under /branding/.
+# branding:
+#   appName: Example Chat
+#   logoUrl: /branding/logo.svg
+#   faviconUrl: /branding/favicon.png
+#   themeUrl: /branding/theme.sable.css
+#   lightThemeUrl: /branding/light.sable.css
+#   darkThemeUrl: /branding/dark.sable.css
+##
+## Community directory, help links and policies.
+# featuredCommunities:
+#   servers: [chat.example.org]
+# hideCommunityLinks: false
+# links:
+#   help: https://example.org/help
+#   privacy: https://example.org/privacy
+#   terms:
+#     - text: Terms of service
+#       url: https://example.org/terms
+#   supportRoom: '#support:chat.example.org'
+#   bugReport: https://example.org/issues
+##
+## Calls use Matrix discovery. Set a fallback only if needed.
+# calls:
+#   livekitServiceUrl: https://rtc.example.org/livekit/jwt
+## STUN servers for search sharing.
+# searchSharing:
+#   stunServers: ['stun:stun.example.org:3478']
+##
+## Push notifications. Supply the gateway, public VAPID key and web app ID together.
+## The native and UnifiedPush entries are optional. Use null for the whole section to disable.
+# pushNotificationDetails:
+#   pushNotifyUrl: https://push.example.org/_matrix/push/v1/notify
+#   vapidPublicKey: REPLACE_WITH_PUBLIC_VAPID_KEY
+#   webPushAppID: org.example.chat.web
+#   nativePushAppID: org.example.chat.android
+#   iosPushAppID: org.example.chat.ios
+#   unifiedPushGatewayUrl: https://push.example.org/_matrix/push/v1/notify
+#   unifiedPushEmbeddedServerUrl: https://push.example.org
+##
+## External services. Replace the sample verification key with the service's public key.
+# embeds:
+#   serviceUrl: https://preview.example.org
+# supporterAwards:
+#   serviceUrl: https://awards.example.org
+#   keys:
+#     '1': AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+## Choose tenor, klipy or giphy. Only use keys intended for public browser clients.
+# gifs:
+#   provider: tenor
+#   proxyUrl: gifs.example.org
+#   klipyApiKey: REPLACE_WITH_PUBLIC_KEY
+#   tenorApiKey: REPLACE_WITH_PUBLIC_KEY
+#   giphyApiKey: REPLACE_WITH_PUBLIC_KEY
+
+## Initial preferences. Users can change these values.
+## Values show schema defaults unless marked as examples.
+# settingsDefaults:
+##   Language. Choices system, ar, bg, ca, cs, de, en, es, fi, fr, hu, it, mi, nl, pl, pt,
+##   pt-BR, ro, ru, th, tok, tr, uk, zh-Hans
+#   language: system
+##   Layout. Choices modern, compact, bubble
+#   layout: modern
+##   Threads and discussions. Choices timeline, panel
+#   threadPresentation: timeline
+##   Right-align own messages
+#   alignOwnMessages: true
+##   Display avatars in message headers
+#   avatarsInMessageHeaders: true
+##   Message spacing. Choices none, compact, cozy, roomy
+#   messageSpacing: cozy
+##   Emote size. Choices default, 20, 24, 32, 48, 64
+#   timelineEmoteSize: default
+##   Light or dark. Choices system, dark, light
+#   theme: system
+##   Use this server’s theme
+#   deploymentTheme: true
+##   Saturation. Minimum 0. Maximum 2
+#   saturation: 1
+##   quickCss
+#   quickCss: ''
+##   chatBackgroundImage
+#   chatBackgroundImage: ''
+##   chatBackgroundColor
+#   chatBackgroundColor: ''
+##   fontFamily
+#   fontFamily: ''
+##   fontFamilyMono
+#   fontFamilyMono: ''
+##   codeLigatures
+#   codeLigatures: true
+##   Always underline links
+#   underlineLinks: true
+##   Use room colours instead of profile colours
+#   renderRoomColors: true
+##   Show profile name colours
+#   renderProfileColors: true
+##   Reduce motion. Example value
+#   reducedMotion: false
+##   Interface scale. Minimum 0.75. Maximum 1.5
+#   pageZoom: 1
+##   Text size. Minimum 0.75. Maximum 1.5
+#   textScale: 1
+##   Increase contrast
+#   highContrast: false
+##   Always show image descriptions
+#   alwaysShowAltText: false
+##   Twitter emoji
+#   twitterEmoji: true
+##   Pixelated image scaling. Choices always, smart, never
+#   pixelatedImages: never
+##   Improve name colour readability. Choices strong, weak, off
+#   nameColorCorrection: strong
+##   Room icons. Choices always, sometimes, collapsed, never
+#   showRoomIcon: always
+##   Show encryption status icon
+#   showEncryptionStatusIcon: true
+##   Voice room participants. Choices both, below, inline
+#   voiceParticipantPlacement: both
+##   Room banners above the list
+#   showRoomBanners: true
+##   Banner size. Choices fixed, image
+#   bannerFit: fixed
+##   Show topics in direct messages
+#   showDmTopics: true
+##   Message previews. Choices off, direct, rooms, all
+#   messagePreviews: 'off'
+##   roomBannerHeight. Minimum 56. Maximum 500
+#   roomBannerHeight: 190
+##   Subspace nesting depth. Choices 2, 3, 4, 5, 6, 7, 8, 9, 10
+#   subspaceHierarchyLimit: '3'
+##   Search index size. Choices 128, 256, 512, 1024, 2048, 4096
+#   searchIndexLimit: '512'
+##   Core console log level. Choices default, debug
+#   coreLogLevel: default
+##   Crawl request interval. Choices 1, 2, 3, 5, 10, 30
+#   searchCrawlPause: '3'
+##   Slow-crawl request interval. Choices 5, 10, 30, 60
+#   searchTricklePause: '10'
+##   Index save interval. Choices 20, 60, 120, 300
+#   searchFlushInterval: '60'
+##   Events per crawl request. Choices 25, 50, 100
+#   searchBatchSize: '50'
+##   Events before slow indexing. Choices 5000, 10000, 20000, 50000
+#   searchBaseEvents: '20000'
+##   Session crawl cap. Choices 50000, 100000, 200000, 500000
+#   searchMaxEvents: '50000'
+##   Index message history
+#   searchCrawler: true
+##   Only transfer search history on unmetered networks
+#   searchUnmeteredOnly: true
+##   Share the search index between devices
+#   searchSharing: true
+##   Search on the server
+#   serverSearch: true
+##   Show Home with all rooms
+#   showHome: false
+##   Restore last viewed room
+#   restoreLastRoom: true
+##   Show search in the sidebar
+#   showSearch: false
+##   Show counts on quiet rooms
+#   showUnreadCounts: false
+##   Show counts on quiet direct messages
+#   badgeCountDMsOnly: true
+##   Show :3 instead of 1k+ on huge counts
+#   showEasterEggs: true
+##   Show counts on mentions
+#   showPingCounts: true
+##   Show dots on rooms with unread messages but no mention
+#   showUnreadDots: true
+##   Fill transparent room icons
+#   uniformIcons: false
+##   Theme vector room icons
+#   tintRoomIcons: false
+##   Show the bridged network on room icons
+#   showBridgeBadges: true
+##   Show today’s events in spaces
+#   showSpaceEvents: true
+##   Show recent threads in the sidebar
+#   showActiveThreadsInSidebar: true
+##   Show alert zoo
+#   showAlertZoo: false
+##   Clock format. Choices system, 12, 24
+#   clockFormat: system
+##   Date format. Choices auto, dmy, mdy, ymd
+#   dateFormat: auto
+##   Time zone
+#   timeZone: auto
+##   First day of the calendar week. Choices system, sunday, monday, saturday
+#   weekStartDay: system
+##   hour24Clock. Read by older versions; use `clockFormat`.
+#   hour24Clock: false
+##   weekStart. Read by older versions; use `weekStartDay`.. Choices sunday, monday, saturday
+#   weekStart: sunday
+##   Hide joins and leaves
+#   hideMembershipEvents: false
+##   Hide name and avatar changes
+#   hideProfileChanges: true
+##   Hide topic changes
+#   hideTopicChanges: false
+##   Hide members in read-only rooms
+#   hideMemberInReadOnly: true
+##   Hide messages sent before you joined
+#   hideSentBeforeJoined: false
+##   Show removed-message placeholders
+#   showTombstoneEvents: true
+##   Open rooms at the first unread message
+#   openRoomsAtUnread: true
+##   Jump to your message when you send
+#   jumpToLatestOnSend: false
+##   Hide read receipts
+#   hideReadReceipts: false
+##   Receipt position. Choices message, room
+#   readReceiptPlacement: message
+##   Reply preview. Choices connected, compact, expanded
+#   replyPreviewStyle: connected
+##   Caption placement. Choices above, below, inline, hidden
+#   captionPosition: below
+##   Name click action. Choices mention, profile
+#   usernameClick: mention
+##   Double tap a message to. Choices none, react, reply, thread, edit, copy, matrix-link, link,
+##   pin, bookmark, forward, download, select, mark-unread, reactions, receipts, edit-history,
+##   source, report, delete
+#   doubleTapAction: react
+##   Swipe left on a message to. Choices none, react, reply, thread, edit, copy, matrix-link,
+##   link, pin, bookmark, forward, download, select, mark-unread, reactions, receipts,
+##   edit-history, source, report, delete, members
+#   messageSwipeAction: reply
+##   Long swipe left on a message to. Choices none, react, reply, thread, edit, copy,
+##   matrix-link, link, pin, bookmark, forward, download, select, mark-unread, reactions,
+##   receipts, edit-history, source, report, delete, members
+#   messageLongSwipeAction: edit
+##   Swipe right on a message to. Choices none, react, reply, thread, edit, copy, matrix-link,
+##   link, pin, bookmark, forward, download, select, mark-unread, reactions, receipts,
+##   edit-history, source, report, delete, members
+#   messageSwipeEndAction: none
+##   Long swipe right on a message to. Choices none, react, reply, thread, edit, copy,
+##   matrix-link, link, pin, bookmark, forward, download, select, mark-unread, reactions,
+##   receipts, edit-history, source, report, delete, members
+#   messageLongSwipeEndAction: none
+##   Show the count on single reactions
+#   showSingleReactionCount: true
+##   Show the time on every message
+#   showAllTimestamps: false
+##   Show role name on hover
+#   showRoleTooltip: false
+##   Hide minor security warnings
+#   hideMessageShields: false
+##   Show all message actions
+#   expandedMessageActions: false
+##   Show recent reactions in the hover toolbar
+#   messageActionReactions: true
+##   doubleTapReaction
+#   doubleTapReaction: "\u2764\uFE0F"
+##   Hide typing indicators
+#   hideTypingIndicators: false
+##   memberSort. Choices name-asc, name-desc, newest, oldest
+#   memberSort: name-asc
+##   roomSort. Choices recent, unread-first, name-asc, name-desc
+#   roomSort: recent
+##   directSort. Choices recent, unread-first, name-asc, name-desc
+#   directSort: recent
+##   spaceSort. Choices canonical, recent, unread-first, name-asc, name-desc
+#   spaceSort: canonical
+##   Group members by presence
+#   groupMembersByPresence: true
+##   Match pronouns to interface language
+#   filterPronounsByLanguage: true
+##   Show pronouns
+#   showPronouns: true
+##   Show pronoun pills
+#   showPronounPills: true
+##   Pronoun pills per message. Choices 1, 2, 3, all
+#   pronounPillLimit: '3'
+##   Pronoun pill length. Choices 12, 16, 24, all
+#   pronounPillLength: all
+##   Composer height. Choices short, adaptive, tall
+#   composerForm: tall
+##   Always inline editor
+#   alwaysInlineEditor: false
+##   Newline on touch screens, send otherwise. Choices adaptive, newline, send
+#   enterForNewline: adaptive
+##   Edit your last message with s/old/new
+#   sedEdits: false
+##   Bot commands
+#   botCommands: true
+##   Link MSC references. Choices ask, always, never
+#   linkMscReferences: ask
+##   Edit messages in the timeline
+#   inlineEditing: false
+##   Default reply notifications
+#   mentionInReplies: true
+##   Keep formatting toolbar open
+#   formattingToolbar: false
+##   Formatting button
+#   composerFormatButton: true
+##   Format text as you type
+#   richTextComposer: false
+##   Spell check
+#   composerSpellcheck: true
+##   Capitalize sentences
+#   composerAutocapitalize: true
+##   Convert emoticons to emoji
+#   emoticonToEmoji: false
+##   GIF button
+#   composerGifButton: true
+##   Sticker button
+#   composerStickerButton: true
+##   Emote button
+#   composerEmoteButton: true
+##   Voice message button
+#   composerVoiceButton: true
+##   composerButtonOrder
+#   composerButtonOrder: [gif, sticker, emoticon, 'separator:0', persona, format]
+##   Use message text as attachment caption
+#   sendAttachmentAsCaption: true
+##   Combine attachments into a gallery
+#   sendAttachmentsAsGallery: false
+##   Image metadata. Choices location, all, keep
+#   imageMetadata: location
+##   External Matrix links. Choices sable, matrix, custom
+#   matrixLinkSelector: sable
+##   Custom link host
+#   matrixLinkCustom: ''
+##   Show profile picker in the composer
+#   personaPicker: true
+##   Profile picker sort order. Choices manual, alphabetical-asc, alphabetical-desc, recent
+#   personaPickerSortOrder: recent
+##   Pin picker to left side of composer
+#   personaPickerLeftSide: false
+##   Preview account avatar when deselected
+#   personaPickerShowAccountWhenDeselected: true
+##   Shorthand triggers
+#   personaProxying: false
+##   Remember the selected profile. Choices account, space, room, picker
+#   personaSelectionScope: picker
+##   Keep the profile selected after shorthand
+#   personaKeepAfterShorthand: false
+##   Prefix messages with profile names for older clients
+#   personaFallback: true
+##   personaGrid
+#   personaGrid: true
+##   personaAlternateAvatar
+#   personaAlternateAvatar: false
+##   Send typing notifications
+#   sendTypingNotifications: true
+##   Read receipts
+#   sendReadReceipts: true
+##   Online status
+#   sendPresence: true
+##   Blur media until hovered
+#   blurMedia: false
+##   Blur profile pictures until hovered
+#   blurAvatars: false
+##   Blur emotes until hovered
+#   blurEmotes: false
+##   presence. Choices online, unavailable, busy, offline
+#   presence: online
+##   presenceStatusMessage
+#   presenceStatusMessage: ''
+##   loadingAnimal
+#   loadingAnimal: ''
+##   Load media automatically. Choices on, private, off
+#   mediaAutoLoad: 'on'
+##   Autoplay animated images
+#   autoplayGifs: true
+##   Pause animations when the window is inactive
+#   pauseAnimationsWhenInactive: false
+##   Autoplay stickers and emoji
+#   autoplayStickers: true
+##   GIF search provider. Choices default, klipy, tenor, giphy
+#   gifProvider: default
+##   Upload picked GIFs to your homeserver
+#   reuploadGifs: false
+##   Server-side embeds
+#   urlPreviews: false
+##   Show install cards for theme files
+#   themeFileCards: true
+##   Compact embeds
+#   compactEmbeds: false
+##   Server-side embeds in encrypted rooms
+#   encryptedUrlPreviews: false
+##   Client-side embeds
+#   clientEmbeds: false
+##   Client-side embeds in encrypted rooms
+#   encryptedClientEmbeds: false
+##   Embed YouTube links
+#   youtubeEmbeds: false
+##   Use DeArrow titles and thumbnails
+#   useDearrow: false
+##   Fallback thumbnail type. Choices random, original, youtube_autogen
+#   dearrowThumbnailFallback: youtube_autogen
+##   Autogenerated thumbnail type. Choices start, middle, end
+#   youtubeThumbnailPosition: middle
+##   Embed TikTok links
+#   tiktokEmbeds: false
+##   Embed Instagram links
+#   instagramEmbeds: false
+##   System alerts
+#   systemNotifications: true
+##   In-app banners
+#   inAppBanners: false
+##   Sync on notification
+#   syncOnPush: false
+##   badgeDefaultDirect. Choices all, mentions, quiet
+#   badgeDefaultDirect: all
+##   badgeDefaultGroup. Choices all, mentions, quiet
+#   badgeDefaultGroup: mentions
+##   Play notification sounds
+#   notificationSounds: true
+##   One alert per room
+#   notifyOnce: true
+##   Alert other devices after. Choices off, 1, 5, 10, 15, 30
+#   pushInactiveTimeout: '1'
+##   Sounds while backgrounded
+#   backgroundNotificationSounds: true
+##   Show message text
+#   notificationContent: false
+##   Show encrypted room text
+#   notificationEncryptedContent: false
+##   Include message text in push
+#   richPushPayloads: true
+##   Clear alerts when read
+#   clearNotificationsOnRead: true
+##   Highlight mentions
+#   highlightMentions: true
+##   Tab badge only for mentions and keywords
+#   faviconForMentionsOnly: false
+##   Show call screen for groups and voice channels
+#   ringForGroupCalls: false
+##   Show call button in rooms with more than 10 members
+#   alwaysShowCallButton: false
+##   Ask before leaving a call to join another
+#   confirmCallSwitch: true
+##   Show a shared screen outside the call
+#   callScreenPreview: true
+##   Call mode. Choices auto, legacy, compatibility, matrix_2
+#   callMode: auto
+##   callServiceUrl
+#   callServiceUrl: ''
+##   In-app incoming call sound
+#   incomingCallSound: true
+##   Play a ringing tone while calling
+#   outgoingRingback: true
+##   callMicrophoneMuted
+#   callMicrophoneMuted: false
+##   Input mode. Choices voice-activity, push-to-talk
+#   callInputMode: voice-activity
+##   Global microphone shortcuts
+#   callGlobalShortcuts: true
+##   Filter microphone background noise
+#   noiseSuppression: true
+##   Voice isolation
+#   voiceIsolation: false
+##   Voice isolation for others
+#   incomingVoiceIsolation: false
+##   Remove call echo from the microphone
+#   echoCancellation: true
+##   Adjust microphone level automatically
+#   autoGainControl: true
+##   Microphone volume. Minimum 0. Maximum 2
+#   microphoneVolume: 1
+##   audioInputDevice
+#   audioInputDevice: ''
+##   audioOutputDevice
+#   audioOutputDevice: ''
+##   videoInputDevice
+#   videoInputDevice: ''
+##   Camera resolution. Choices auto, 360, 480, 720, 1080, 1440, 2160
+#   callCameraResolution: auto
+##   Camera maximum bitrate. Choices auto, 250, 500, 1000, 2000, 4000, 8000, 16000
+#   callCameraBitrate: auto
+##   Camera codec. Choices auto, vp8, h264, vp9, av1
+#   callCameraCodec: auto
+##   Screen sharing resolution. Choices auto, 360, 480, 720, 1080, 1440, 2160
+#   callScreenResolution: '1080'
+##   Screen sharing maximum bitrate. Choices auto, 250, 500, 1000, 2000, 4000, 8000, 16000
+#   callScreenBitrate: auto
+##   Screen sharing frame rate. Choices auto, 15, 30, 60
+#   callScreenFramerate: '30'
+##   Screen sharing codec. Choices auto, vp8, h264, vp9, av1
+#   callScreenCodec: vp8
+##   Use simulcast
+#   callSimulcast: true
+##   pushGatewayUrl
+#   pushGatewayUrl: ''
+##   pushVapidKey
+#   pushVapidKey: ''
+##   pushAppId
+#   pushAppId: ''
+##   pushEmbeddedServerUrl
+#   pushEmbeddedServerUrl: ''
+##   soundsNotificationVolume. Minimum 0. Maximum 2
+#   soundsNotificationVolume: 1
+##   soundsCameraOnVolume. Minimum 0. Maximum 2
+#   soundsCameraOnVolume: 1
+##   soundsCameraOffVolume. Minimum 0. Maximum 2
+#   soundsCameraOffVolume: 1
+##   soundsMicOnVolume. Minimum 0. Maximum 2
+#   soundsMicOnVolume: 1
+##   soundsMicOffVolume. Minimum 0. Maximum 2
+#   soundsMicOffVolume: 1
+##   soundsDeafenOnVolume. Minimum 0. Maximum 2
+#   soundsDeafenOnVolume: 1
+##   soundsDeafenOffVolume. Minimum 0. Maximum 2
+#   soundsDeafenOffVolume: 1
+##   soundsScreenshareStartVolume. Minimum 0. Maximum 2
+#   soundsScreenshareStartVolume: 1
+##   soundsScreenshareStopVolume. Minimum 0. Maximum 2
+#   soundsScreenshareStopVolume: 1
+##   soundsCallJoinVolume. Minimum 0. Maximum 2
+#   soundsCallJoinVolume: 1
+##   soundsCallLeaveVolume. Minimum 0. Maximum 2
+#   soundsCallLeaveVolume: 1
+##   soundsIncomingCallVolume. Minimum 0. Maximum 2
+#   soundsIncomingCallVolume: 1
+##   soundsOutgoingCallVolume. Minimum 0. Maximum 2
+#   soundsOutgoingCallVolume: 1
+##   Error reports
+#   errorReporting: false
+##   Session replay on errors
+#   sessionReplay: false
+##   telemetryAsked
+#   telemetryAsked: false
+##   autoUpdateCheck
+#   autoUpdateCheck: true
+##   Close to the tray
+#   closeToTray: false
+##   askDownloadLocation
+#   askDownloadLocation: true
+##   Minimize to the tray
+#   minimizeToTray: false
+##   Show a tray icon
+#   showSystemTrayIcon: true
+##   Use Sable’s title bar. Example value
+#   useCustomTitleBar: false
+##   Hardware acceleration
+#   hardwareAcceleration: true
+##   Hardware video encoding
+#   hardwareVideoEncode: true
+##   Hardware video decoding
+#   hardwareVideoDecode: true
+##   Smooth scrolling
+#   smoothScrolling: true
+##   Network interfaces for calls. Choices default, default_public_and_private_interfaces,
+##   default_public_interface_only, disable_non_proxied_udp
+#   webRtcIpPolicy: default
+##   Input mode. Choices auto, touch, mouse
+#   inputMode: auto
+##   Open Sable when you sign in
+#   launchAtLogin: false
+##   Start hidden
+#   startMinimized: false
+##   Sync settings across devices
+#   settingsSync: false
+##   Include unsent drafts
+#   syncDrafts: true
+##   Apply name and avatar changes to. Choices all, unchanged, none
+#   profileChangePropagation: unchanged
+##   Enable developer tools
+#   developerTools: false
+##   Show screen share statistics in calls
+#   callStatsOverlay: false
+##   Show call debug information in calls
+#   callDebugOverlay: true
+##   Show hidden events
+#   showHiddenEvents: false
+##   Show a hidden events toggle in the room header
+#   hiddenEventsHeaderToggle: false
+##   Show edit events
+#   hiddenEventEdits: true
+##   Show reaction events
+#   hiddenEventReactions: true
+##   Show redaction events
+#   hiddenEventRedactions: true
+##   Show other hidden events
+#   hiddenEventOther: true
+##   Show translation strings
+#   showTranslationStrings: false
+
+## Enforced preferences. Enable only the values you want to lock.
+## Values show schema defaults unless marked as examples.
+# settingsLocked:
+##   Language. Choices system, ar, bg, ca, cs, de, en, es, fi, fr, hu, it, mi, nl, pl, pt,
+##   pt-BR, ro, ru, th, tok, tr, uk, zh-Hans
+#   language: system
+##   Layout. Choices modern, compact, bubble
+#   layout: modern
+##   Threads and discussions. Choices timeline, panel
+#   threadPresentation: timeline
+##   Right-align own messages
+#   alignOwnMessages: true
+##   Display avatars in message headers
+#   avatarsInMessageHeaders: true
+##   Message spacing. Choices none, compact, cozy, roomy
+#   messageSpacing: cozy
+##   Emote size. Choices default, 20, 24, 32, 48, 64
+#   timelineEmoteSize: default
+##   Light or dark. Choices system, dark, light
+#   theme: system
+##   Use this server’s theme
+#   deploymentTheme: true
+##   Saturation. Minimum 0. Maximum 2
+#   saturation: 1
+##   quickCss
+#   quickCss: ''
+##   chatBackgroundImage
+#   chatBackgroundImage: ''
+##   chatBackgroundColor
+#   chatBackgroundColor: ''
+##   fontFamily
+#   fontFamily: ''
+##   fontFamilyMono
+#   fontFamilyMono: ''
+##   codeLigatures
+#   codeLigatures: true
+##   Always underline links
+#   underlineLinks: true
+##   Use room colours instead of profile colours
+#   renderRoomColors: true
+##   Show profile name colours
+#   renderProfileColors: true
+##   Reduce motion. Example value
+#   reducedMotion: false
+##   Interface scale. Minimum 0.75. Maximum 1.5
+#   pageZoom: 1
+##   Text size. Minimum 0.75. Maximum 1.5
+#   textScale: 1
+##   Increase contrast
+#   highContrast: false
+##   Always show image descriptions
+#   alwaysShowAltText: false
+##   Twitter emoji
+#   twitterEmoji: true
+##   Pixelated image scaling. Choices always, smart, never
+#   pixelatedImages: never
+##   Improve name colour readability. Choices strong, weak, off
+#   nameColorCorrection: strong
+##   Room icons. Choices always, sometimes, collapsed, never
+#   showRoomIcon: always
+##   Show encryption status icon
+#   showEncryptionStatusIcon: true
+##   Voice room participants. Choices both, below, inline
+#   voiceParticipantPlacement: both
+##   Room banners above the list
+#   showRoomBanners: true
+##   Banner size. Choices fixed, image
+#   bannerFit: fixed
+##   Show topics in direct messages
+#   showDmTopics: true
+##   Message previews. Choices off, direct, rooms, all
+#   messagePreviews: 'off'
+##   roomBannerHeight. Minimum 56. Maximum 500
+#   roomBannerHeight: 190
+##   Subspace nesting depth. Choices 2, 3, 4, 5, 6, 7, 8, 9, 10
+#   subspaceHierarchyLimit: '3'
+##   Search index size. Choices 128, 256, 512, 1024, 2048, 4096
+#   searchIndexLimit: '512'
+##   Core console log level. Choices default, debug
+#   coreLogLevel: default
+##   Crawl request interval. Choices 1, 2, 3, 5, 10, 30
+#   searchCrawlPause: '3'
+##   Slow-crawl request interval. Choices 5, 10, 30, 60
+#   searchTricklePause: '10'
+##   Index save interval. Choices 20, 60, 120, 300
+#   searchFlushInterval: '60'
+##   Events per crawl request. Choices 25, 50, 100
+#   searchBatchSize: '50'
+##   Events before slow indexing. Choices 5000, 10000, 20000, 50000
+#   searchBaseEvents: '20000'
+##   Session crawl cap. Choices 50000, 100000, 200000, 500000
+#   searchMaxEvents: '50000'
+##   Index message history
+#   searchCrawler: true
+##   Only transfer search history on unmetered networks
+#   searchUnmeteredOnly: true
+##   Share the search index between devices
+#   searchSharing: true
+##   Search on the server
+#   serverSearch: true
+##   Show Home with all rooms
+#   showHome: false
+##   Restore last viewed room
+#   restoreLastRoom: true
+##   Show search in the sidebar
+#   showSearch: false
+##   Show counts on quiet rooms
+#   showUnreadCounts: false
+##   Show counts on quiet direct messages
+#   badgeCountDMsOnly: true
+##   Show :3 instead of 1k+ on huge counts
+#   showEasterEggs: true
+##   Show counts on mentions
+#   showPingCounts: true
+##   Show dots on rooms with unread messages but no mention
+#   showUnreadDots: true
+##   Fill transparent room icons
+#   uniformIcons: false
+##   Theme vector room icons
+#   tintRoomIcons: false
+##   Show the bridged network on room icons
+#   showBridgeBadges: true
+##   Show today’s events in spaces
+#   showSpaceEvents: true
+##   Show recent threads in the sidebar
+#   showActiveThreadsInSidebar: true
+##   Show alert zoo
+#   showAlertZoo: false
+##   Clock format. Choices system, 12, 24
+#   clockFormat: system
+##   Date format. Choices auto, dmy, mdy, ymd
+#   dateFormat: auto
+##   Time zone
+#   timeZone: auto
+##   First day of the calendar week. Choices system, sunday, monday, saturday
+#   weekStartDay: system
+##   hour24Clock. Read by older versions; use `clockFormat`.
+#   hour24Clock: false
+##   weekStart. Read by older versions; use `weekStartDay`.. Choices sunday, monday, saturday
+#   weekStart: sunday
+##   Hide joins and leaves
+#   hideMembershipEvents: false
+##   Hide name and avatar changes
+#   hideProfileChanges: true
+##   Hide topic changes
+#   hideTopicChanges: false
+##   Hide members in read-only rooms
+#   hideMemberInReadOnly: true
+##   Hide messages sent before you joined
+#   hideSentBeforeJoined: false
+##   Show removed-message placeholders
+#   showTombstoneEvents: true
+##   Open rooms at the first unread message
+#   openRoomsAtUnread: true
+##   Jump to your message when you send
+#   jumpToLatestOnSend: false
+##   Hide read receipts
+#   hideReadReceipts: false
+##   Receipt position. Choices message, room
+#   readReceiptPlacement: message
+##   Reply preview. Choices connected, compact, expanded
+#   replyPreviewStyle: connected
+##   Caption placement. Choices above, below, inline, hidden
+#   captionPosition: below
+##   Name click action. Choices mention, profile
+#   usernameClick: mention
+##   Double tap a message to. Choices none, react, reply, thread, edit, copy, matrix-link, link,
+##   pin, bookmark, forward, download, select, mark-unread, reactions, receipts, edit-history,
+##   source, report, delete
+#   doubleTapAction: react
+##   Swipe left on a message to. Choices none, react, reply, thread, edit, copy, matrix-link,
+##   link, pin, bookmark, forward, download, select, mark-unread, reactions, receipts,
+##   edit-history, source, report, delete, members
+#   messageSwipeAction: reply
+##   Long swipe left on a message to. Choices none, react, reply, thread, edit, copy,
+##   matrix-link, link, pin, bookmark, forward, download, select, mark-unread, reactions,
+##   receipts, edit-history, source, report, delete, members
+#   messageLongSwipeAction: edit
+##   Swipe right on a message to. Choices none, react, reply, thread, edit, copy, matrix-link,
+##   link, pin, bookmark, forward, download, select, mark-unread, reactions, receipts,
+##   edit-history, source, report, delete, members
+#   messageSwipeEndAction: none
+##   Long swipe right on a message to. Choices none, react, reply, thread, edit, copy,
+##   matrix-link, link, pin, bookmark, forward, download, select, mark-unread, reactions,
+##   receipts, edit-history, source, report, delete, members
+#   messageLongSwipeEndAction: none
+##   Show the count on single reactions
+#   showSingleReactionCount: true
+##   Show the time on every message
+#   showAllTimestamps: false
+##   Show role name on hover
+#   showRoleTooltip: false
+##   Hide minor security warnings
+#   hideMessageShields: false
+##   Show all message actions
+#   expandedMessageActions: false
+##   Show recent reactions in the hover toolbar
+#   messageActionReactions: true
+##   doubleTapReaction
+#   doubleTapReaction: "\u2764\uFE0F"
+##   Hide typing indicators
+#   hideTypingIndicators: false
+##   memberSort. Choices name-asc, name-desc, newest, oldest
+#   memberSort: name-asc
+##   roomSort. Choices recent, unread-first, name-asc, name-desc
+#   roomSort: recent
+##   directSort. Choices recent, unread-first, name-asc, name-desc
+#   directSort: recent
+##   spaceSort. Choices canonical, recent, unread-first, name-asc, name-desc
+#   spaceSort: canonical
+##   Group members by presence
+#   groupMembersByPresence: true
+##   Match pronouns to interface language
+#   filterPronounsByLanguage: true
+##   Show pronouns
+#   showPronouns: true
+##   Show pronoun pills
+#   showPronounPills: true
+##   Pronoun pills per message. Choices 1, 2, 3, all
+#   pronounPillLimit: '3'
+##   Pronoun pill length. Choices 12, 16, 24, all
+#   pronounPillLength: all
+##   Composer height. Choices short, adaptive, tall
+#   composerForm: tall
+##   Always inline editor
+#   alwaysInlineEditor: false
+##   Newline on touch screens, send otherwise. Choices adaptive, newline, send
+#   enterForNewline: adaptive
+##   Edit your last message with s/old/new
+#   sedEdits: false
+##   Bot commands
+#   botCommands: true
+##   Link MSC references. Choices ask, always, never
+#   linkMscReferences: ask
+##   Edit messages in the timeline
+#   inlineEditing: false
+##   Default reply notifications
+#   mentionInReplies: true
+##   Keep formatting toolbar open
+#   formattingToolbar: false
+##   Formatting button
+#   composerFormatButton: true
+##   Format text as you type
+#   richTextComposer: false
+##   Spell check
+#   composerSpellcheck: true
+##   Capitalize sentences
+#   composerAutocapitalize: true
+##   Convert emoticons to emoji
+#   emoticonToEmoji: false
+##   GIF button
+#   composerGifButton: true
+##   Sticker button
+#   composerStickerButton: true
+##   Emote button
+#   composerEmoteButton: true
+##   Voice message button
+#   composerVoiceButton: true
+##   composerButtonOrder
+#   composerButtonOrder: [gif, sticker, emoticon, 'separator:0', persona, format]
+##   Use message text as attachment caption
+#   sendAttachmentAsCaption: true
+##   Combine attachments into a gallery
+#   sendAttachmentsAsGallery: false
+##   Image metadata. Choices location, all, keep
+#   imageMetadata: location
+##   External Matrix links. Choices sable, matrix, custom
+#   matrixLinkSelector: sable
+##   Custom link host
+#   matrixLinkCustom: ''
+##   Show profile picker in the composer
+#   personaPicker: true
+##   Profile picker sort order. Choices manual, alphabetical-asc, alphabetical-desc, recent
+#   personaPickerSortOrder: recent
+##   Pin picker to left side of composer
+#   personaPickerLeftSide: false
+##   Preview account avatar when deselected
+#   personaPickerShowAccountWhenDeselected: true
+##   Shorthand triggers
+#   personaProxying: false
+##   Remember the selected profile. Choices account, space, room, picker
+#   personaSelectionScope: picker
+##   Keep the profile selected after shorthand
+#   personaKeepAfterShorthand: false
+##   Prefix messages with profile names for older clients
+#   personaFallback: true
+##   personaGrid
+#   personaGrid: true
+##   personaAlternateAvatar
+#   personaAlternateAvatar: false
+##   Send typing notifications
+#   sendTypingNotifications: true
+##   Read receipts
+#   sendReadReceipts: true
+##   Online status
+#   sendPresence: true
+##   Blur media until hovered
+#   blurMedia: false
+##   Blur profile pictures until hovered
+#   blurAvatars: false
+##   Blur emotes until hovered
+#   blurEmotes: false
+##   presence. Choices online, unavailable, busy, offline
+#   presence: online
+##   presenceStatusMessage
+#   presenceStatusMessage: ''
+##   loadingAnimal
+#   loadingAnimal: ''
+##   Load media automatically. Choices on, private, off
+#   mediaAutoLoad: 'on'
+##   Autoplay animated images
+#   autoplayGifs: true
+##   Pause animations when the window is inactive
+#   pauseAnimationsWhenInactive: false
+##   Autoplay stickers and emoji
+#   autoplayStickers: true
+##   GIF search provider. Choices default, klipy, tenor, giphy
+#   gifProvider: default
+##   Upload picked GIFs to your homeserver
+#   reuploadGifs: false
+##   Server-side embeds
+#   urlPreviews: false
+##   Show install cards for theme files
+#   themeFileCards: true
+##   Compact embeds
+#   compactEmbeds: false
+##   Server-side embeds in encrypted rooms
+#   encryptedUrlPreviews: false
+##   Client-side embeds
+#   clientEmbeds: false
+##   Client-side embeds in encrypted rooms
+#   encryptedClientEmbeds: false
+##   Embed YouTube links
+#   youtubeEmbeds: false
+##   Use DeArrow titles and thumbnails
+#   useDearrow: false
+##   Fallback thumbnail type. Choices random, original, youtube_autogen
+#   dearrowThumbnailFallback: youtube_autogen
+##   Autogenerated thumbnail type. Choices start, middle, end
+#   youtubeThumbnailPosition: middle
+##   Embed TikTok links
+#   tiktokEmbeds: false
+##   Embed Instagram links
+#   instagramEmbeds: false
+##   System alerts
+#   systemNotifications: true
+##   In-app banners
+#   inAppBanners: false
+##   Sync on notification
+#   syncOnPush: false
+##   badgeDefaultDirect. Choices all, mentions, quiet
+#   badgeDefaultDirect: all
+##   badgeDefaultGroup. Choices all, mentions, quiet
+#   badgeDefaultGroup: mentions
+##   Play notification sounds
+#   notificationSounds: true
+##   One alert per room
+#   notifyOnce: true
+##   Alert other devices after. Choices off, 1, 5, 10, 15, 30
+#   pushInactiveTimeout: '1'
+##   Sounds while backgrounded
+#   backgroundNotificationSounds: true
+##   Show message text
+#   notificationContent: false
+##   Show encrypted room text
+#   notificationEncryptedContent: false
+##   Include message text in push
+#   richPushPayloads: true
+##   Clear alerts when read
+#   clearNotificationsOnRead: true
+##   Highlight mentions
+#   highlightMentions: true
+##   Tab badge only for mentions and keywords
+#   faviconForMentionsOnly: false
+##   Show call screen for groups and voice channels
+#   ringForGroupCalls: false
+##   Show call button in rooms with more than 10 members
+#   alwaysShowCallButton: false
+##   Ask before leaving a call to join another
+#   confirmCallSwitch: true
+##   Show a shared screen outside the call
+#   callScreenPreview: true
+##   Call mode. Choices auto, legacy, compatibility, matrix_2
+#   callMode: auto
+##   callServiceUrl
+#   callServiceUrl: ''
+##   In-app incoming call sound
+#   incomingCallSound: true
+##   Play a ringing tone while calling
+#   outgoingRingback: true
+##   callMicrophoneMuted
+#   callMicrophoneMuted: false
+##   Input mode. Choices voice-activity, push-to-talk
+#   callInputMode: voice-activity
+##   Global microphone shortcuts
+#   callGlobalShortcuts: true
+##   Filter microphone background noise
+#   noiseSuppression: true
+##   Voice isolation
+#   voiceIsolation: false
+##   Voice isolation for others
+#   incomingVoiceIsolation: false
+##   Remove call echo from the microphone
+#   echoCancellation: true
+##   Adjust microphone level automatically
+#   autoGainControl: true
+##   Microphone volume. Minimum 0. Maximum 2
+#   microphoneVolume: 1
+##   audioInputDevice
+#   audioInputDevice: ''
+##   audioOutputDevice
+#   audioOutputDevice: ''
+##   videoInputDevice
+#   videoInputDevice: ''
+##   Camera resolution. Choices auto, 360, 480, 720, 1080, 1440, 2160
+#   callCameraResolution: auto
+##   Camera maximum bitrate. Choices auto, 250, 500, 1000, 2000, 4000, 8000, 16000
+#   callCameraBitrate: auto
+##   Camera codec. Choices auto, vp8, h264, vp9, av1
+#   callCameraCodec: auto
+##   Screen sharing resolution. Choices auto, 360, 480, 720, 1080, 1440, 2160
+#   callScreenResolution: '1080'
+##   Screen sharing maximum bitrate. Choices auto, 250, 500, 1000, 2000, 4000, 8000, 16000
+#   callScreenBitrate: auto
+##   Screen sharing frame rate. Choices auto, 15, 30, 60
+#   callScreenFramerate: '30'
+##   Screen sharing codec. Choices auto, vp8, h264, vp9, av1
+#   callScreenCodec: vp8
+##   Use simulcast
+#   callSimulcast: true
+##   pushGatewayUrl
+#   pushGatewayUrl: ''
+##   pushVapidKey
+#   pushVapidKey: ''
+##   pushAppId
+#   pushAppId: ''
+##   pushEmbeddedServerUrl
+#   pushEmbeddedServerUrl: ''
+##   soundsNotificationVolume. Minimum 0. Maximum 2
+#   soundsNotificationVolume: 1
+##   soundsCameraOnVolume. Minimum 0. Maximum 2
+#   soundsCameraOnVolume: 1
+##   soundsCameraOffVolume. Minimum 0. Maximum 2
+#   soundsCameraOffVolume: 1
+##   soundsMicOnVolume. Minimum 0. Maximum 2
+#   soundsMicOnVolume: 1
+##   soundsMicOffVolume. Minimum 0. Maximum 2
+#   soundsMicOffVolume: 1
+##   soundsDeafenOnVolume. Minimum 0. Maximum 2
+#   soundsDeafenOnVolume: 1
+##   soundsDeafenOffVolume. Minimum 0. Maximum 2
+#   soundsDeafenOffVolume: 1
+##   soundsScreenshareStartVolume. Minimum 0. Maximum 2
+#   soundsScreenshareStartVolume: 1
+##   soundsScreenshareStopVolume. Minimum 0. Maximum 2
+#   soundsScreenshareStopVolume: 1
+##   soundsCallJoinVolume. Minimum 0. Maximum 2
+#   soundsCallJoinVolume: 1
+##   soundsCallLeaveVolume. Minimum 0. Maximum 2
+#   soundsCallLeaveVolume: 1
+##   soundsIncomingCallVolume. Minimum 0. Maximum 2
+#   soundsIncomingCallVolume: 1
+##   soundsOutgoingCallVolume. Minimum 0. Maximum 2
+#   soundsOutgoingCallVolume: 1
+##   Error reports
+#   errorReporting: false
+##   Session replay on errors
+#   sessionReplay: false
+##   telemetryAsked
+#   telemetryAsked: false
+##   autoUpdateCheck
+#   autoUpdateCheck: true
+##   Close to the tray
+#   closeToTray: false
+##   askDownloadLocation
+#   askDownloadLocation: true
+##   Minimize to the tray
+#   minimizeToTray: false
+##   Show a tray icon
+#   showSystemTrayIcon: true
+##   Use Sable’s title bar. Example value
+#   useCustomTitleBar: false
+##   Hardware acceleration
+#   hardwareAcceleration: true
+##   Hardware video encoding
+#   hardwareVideoEncode: true
+##   Hardware video decoding
+#   hardwareVideoDecode: true
+##   Smooth scrolling
+#   smoothScrolling: true
+##   Network interfaces for calls. Choices default, default_public_and_private_interfaces,
+##   default_public_interface_only, disable_non_proxied_udp
+#   webRtcIpPolicy: default
+##   Input mode. Choices auto, touch, mouse
+#   inputMode: auto
+##   Open Sable when you sign in
+#   launchAtLogin: false
+##   Start hidden
+#   startMinimized: false
+##   Sync settings across devices
+#   settingsSync: false
+##   Include unsent drafts
+#   syncDrafts: true
+##   Apply name and avatar changes to. Choices all, unchanged, none
+#   profileChangePropagation: unchanged
+##   Enable developer tools
+#   developerTools: false
+##   Show screen share statistics in calls
+#   callStatsOverlay: false
+##   Show call debug information in calls
+#   callDebugOverlay: true
+##   Show hidden events
+#   showHiddenEvents: false
+##   Show a hidden events toggle in the room header
+#   hiddenEventsHeaderToggle: false
+##   Show edit events
+#   hiddenEventEdits: true
+##   Show reaction events
+#   hiddenEventReactions: true
+##   Show redaction events
+#   hiddenEventRedactions: true
+##   Show other hidden events
+#   hiddenEventOther: true
+##   Show translation strings
+#   showTranslationStrings: false

@@ -52,6 +52,9 @@ for name, expected in IMAGES.items():
     required = {item.get("Target") for item in configs if item.get("Required") == "true"}
     assert expected["required"] <= required, f"{name}: missing {sorted(expected['required'] - required)}"
     defaults = {item.get("Target"): item.get("Default") for item in configs}
+    if name == "matrix-suite":
+        assert defaults["MATRIX_WEB_CLIENT"] == "element|sable"
+        assert root.findtext("Config[@Target='MATRIX_WEB_CLIENT']") == "element"
     assert (defaults["PUID"], defaults["PGID"]) == ("99", "100"), name
 
 assert len(versions) == 1, f"The templates pin different releases: {sorted(versions)}"

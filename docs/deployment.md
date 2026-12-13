@@ -4,7 +4,7 @@ This guide sets up chat on a homeserver host and calls on a separate call host, 
 
 | Hostname | Serves | Runs on |
 |---|---|---|
-| `chat.example.org` | Matrix, sign-in, Element Web, Ketesa or Element Admin | Homeserver host, with matrix-suite |
+| `chat.example.org` | Matrix, sign-in, Element Web or Sable, Ketesa or Element Admin | Homeserver host, with matrix-suite |
 | `rtc.example.org` | Call signaling and call tokens | Call host, with matrix-rtc |
 
 Calls need their own hostname even when both containers run on one machine, so call traffic never loops through the homeserver's address. [One host](#running-both-on-one-host) covers that setup.
@@ -114,7 +114,7 @@ curl -fsS https://chat.example.org/.well-known/matrix/client
 
 The first command prints `200`. The second lists `https://rtc.example.org/livekit/jwt` under `org.matrix.msc4143.rtc_foci`. Both containers should report `healthy` in `docker ps`.
 
-Then start a video call in Element Web or Element X between two accounts on different networks, such as Wi-Fi and mobile data. If the call connects but has no audio or video, the media ports are blocked or LiveKit advertises the wrong address.
+Open the [selected web client](configuration.md#web-client) at `https://chat.example.org/` and verify sign-in. Then start a video call in the web client or Element X between two accounts on different networks, such as Wi-Fi and mobile data. If the call connects but has no audio or video, the media ports are blocked or LiveKit advertises the wrong address.
 
 ## TURN relay
 
@@ -198,7 +198,7 @@ docker run -d --name matrix-suite --restart unless-stopped --stop-timeout 60 \
   -e MATRIX_RTC_URL=https://rtc.example.org \
   -p 127.0.0.1:8080:8080/tcp \
   -v /srv/matrix-suite:/data \
-  ghcr.io/penalte/matrix-suite:0.2.6
+  ghcr.io/penalte/matrix-suite:0.2.7
 ```
 
 ```sh
@@ -208,5 +208,5 @@ docker run -d --name matrix-rtc --restart unless-stopped --stop-timeout 60 \
   -e MATRIX_RTC_URL=https://rtc.example.org \
   -p 127.0.0.1:8080:8080/tcp -p 30001:30001/tcp -p 30002:30002/udp \
   -v /srv/matrix-rtc:/data \
-  ghcr.io/penalte/matrix-rtc:0.2.6
+  ghcr.io/penalte/matrix-rtc:0.2.7
 ```

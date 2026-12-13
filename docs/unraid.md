@@ -34,9 +34,15 @@ The first start creates `rtc-as` and `rtc-hs` in `appdata/matrix-suite/secrets/`
 
 ### Fresh sign-in and provider logout
 
-On 0.2.6, open **Edit** and turn on **Advanced View**. For a shared browser, configure [Pocket ID and MAS](configuration.md#fresh-sign-in-and-logout) first. Set **Fresh OIDC login** to `true` and **OIDC back-channel logout** to `logout_browser_only` if you want both policies.
+On 0.2.6 or later, open **Edit** and turn on **Advanced View**. For a shared browser, configure [your optional OIDC provider and MAS](configuration.md#fresh-sign-in-and-logout) first. Set **Fresh OIDC login** to `true` and **OIDC back-channel logout** to `logout_browser_only` if you want both policies.
 
 If your saved template predates these settings, use **Add another Path, Port, Variable** and add two **Variable** entries with keys `MATRIX_OIDC_FORCE_REAUTH` and `MATRIX_OIDC_BACKCHANNEL_LOGOUT` and the values above. Click **Apply**, wait for matrix-suite to become healthy and [test sign-in](configuration.md#verify-the-session-policies).
+
+### Choosing the web client
+
+On 0.2.7 or later, choose **Web client** in **Edit** and click **Apply**. The default is `element`. To try `sable`, review the [switching instructions](configuration.md#web-client) first. On older saved templates add a Variable with key `MATRIX_WEB_CLIENT`.
+
+With Sable selected, edit `/mnt/user/appdata/matrix-suite/config/sable.yaml`. New files include the [commented options](examples/sable.yaml). Uncomment only the settings you want and their parent keys. Restart matrix-suite and check `config-effective/sable.yaml`.
 
 ### Choosing the administration interface
 
@@ -64,7 +70,7 @@ To keep the two containers' traffic on the server, attach both to one custom Doc
 
 ## Notes
 
-- **Single sign-on.** For Pocket ID, fill in **OIDC issuer**, **OIDC client ID** and **OIDC client secret** in **Advanced View**. [Sign-in](configuration.md#pocket-id-and-other-openid-connect-providers) gives the callback address to register with the provider. To change how sign-in works, such as hiding the password form, edit `appdata/matrix-suite/config/mas.yaml` as in [Changing how sign-in works](configuration.md#changing-how-sign-in-works), then restart.
+- **Single sign-on.** Local password sign-in works without an external provider. To add one, fill in **OIDC issuer**, **OIDC client ID** and **OIDC client secret** in **Advanced View**. [Sign-in](configuration.md#optional-openid-connect) gives the callback address to register with the provider. To change how sign-in works, such as hiding the password form, edit `appdata/matrix-suite/config/mas.yaml` as in [Changing how sign-in works](configuration.md#changing-how-sign-in-works), then restart.
 - **Private folders.** `config/` and `branding/` in appdata are yours to edit over the share once matrix-suite has started. `secrets/`, `config-admin/`, `postgres/` and `synapse/` stay closed to the share on purpose: they hold keys and databases, and PostgreSQL refuses to start if its folder is opened up. Change them only as root, without recursive permission changes.
 - **All settings.** Each file in `appdata/matrix-suite/config/` and `appdata/matrix-rtc/config/` has an example in [`docs/examples`](examples/) that lists every setting you can change in it, such as [`synapse.yaml`](examples/synapse.yaml), [`mas.yaml`](examples/mas.yaml) or [`element-web.yaml`](examples/element-web.yaml). Back up your file, then merge only the settings you want, including their parent keys. Replacing a file with a commented example removes existing overrides. Restart after editing.
 - **Branding.** Copy a `logo.svg` or `logo.png`, a `background.jpg` or a `welcome.html` to `appdata/matrix-suite/branding/` over the appdata share, then restart matrix-suite. Element Web uses them without further settings. [Customizing Element Web](configuration.md#customizing-element-web) lists the names and the other options.

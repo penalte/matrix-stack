@@ -9,6 +9,7 @@ This review covers the [image defaults](../images/matrix-suite/runtime/configure
 | Synapse 1.167.0 | [synapse.yaml](examples/synapse.yaml) · 160 top-level keys in the example | Rooms, federation, directories, profiles, media, storage, notifications and resource limits |
 | MAS 1.31.0-penalte.1 | [mas.yaml](examples/mas.yaml) | Accounts, password and OIDC sign-in, email, policies, sessions and OAuth clients |
 | Element Web 1.12.36 | [element-web.yaml](examples/element-web.yaml) · 53 top-level keys | Web branding, preferences, 18 interface switches, calls and external services |
+| Sable 26.12.3 | [sable.yaml](examples/sable.yaml) · 16 editable top-level keys | Sign-in, branding, links, calls, notifications and 255 preferences that can be suggested or locked |
 | Ketesa 1.5.2 | [ketesa.yaml](examples/ketesa.yaml) | Default admin UI. Customize the name, logo, background, favicon, protected users, sidebar and visible features. |
 | Element Admin 0.1.21 | [element-admin.yaml](examples/element-admin.yaml) | Its only setting, `serverName`, already follows `MATRIX_SERVER_NAME`. Grant administrator rights in MAS. |
 
@@ -75,7 +76,7 @@ account:
   password_registration_email_required: true
 ```
 
-**Pocket ID sign-up by token** uses the [configured OIDC provider](configuration.md#pocket-id-and-other-openid-connect-providers). Its token requirement is independent of password registration. Keep the generated ID to merge into the existing provider. Allow the confirmation screen for new users.
+**Single sign-on with a registration token** uses the [configured OIDC provider](configuration.md#optional-openid-connect). Its token requirement is independent of password registration. Keep the generated ID to merge into the existing provider. Allow the confirmation screen for new users.
 
 ```yaml
 upstream_oauth2:

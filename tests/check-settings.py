@@ -1,5 +1,6 @@
 """Configuration regression tests, run only in fresh disposable containers."""
 
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -33,9 +34,31 @@ def missing(path):
     saved.rename(path)
 
 
+def check_managed(filename, conflicts, accepted):
+    """Rejected input must not replace the last usable preview or edit the operator's file."""
+    path = config / filename
+    original = path.read_bytes()
+    previous = (preview / filename).read_bytes()
+    for override, field in conflicts:
+        path.write_text(override)
+        configure(field)
+        assert path.read_text() == override
+        assert (preview / filename).read_bytes() == previous
+    path.write_text(accepted)
+    configure()
+    path.write_bytes(original)
+
+
 if suite:
     os.environ["MATRIX_PROXY_CIDR"] = "192.0.2.1"
     configure()
+    examples = Path("/opt/matrix-suite/examples")
+    for name in ("synapse.yaml", "mas.yaml", "postgresql.conf", "rtc-registration.yaml",
+                 "element-web.yaml", "ketesa.yaml"):
+        assert (config / name).read_bytes() == (examples / name).read_bytes(), name
+    assert not (config / "sable.yaml").exists()
+    local = json.loads((runtime / "mas.json").read_text())
+    assert local["passwords"]["enabled"] is True and "upstream_oauth2" not in local
     # Model a legacy installation without the new markers.
     for name in ("postgres/PG_VERSION", "postgres/global/pg_control", "synapse/signing.key"):
         path = data / name
@@ -45,6 +68,70 @@ if suite:
     for name in ("postgres/PG_VERSION", "postgres/global/pg_control", "secrets/mas-encryption",
                  "secrets/mas-rsa.pem", "secrets/rtc-as", "server-name"):
         missing(data / name)
+    assert "web-element.conf" in (runtime / "nginx.conf").read_text()
+    mas = config / "mas.yaml"
+    original = mas.read_bytes()
+    provider = "upstream_oauth2:\n  providers:\n    - id: 01KF5QNHKZBS6DVJN4WQMX68AG\n      enabled: false\n"
+    mas.write_text("passwords: {enabled: false}\n" + provider)
+    configure("no OIDC provider is enabled")
+    mas.write_text(provider)
+    configure()  # A disabled provider is fine with passwords enabled.
+    mas.write_text("passwords: {enabled: false}\n" + provider + "    - id: another\n      enabled: true\n")
+    configure()  # An enabled second provider also keeps the sign-in path open.
+    mas.write_bytes(original)
+    # Delegated domains use the Matrix ID domain for discovery and a separate public URL.
+    public = os.environ["MATRIX_PUBLIC_URL"]
+    os.environ["MATRIX_PUBLIC_URL"] = "https://web.example.org"
+    check_managed("element-web.yaml", [
+        ("default_server_config: null", "m.homeserver"),
+        ("default_server_config: {m.homeserver: {base_url: https://other.example.org}}", "m.homeserver"),
+        ("default_server_config: {m.homeserver: {server_name: other.example.org}}", "m.homeserver"),
+        *[(f"{key}: other.example.org", key) for key in (
+            "default_server_name", "defaultServerName", "defaultServerConfig", "default_hs_url",
+            "defaultHsUrl", "fallback_hs_url", "fallbackHsUrl")],
+    ], "default_server_config: {m.identity_server: {base_url: https://id.example.org}}\ndisable_custom_urls: false")
+    element = json.loads((runtime / "element.json").read_text())
+    assert element["disable_custom_urls"] is False
+    assert element["default_server_config"]["m.identity_server"]["base_url"] == "https://id.example.org"
+    assert element["default_server_config"]["m.homeserver"] == {
+        "server_name": "chat.example.org", "base_url": "https://web.example.org"}
+    os.environ["MATRIX_WEB_CLIENT"] = "both"
+    configure("MATRIX_WEB_CLIENT")
+    os.environ["MATRIX_WEB_CLIENT"] = "sable"
+    sable = config / "sable.yaml"
+    configure()
+    assert sable.read_bytes() == (examples / sable.name).read_bytes()
+    delegated = json.loads((runtime / "mas.json").read_text())
+    assert delegated["passwords"] == local["passwords"] and "upstream_oauth2" not in delegated
+    initial = json.loads((runtime / "sable.json").read_text())
+    assert not {"settingsDefaults", "settingsLocked", "auth", "hideUsernamePasswordFields"} & initial.keys()
+    check_managed("sable.yaml", [
+        ("homeserverList: []", "homeserverList"),
+        ("homeserverList: [chat.example.org, other.example.org]", "homeserverList"),
+        ("defaultHomeserver: 1", "defaultHomeserver"),
+        ("defaultHomeserver: false", "defaultHomeserver"),
+        ("defaultHomeserver: null", "defaultHomeserver"),
+    ], "homeserverList: [chat.example.org]\ndefaultHomeserver: 0\n"
+       "allowCustomHomeservers: true\ndisableAccountSwitcher: true\nsettingsLocked: {language: pt}")
+    web = json.loads((runtime / "sable.json").read_text())
+    assert web["allowCustomHomeservers"] is True and web["disableAccountSwitcher"] is True
+    assert web["settingsLocked"] == {"language": "pt"}
+    os.environ["MATRIX_ADMIN_UI"] = "element"
+    configure()
+    check_managed("element-admin.yaml", [("serverName: web.example.org", "serverName")],
+                  "serverName: chat.example.org")
+    del os.environ["MATRIX_ADMIN_UI"]
+    os.environ["MATRIX_PUBLIC_URL"] = public
+    # Enable just a parent and a single preference as an operator would.
+    edited = sable.read_text().replace("# settingsDefaults:", "settingsDefaults:")
+    edited = edited.replace("#   language: system", "  language: pt", 1)
+    sable.write_text(edited)
+    configure()
+    assert json.loads((runtime / "sable.json").read_text())["settingsDefaults"] == {"language": "pt"}
+    assert sable.read_text() == edited
+    sable.write_text("test: !secret token\n")
+    configure("!secret is unavailable")
+    sable.write_text("featuredCommunities: {servers: []}\n")
     ui = config / "ketesa.yaml"
     for setting, failure in (("restrictBaseUrl: https://other.example.org", "restrictBaseUrl"),
                              ("wellKnownDiscovery: true", "wellKnownDiscovery"),
@@ -58,6 +145,15 @@ if suite:
         assert f"admin-{mode}.conf" in (runtime / "nginx.conf").read_text()
         assert ui.read_text() == "instance: {name: Test}\n"
         subprocess.run(["nginx", "-t", "-c", str(runtime / "nginx.conf")], check=True)
+        assert "web-sable.conf" in (runtime / "nginx.conf").read_text()
+    web = json.loads((runtime / "sable.json").read_text())
+    assert web["homeserverList"] == ["chat.example.org"] and web["defaultHomeserver"] == 0
+    assert web["allowCustomHomeservers"] is False and web["featuredCommunities"]["servers"] == []
+    del os.environ["MATRIX_WEB_CLIENT"]
+    configure()
+    assert sable.read_text() == "featuredCommunities: {servers: []}\n"
+    assert not (preview / "sable.yaml").exists()
+    assert (config / "element-admin.yaml").read_bytes() == (examples / "element-admin.yaml").read_bytes()
     assert "Test" in (runtime / "ketesa-instance.json").read_text()
     os.environ["MATRIX_ADMIN_UI"] = "both"
     configure("MATRIX_ADMIN_UI")
@@ -66,6 +162,12 @@ if suite:
     override.write_bytes((preview / "nginx.conf").read_bytes())
     configure("@TRUST@")
     override.write_bytes((preview / "nginx.conf.template").read_bytes())
+    template = override.read_text()
+    override.write_text(template.replace("@WEB_CLIENT@", "element"))
+    configure()
+    os.environ["MATRIX_WEB_CLIENT"] = "sable"
+    configure("@WEB_CLIENT@")
+    override.write_text(template)
     os.environ["MATRIX_PROXY_CIDR"] = "192.0.2.2"
     configure()
     rendered = (runtime / "nginx.conf").read_text()
