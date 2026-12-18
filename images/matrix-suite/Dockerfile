@@ -13,7 +13,7 @@ RUN tar -xzf /tmp/sable.tar.gz && test -s index.html && test -s config.json \
     && sed -e 's/^header /add_header /' -e 's/$/ always;/' csp.caddy > /sable-csp.conf \
     && grep -q '^add_header Content-Security-Policy ' /sable-csp.conf
 
-FROM ghcr.io/pnpm/pnpm:12@sha256:c1e1c5314d3d41c540c138073b33094f482ebbff3e8b6f80e3ad62157664377c AS pnpm
+FROM ghcr.io/pnpm/pnpm:12@sha256:3124aecab7198bf53e203bad0cb9bb21e07840bffaad6482737bc7ec28c4a448 AS pnpm
 FROM node:26-trixie@sha256:dbb2466ce9312874d6fb2e7424c0b85a11ba3da17d1c322d0760c78c47d031ff AS admin
 COPY --from=pnpm /opt/pnpm /opt/pnpm
 ENV PATH="/opt/pnpm:${PATH}"
