@@ -5,7 +5,7 @@
 
 FROM livekit/livekit-server:v1.14.0@sha256:b0d5e14b41154c43a4b0128f58f82be2aa2ed1eaddbc4bb9aec2913b4fc23df2 AS livekit
 
-FROM rust:1-alpine@sha256:18f976945a72e7862f00f6aa3b3c96e4abb0db4316dbb098498b0eb1b936c915 AS authorizer
+FROM rust:1-alpine@sha256:1906bb6dd3d6de828a5b0707f06fb35c1f1de4e79c3bceb0193df54e7caa6d32 AS authorizer
 WORKDIR /work
 RUN apk add --no-cache musl-dev cmake make gcc g++ perl linux-headers python3
 ADD --checksum=sha256:322525ef5804fb4f94672f122029ca000741e469dabc8385d21db3f4c37582f5 https://codeload.github.com/element-hq/lk-jwt-service/tar.gz/refs/tags/v0.11.0 /tmp/lk-jwt-service.tar.gz
@@ -14,7 +14,7 @@ RUN tar -xzf /tmp/lk-jwt-service.tar.gz --strip-components=1 \
     && python3 /tmp/patch-lk-jwt-service.py \
     && cargo build --locked --release --jobs 4 -p lk-jwt-service --bin lk-jwt-service
 
-FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 # CI passes the release version and commit. Local builds keep these defaults.
 ARG VERSION=dev
 ARG REVISION=unknown
