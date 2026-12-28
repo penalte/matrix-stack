@@ -12,7 +12,7 @@ Each project reads its own `.env`. These settings control Docker Compose.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `MATRIX_IMAGE` | Matching GHCR image tagged `0.2.8` | Select the same release for both projects. |
+| `MATRIX_IMAGE` | Matching GHCR image tagged `0.3.0` | Select the same release for both projects. |
 | `MATRIX_DATA_PATH` | `./data` | Host directory mounted at `/data`. Give each container a separate directory. |
 | `MATRIX_HTTP_BIND` | `127.0.0.1` | Bind to a trusted LAN address for a proxy on another host. |
 | `MATRIX_HTTP_PORT` | `8080` | Host port mapped to container port 8080. Choose distinct ports when sharing a host and bind address. |
@@ -24,6 +24,9 @@ After changing `.env`, run `docker compose up -d` in the affected project direct
 | Variable | Required | Description |
 |---|---|---|
 | `MATRIX_SERVER_NAME` | Yes | Domain in Matrix IDs, such as `chat.example.org` for `@alice:chat.example.org`. Fixed after the first start. |
+| `MATRIX_QR_LOGIN` | No | `inherit` (default), `true` or `false` for Synapse MSC4108 QR rendezvous. Check device login policy separately. OIDC fresh login does not cover every device flow. |
+| `MATRIX_FEDERATION` | No | `inherit` (default) or `true` leaves Synapse defaults in place. `false` supplies an empty federation domain whitelist. This does not close network routes. |
+| `MATRIX_ADMIN_USERNAME` | No | Optional [initial local administrator](operations.md#administrators) for a new database. Leave empty when using OIDC only. |
 | `MATRIX_WEB_CLIENT` | No | [Web client](#web-client) at `/`. Defaults to `element`, also accepts `sable` from 0.2.7. |
 | `MATRIX_ADMIN_UI` | No | [Administration interface](#administration-interface) at `/admin/`. Defaults to `ketesa` and also accepts `element` or `none`. Release 0.2.5 ignores this setting. |
 | `MATRIX_PUBLIC_URL` | Yes | HTTPS origin that the reverse proxy serves, such as `https://chat.example.org`. No path. |
@@ -110,7 +113,7 @@ The images generate defaults and merge your overrides. A **locked** value must m
 | `livekit.yaml` | The RTC image checks that the initialized API secret still exists. It does not lock the merged LiveKit settings. | Media tuning. Keep the generated ports, keys, webhook and `room.auto_create` so they agree with the authorizer. |
 | `rtc-auth.yaml` | Keys must be valid environment variable names and values must be strings. The image requires both registration tokens. | Logging, Redis and federation options. The loader also accepts changes to service URLs, credentials and the homeserver name. |
 
-Keep the generated backend connections unless you manage all dependent services. In particular, preserve `/run/matrix-suite/rtc-registration.json` in Synapse's `app_service_config_files` when adding bridges with calls enabled. Service-specific validation can still reject settings accepted by the override loader.
+Keep the generated backend connections unless you manage all dependent services. Explicit synapse.yaml settings win over QR and federation selectors. Review config-effective after changing them. Suite adds the RTC registration and [bridge files](operations.md#bridges) to any manual application service list. Service-specific validation can still reject settings accepted by the override loader.
 
 ### Native overrides
 

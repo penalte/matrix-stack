@@ -80,3 +80,7 @@ To keep the two containers' traffic on the server, attach both to one custom Doc
 - **User and group IDs.** `PUID=99` and `PGID=100` make the editable files in `appdata/<name>/config` belong to `nobody:users`. Services keep their own accounts, so leave privileged mode off and avoid recursive permission resets on appdata. [Unraid container settings](https://docs.unraid.net/unraid-os/using-unraid-to/run-docker-containers/managing-and-customizing-containers/)
 - **Local builds.** To run an image built elsewhere, move it with `docker save` and `docker load`, and set the template's repository to its local tag, such as `matrix-suite:local`.
 - **Community Applications.** Listing the templates in the catalog is a separate step. [Repository format](https://ca.unraid.net/submit/help/repository-xml) · [Submission portal](https://ca.unraid.net/submit)
+
+## Management options in 0.3.0
+
+Open Advanced View for QR login, Federation and Initial administrator. Saved templates can add the corresponding [variables](configuration.md) manually. Keep both selectors on inherit for existing overrides. Leave Initial administrator empty on upgrades. For backups, add a separate read/write Path mapped to /backup on each container. Use the container Console to run [matrixctl](operations.md) without the docker exec prefix.

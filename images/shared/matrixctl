@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+"""Operator commands for the two Matrix images."""
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import subprocess
+import sys
+import time
+
+from settings import regular_file, write
+
+ROOT = Path(__file__).resolve().parent
+ROLE = ROOT.name
+RUN = Path("/run") / ROLE
+SUITE = ROLE == "matrix-suite"
+VERSION = (ROOT / "version").read_text().strip()
+MAS = ["--config", str(RUN / "mas.json")]
+PG = ["runuser", "-u", "postgres", "--", "psql", "-XAt", "-v", "ON_ERROR_STOP=1", "-d", "mas", "-c"]
+PENDING = Path("/data/.initial-admin-pending")
+PASSWORD = Path("/data/secrets/initial-admin-password")
+
+
+def read(name):
+    return json.loads((RUN / name).read_text())
+
+
+def check(args, description):
+    if subprocess.run(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
+        raise SystemExit(f"{description} failed. Check service logs and /data/config.")
+    print(f"{description} OK", flush=True)
+
+
+def admin(prepare):
+    username = os.getenv("MATRIX_ADMIN_USERNAME", "")
+    if not read("mas.json").get("passwords", {}).get("enabled", True):
+        raise SystemExit("Local passwords disabled. Use matrixctl admin create for an OIDC mapping.")
+    if not re.fullmatch("[a-z0-9][a-z0-9._=-]{0,127}", username):
+        raise SystemExit("MATRIX_ADMIN_USERNAME requires a lowercase local username")
+    if prepare:
+        if Path("/data/postgres/PG_VERSION").exists() or Path("/data/.suite-initialized").exists():
+            raise SystemExit("Initial administrator requires a fresh installation")
+        if not PENDING.exists():
+            if PASSWORD.exists():
+                raise SystemExit("Refusing to overwrite initial-admin-password")
+            write(PENDING, username, durable=True)
+        if not PASSWORD.exists():
+            write(PASSWORD, secrets.token_urlsafe(32) + "\n", durable=True)
+        return
+    with regular_file(PENDING) as stream:
+        if stream.read().strip() != username:
+            raise SystemExit("Initial administrator username changed during bootstrap")
+    with regular_file(PASSWORD) as stream:
+        password = stream.read().strip()
+    if len(password) < 32:
+        raise SystemExit("Invalid initial administrator secret")
+    if subprocess.check_output(PG + ["SELECT EXISTS (SELECT FROM users)"], text=True).strip() != "f":
+        raise SystemExit("MAS already has users. Inspect accounts before removing .initial-admin-pending")
+    check(["mas-cli", "manage", "register-user", *MAS, "--admin", "--yes",
+           "--password=" + password, username], "Initial MAS administrator")
+    PENDING.unlink()
+    print("Retrieve /data/secrets/initial-admin-password privately, rotate it and delete the file.")
+
+
+def registrations():
+    # Run Synapse's own parser with its service permissions, including manual paths.
+    script = """
+import json
+from synapse.config.appservice import load_appservices
+with open('/run/matrix-suite/synapse.json') as f:
+    c = json.load(f)
+print(json.dumps([s.id for s in load_appservices(c['server_name'], c.get('app_service_config_files', []))]))
+"""
+    result = subprocess.run(["runuser", "-u", "matrix-synapse", "--", "python", "-c", script],
+                            capture_output=True, text=True)
+    if result.returncode:
+        raise SystemExit("Invalid application services. Check file permissions, IDs, tokens and namespaces.")
+    print("Application services:", json.dumps(json.loads(result.stdout)), flush=True)
+
+
+def config():
+    check(["nginx", "-t", "-c", str(RUN / "nginx.conf")], "nginx config")
+    if SUITE:
+        check(["mas-cli", "config", "check", *MAS], "MAS config")
+        check(["runuser", "-u", "matrix-synapse", "--", "python", "-m", "synapse.config",
+               "-c", str(RUN / "synapse.json")], "Synapse config")
+        if read("synapse.json").get("app_service_config_files"):
+            registrations()
+    else:
+        check(["runuser", "-u", "matrix-rtc", "--", "livekit-server", "--config",
+               str(RUN / "livekit.json"), "ports"], "LiveKit config")
+        if not read("livekit.json").get("keys"):
+            raise SystemExit("Missing LiveKit keys")
+
+
+def calls():
+    import base64
+    import hmac
+    import urllib.request
+    key, secret = next(iter(read("livekit.json")["keys"].items()))
+
+    def encode(data):
+        return base64.urlsafe_b64encode(data).rstrip(b"=")
+
+    def obj(value):
+        return encode(json.dumps(value).encode())
+
+    raw = obj({"alg": "HS256", "typ": "JWT"}) + b"." + obj(
+        {"iss": key, "exp": int(time.time()) + 45, "video": {"roomList": True}})
+    token = (raw + b"." + encode(hmac.digest(secret.encode(), raw, "sha256"))).decode()
+    request = urllib.request.Request("http://127.0.0.1:7880/twirp/livekit.RoomService/ListRooms",
+                                     data=b"{}", headers={"Authorization": "Bearer " + token,
+                                                         "Content-Type": "application/json"})
+    client = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    with client.open(request, timeout=5) as response:
+        rooms = json.load(response).get("rooms", [])
+    print("RTC rooms:", len(rooms), "participants:",
+          sum(int(room.get("num_participants", room.get("numParticipants", 0))) for room in rooms))
+
+
+def main(command):
+    health = [str(ROOT / "healthcheck")]
+    if command == "ready":
+        for _ in range(90):
+            if not subprocess.run(health + ["--starting"], capture_output=True).returncode:
+                if SUITE and PENDING.exists():
+                    admin(False)
+                print(f"{ROLE} {VERSION} ready. Run matrixctl doctor for diagnostics.", flush=True)
+                return
+            time.sleep(2)
+        raise SystemExit("Readiness timeout. Run matrixctl doctor.")
+    if command in ("status", "doctor"):
+        print(ROLE, VERSION, flush=True)
+        if command == "doctor":
+            config()
+            if not SUITE:
+                calls()
+        check(health, "Local service health")
+    elif command == "config check":
+        config()
+    elif command in ("backup", "backup verify", "restore"):
+        from snapshots import snapshot
+        snapshot(command, ROLE, VERSION)
+    elif not SUITE and command == "calls":
+        calls()
+    elif SUITE and command == "users list":
+        subprocess.run(PG + ["SELECT username FROM users ORDER BY username"], check=True)
+    elif SUITE and command == "admin create":
+        os.execvp("mas-cli", ["mas-cli", "manage", "register-user", *MAS, "--admin"])
+    elif SUITE and command == "prepare-admin":
+        admin(True)
+    elif SUITE and command == "bridges list":
+        registrations()
+    else:
+        print("matrixctl status | doctor | config check | backup | backup verify | restore |",
+              "users list | admin create | bridges list" if SUITE else "calls")
+        if command not in ("", "help", "--help"):
+            raise SystemExit(2)
+
+
+if __name__ == "__main__":
+    os.umask(0o077)
+    try:
+        main(" ".join(sys.argv[1:]))
+    except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:
+        raise SystemExit(f"matrixctl failed ({type(error).__name__}). Check permissions and service logs.") from None

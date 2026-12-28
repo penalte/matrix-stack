@@ -64,6 +64,33 @@ if suite:
         path = data / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("fixture")
+    synapse_file = config / "synapse.yaml"
+    saved = synapse_file.read_bytes()
+    os.environ["MATRIX_QR_LOGIN"] = "invalid"
+    configure("MATRIX_QR_LOGIN")
+    os.environ.update(MATRIX_QR_LOGIN="false", MATRIX_FEDERATION="false")
+    synapse_file.write_text("experimental_features: {msc4108_enabled: true}\n"
+                            "federation_domain_whitelist: [peer.example]\n"
+                            "app_service_config_files: [/data/manual.yaml]\n"
+                            "log_config: /data/custom.yaml\n")
+    configure()
+    merged = json.loads((runtime / "synapse.json").read_text())
+    assert merged["experimental_features"]["msc4108_enabled"]
+    assert merged["federation_domain_whitelist"] == ["peer.example"]
+    assert merged["log_config"] == "/data/custom.yaml"
+    assert merged["app_service_config_files"] == ["/data/manual.yaml", str(runtime / "rtc-registration.json")]
+    synapse_file.write_bytes(saved)
+    del os.environ["MATRIX_QR_LOGIN"], os.environ["MATRIX_FEDERATION"]
+    first = data / "appservices/first.yaml"
+    second = data / "appservices/second.yaml"
+    first.write_text("id: bridge\n")
+    configure("Invalid application service")
+    first.write_text("id: bridge\nurl: null\nas_token: private\nhs_token: secret\n"
+                     "sender_localpart: _bridge\nnamespaces: {}\n")
+    second.write_bytes(first.read_bytes())
+    configure("Duplicate application service")
+    second.unlink()
+    first.unlink()
     missing(data / "synapse/signing.key")
     for name in ("postgres/PG_VERSION", "postgres/global/pg_control", "secrets/mas-encryption",
                  "secrets/mas-rsa.pem", "secrets/rtc-as", "server-name"):

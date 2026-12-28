@@ -10,7 +10,7 @@ updates:
         patterns: ["*"]
 
   # Matrix and LiveKit components follow the ESS Community component set and are
-  # updated by hand. Dependabot refreshes the build and runtime base images only.
+  # checked by components.yml. Dependabot refreshes the build and runtime base images only.
   - package-ecosystem: docker
     directories:
       - /images/matrix-suite

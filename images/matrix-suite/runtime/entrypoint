@@ -17,6 +17,9 @@ python /opt/matrix-suite/configure.py
 unset MATRIX_OIDC_CLIENT_SECRET
 
 if [[ ! -s "$pg_data/PG_VERSION" ]]; then
+    if [[ -n "${MATRIX_ADMIN_USERNAME:-}" && ! -e /data/.suite-initialized ]]; then
+        matrixctl prepare-admin
+    fi
     runuser -u postgres -- "$pg_bin/initdb" -D "$pg_data" \
         --encoding=UTF8 --locale=C --auth-local=peer --auth-host=scram-sha-256
 fi
@@ -47,5 +50,6 @@ trap - EXIT TERM INT
 runuser -u matrix-synapse -- python -m synapse.app.homeserver \
     --config-path /run/matrix-suite/synapse.json --generate-keys
 printf '1\n' > /data/.suite-initialized
-nginx -t -c /run/matrix-suite/nginx.conf
+matrixctl config check
+matrixctl ready &
 exec /usr/bin/supervisord -n -c /run/matrix-suite/supervisord.conf

@@ -5,5 +5,6 @@ umask 077
 
 install -d -m 0755 /run/matrix-rtc
 python3 /opt/matrix-rtc/configure.py
-nginx -t -c /run/matrix-rtc/nginx.conf
+matrixctl config check
+matrixctl ready &
 exec /usr/bin/supervisord -n -c /run/matrix-rtc/supervisord.conf

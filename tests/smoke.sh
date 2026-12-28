@@ -26,7 +26,7 @@ rtc="$run-rtc"
 
 clean() {
     docker rm -f "$suite" "$rtc" >/dev/null 2>&1 || true
-    docker volume rm "$suite-data" "$rtc-data" >/dev/null 2>&1 || true
+    docker volume rm "$suite-data" "$rtc-data" "$suite-backup" "$suite-restored" "$rtc-backup" "$rtc-restored" >/dev/null 2>&1 || true
     docker network rm "$run" >/dev/null 2>&1 || true
 }
 trap clean EXIT
@@ -49,7 +49,7 @@ wait_healthy() {
 }
 
 start_suite() {
-    docker run -d --name "$suite" --network "$run" --volume "$suite-data:/data" \
+    docker run -d --name "$suite" --network "$run" --volume "$suite-data:/data" --volume "$suite-backup:/backup" \
         -p "127.0.0.1:$suite_port:8080" \
         -e MATRIX_SERVER_NAME=localhost -e "MATRIX_PUBLIC_URL=$suite_origin" \
         -e "MATRIX_RTC_URL=$rtc_origin" -e "MATRIX_RTC_INTERNAL_URL=http://$rtc:8080" \
@@ -58,7 +58,7 @@ start_suite() {
 }
 
 rtc_options=(
-    --network "$run" --volume "$rtc-data:/data" -p "127.0.0.1:$rtc_port:8080"
+    --network "$run" --volume "$rtc-data:/data" --volume "$rtc-backup:/backup" -p "127.0.0.1:$rtc_port:8080"
     -e MATRIX_SERVER_NAME=localhost -e "MATRIX_PUBLIC_URL=$suite_origin"
     -e "MATRIX_INTERNAL_URL=http://$suite:8080" -e "MATRIX_RTC_URL=$rtc_origin"
     -e MATRIX_RTC_NODE_IP=127.0.0.1 -e PUID=99 -e PGID=100
@@ -192,12 +192,26 @@ if missing=$(docker run --rm "${rtc_options[@]}" "$rtc_image" 2>&1); then
 fi
 [[ "$missing" == *'Copy /data/secrets/rtc-as from matrix-suite'* ]]
 
-start_suite
+start_suite -e MATRIX_ADMIN_USERNAME=firstadmin -e MATRIX_QR_LOGIN=true -e MATRIX_FEDERATION=false
+[[ $(docker exec "$suite" matrixctl users list) == firstadmin ]]
+[[ $(docker exec "$suite" stat -c '%u:%a' /data/secrets/initial-admin-password) == 0:600 ]]
+docker exec "$suite" python -c 'import json; c=json.load(open("/run/matrix-suite/synapse.json")); assert c["experimental_features"]["msc4108_enabled"] and c["federation_domain_whitelist"] == []'
 for name in rtc-as rtc-hs; do
     docker exec "$suite" cat "/data/secrets/$name" | docker run --rm -i --volume "$rtc-data:/data" \
         --entrypoint sh "$rtc_image" -c "umask 077 && cat > /data/secrets/$name"
 done
 start_rtc
+for container in "$suite" "$rtc"; do
+    image=$suite_image
+    if [[ "$container" == "$rtc" ]]; then image=$rtc_image; fi
+    docker exec "$container" matrixctl doctor
+    docker exec "$container" matrixctl backup
+    docker exec "$container" matrixctl backup verify
+    restore=(docker run --rm --volume "$container-backup:/backup:ro" --volume "$container-restored:/data"
+             --entrypoint matrixctl "$image" restore)
+    "${restore[@]}"
+    if "${restore[@]}"; then exit 1; fi
+done
 
 # A clean start logs no supervisor or Synapse configuration warnings.
 for container in "$suite" "$rtc"; do
@@ -306,9 +320,22 @@ docker exec "$suite" sh -c 'umask 077; install -d /data/secrets/overrides/synaps
 # The operator adds branding files directly to the data directory.
 docker exec --user 99:100 "$suite" sh -c 'printf "%s\n" "<svg xmlns=\"http://www.w3.org/2000/svg\"/>" > /data/branding/logo.svg && ln -s /run/matrix-suite/element.json /data/branding/linked.json'
 check_session
+docker exec -i "$suite" sh -c 'cat > /data/appservices/example.yaml' <<'YAML'
+id: smoke-bridge
+as_token: smoke-as
+hs_token: smoke-hs
+url: null
+sender_localpart: _smoke_bridge
+namespaces: {users: [], rooms: [], aliases: []}
+YAML
+docker exec "$suite" sh -c 'echo "app_service_config_files: []" >> /data/config/synapse.yaml'
 docker stop -t 60 "$suite" >/dev/null
 docker rm "$suite" >/dev/null
-start_suite -e MATRIX_WEB_CLIENT=sable
+start_suite -e MATRIX_WEB_CLIENT=sable -e MATRIX_ADMIN_USERNAME=ignoredadmin
+services=$(docker exec "$suite" matrixctl bridges list)
+[[ "$services" == *smoke-bridge* && "$services" == *lk-jwt-service* ]]
+[[ $(docker exec "$suite" matrixctl users list) != *ignoredadmin* ]]
+docker exec "$suite" rm /data/appservices/example.yaml
 [[ $(curl -fsS "$suite_origin/") == *Sable* ]]
 [[ $(curl -fsS "$suite_origin/config.json") == *'"homeserverList"'* ]]
 [[ $(curl -fsS "$suite_origin/login") == *Sable* ]]
@@ -320,6 +347,7 @@ check_session
 docker stop -t 60 "$suite" >/dev/null
 docker rm "$suite" >/dev/null
 start_suite
+[[ $(docker exec "$suite" matrixctl bridges list) != *smoke-bridge* ]]
 [[ $(curl -fsS "$suite_origin/auth/oauth2/keys.json") == "$keys" ]]
 [[ $(docker exec "$suite" stat -c '%u:%g:%a' /data/config/element-web.yaml) == '99:100:664' ]]
 [[ $(curl -fsS "$suite_origin/admin/instance.json") == *"$suite_origin/branding/logo.svg"* ]]

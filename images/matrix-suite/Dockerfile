@@ -47,7 +47,10 @@ LABEL org.opencontainers.image.title="PENALTE Matrix Suite" \
       org.opencontainers.image.licenses="AGPL-3.0-only"
 USER root
 # Keep the numeric accounts that existing appdata volumes already use.
-RUN apt-get update \
+# Our entrypoint uses runuser. Drop the upstream entrypoint's unused Go helper.
+RUN rm -f /usr/sbin/gosu \
+    && apt-get update \
+    && apt-get install -y --only-upgrade libzstd1 login.defs passwd \
     && apt-get install -y --no-install-recommends nginx openssl postgresql-17 supervisor \
     && rm -rf /var/lib/apt/lists/* \
     && test "$(id -u postgres):$(id -g postgres)" = "100:102" \
@@ -71,7 +74,9 @@ COPY docs/examples/synapse.yaml docs/examples/mas.yaml docs/examples/postgresql.
      docs/examples/ketesa.yaml docs/examples/element-admin.yaml /opt/matrix-suite/examples/
 RUN python -c "from pathlib import Path; assert all(not line.strip() or line.lstrip().startswith('#') for path in Path('/opt/matrix-suite/examples').iterdir() for line in path.read_text().splitlines()), 'Active setting in a configuration example'"
 COPY LICENSE /usr/share/doc/matrix-suite/LICENSE
-RUN chmod 0755 /opt/matrix-suite/entrypoint /opt/matrix-suite/healthcheck
+RUN ln -s /opt/matrix-suite/matrixctl /usr/local/bin/matrixctl \
+    && echo "$VERSION" > /opt/matrix-suite/version \
+    && chmod 0755 /opt/matrix-suite/matrixctl /opt/matrix-suite/entrypoint /opt/matrix-suite/healthcheck
 VOLUME ["/data"]
 EXPOSE 8080/tcp
 STOPSIGNAL SIGTERM

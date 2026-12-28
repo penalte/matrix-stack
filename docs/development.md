@@ -84,3 +84,11 @@ matrix-suite builds Ketesa from pinned source with [prepare-ketesa.mjs](../image
 matrix-rtc builds `lk-jwt-service` from source with a small patch, [`patch-lk-jwt-service.py`](../images/matrix-rtc/build/patch-lk-jwt-service.py). It keeps the public WebSocket URL in tokens while room management and the homeserver's federation API use separate addresses. If an upstream release adds these settings, remove the patch and rerun the smoke test.
 
 The persisted overrides and generated previews follow the model of [GitLab's Docker configuration](https://docs.gitlab.com/install/docker/configuration/) and [LinuxServer's SWAG](https://docs.linuxserver.io/images/docker-swag/).
+
+## Component review
+
+Check Matrix components runs daily at 05:21 UTC and on manual dispatch from main. The read-only job compares stable release tags and flags security keywords in release notes. Upstream MAS and ESS Community are review references. Review them in the job summary. Only a PENALTE MAS release can change the fork pin. Update the ESS reference in .github/components.py after review.
+
+For newer pins, the job resolves image digests or checksums the archive, updates the inventory, rebuilds both images and reruns the example generator, including native schema comparisons. Upstream drift or a broken customization stops the proposal. The smoke tests exercise the fork, patched RTC routing, account bootstrap and backup recovery. Inspect both Trivy reports and CycloneDX inventories in the workflow artifacts. Findings require review and do not automatically block publication.
+
+Only a successful candidate reaches the separate write job. It creates a deterministic updates branch and attempts a draft pull request. If GitHub blocks automated PRs, use the comparison link in the job summary. An optional COMPONENT_PR_TOKEN with pull-request write access can open drafts without changing repository-wide Actions permissions. No component job merges, publishes or deploys.

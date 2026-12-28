@@ -16,6 +16,7 @@ import sys
 
 import yaml
 
+from registrations import configure_registrations
 from environment import origin, proxy_trust, require_separate_hosts, server_name, turn_server, warn
 from settings import (
     CONFIG, apply_config_owner, editable_directory, prepare_config, prepare_secrets,
@@ -251,6 +252,15 @@ def main():
         "rc_delayed_event_mgmt": {"per_second": 1, "burst_count": 20},
         "rc_message": {"per_second": 0.5, "burst_count": 30},
     }
+    runtime_config("logging.json", {
+        "version": 1, "disable_existing_loggers": False,
+        "formatters": {"standard": {"format": "%(asctime)s %(name)s %(levelname)s %(message)s"}},
+        "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "standard"}},
+        "root": {"level": "INFO", "handlers": ["console"]},
+        "loggers": {name: {"level": "WARNING"} for name in
+                    ("synapse.access.http", "synapse.util.httpresourcetree")},
+    }, "matrix-synapse")
+    synapse["log_config"] = str(RUNTIME / "logging.json")
     well_known_client = {"m.homeserver": {"base_url": public.url}}
 
     if rtc:
@@ -326,7 +336,19 @@ def main():
         if logout != "do_nothing":
             mas["upstream_oauth2"]["providers"][0]["on_backchannel_logout"] = logout
 
-    synapse = resolve("synapse.yaml", synapse)
+    for key in ("MATRIX_QR_LOGIN", "MATRIX_FEDERATION"):
+        choice = os.environ.get(key) or "inherit"
+        if choice not in ("inherit", "true", "false"):
+            raise SystemExit(f"{key} must be inherit, true or false")
+        if key == "MATRIX_QR_LOGIN" and choice != "inherit":
+            synapse["experimental_features"]["msc4108_enabled"] = choice == "true"
+        if key == "MATRIX_FEDERATION" and choice == "false":
+            synapse["federation_domain_whitelist"] = []
+    synapse = resolve("synapse.yaml", synapse,
+                      finalize=lambda config: configure_registrations(config, RUNTIME, bool(rtc)))
+    features = synapse.get("experimental_features", {})
+    if features.get("msc4108_enabled") and features.get("msc4108_delegation_endpoint") is not None:
+        raise SystemExit("Set MATRIX_QR_LOGIN=inherit when delegating MSC4108 in synapse.yaml")
     mas = resolve("mas.yaml", mas)
     providers = (mas.get("upstream_oauth2") or {}).get("providers") or []
     enabled = [p for p in providers if isinstance(p, dict) and p.get("enabled", True) is True]

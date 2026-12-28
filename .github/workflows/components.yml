@@ -1,0 +1,93 @@
+name: Check Matrix components
+on:
+  schedule:
+    - cron: '21 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: matrix-component-review
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+      branch: ${{ steps.diff.outputs.branch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Review component releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          python3 .github/components.py | tee "$GITHUB_STEP_SUMMARY"
+      - id: diff
+        run: |
+          if ! git diff --quiet; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "branch=updates/matrix-$(git diff images | sha256sum | cut -c1-12)" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build candidates and check native schemas, patches and upgrades
+        if: steps.diff.outputs.changed
+        run: |
+          set -e
+          sudo apt-get update && sudo apt-get install -y python3-yaml
+          python3 tests/check-templates.py
+          for image in matrix-suite matrix-rtc; do
+            docker build -f "images/$image/Dockerfile" -t "$image:ci" .
+          done
+          MATRIX_SUITE_IMAGE=matrix-suite:ci python3 docs/examples/generate.py
+          docker build -f images/matrix-suite/Dockerfile -t matrix-suite:ci .
+          docker build -f images/matrix-rtc/Dockerfile -t matrix-rtc:ci .
+          bash tests/smoke.sh matrix-suite:ci matrix-rtc:ci
+          bash .github/scan.sh
+          git diff --check
+          git diff -- README.md CHANGELOG.md docs/examples images/*/Dockerfile > components.patch
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: steps.diff.outputs.changed
+        with:
+          name: component-review
+          path: |
+            components.patch
+            reports/
+          if-no-files-found: error
+
+  propose:
+    needs: check
+    if: needs.check.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      BRANCH: ${{ needs.check.outputs.branch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: component-review
+      - name: Propose tested changes for human review
+        env:
+          GH_TOKEN: ${{ secrets.COMPONENT_PR_TOKEN || github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$BRANCH" =~ ^updates/matrix-[0-9a-f]{12}$ ]]
+          if ! git ls-remote --exit-code origin "refs/heads/$BRANCH"; then
+            git switch -c "$BRANCH"
+            git apply --index components.patch
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Update pinned Matrix components'
+            git push origin "$BRANCH"
+          fi
+          if [[ -z $(gh pr list --head "$BRANCH" --state all --json number --jq '.[].number') ]]; then
+            echo "[Open a draft pull request]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$BRANCH?expand=1)" >> "$GITHUB_STEP_SUMMARY"
+            gh pr create --draft --head "$BRANCH" --base main --title 'Update pinned Matrix components' \
+              --body "Review the changelog, generated examples and security reports from $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. Verify the MAS fork and RTC routing before merging." || {
+                echo "::warning::Could not open a draft. Use the comparison link in the job summary."
+              }
+          fi

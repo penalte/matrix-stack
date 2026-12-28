@@ -89,8 +89,7 @@ SYNAPSE_MANAGED = {
     "signing_key_path": "/data/synapse/signing.key",
     "macaroon_secret_key": "secrets/synapse-macaroon",
     "media_store_path": "/data/synapse/media",
-    "app_service_config_files": "calls, when MATRIX_RTC_URL is set. To add a bridge, also list "
-                                "/run/matrix-suite/rtc-registration.json, because lists replace the default",
+    "app_service_config_files": "RTC and /data/appservices/*.yaml are added to any manual list",
     "matrix_rtc": "calls, when MATRIX_RTC_URL is set",
     "turn_uris": "MATRIX_TURN_HOST and its ports",
     "turn_shared_secret": "secrets/turn, with MATRIX_TURN_HOST",

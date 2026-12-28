@@ -9,6 +9,14 @@ Record both image versions and save the current settings privately. Stop both co
 
 Check both containers are healthy and [verify chat and calls](deployment.md#7-verify). If a migration prevents using the previous version, restore the matching pre-upgrade data and settings before starting the previous images. Restoring a backup loses changes made since the backup.
 
+## 0.2.8 to 0.3.0
+
+Keep your existing environment and volumes. Both image tags move together. No component version, database major, selected web client, authentication fork or OIDC default changes. QR and federation selectors default to inherit. Explicit Synapse settings win. Custom log_config remains supported. The default logging configuration reduces routine HTTP access and resource registration messages.
+
+Inspect /data/appservices before upgrading. Suite makes that directory root-only and loads every *.yaml registration there. Remove stale copies or duplicate registrations before starting. Manual lists keep the required RTC registration. Existing accounts are unchanged. Leave MATRIX_ADMIN_USERNAME unset for upgrades.
+
+Check both services with [matrixctl doctor](operations.md), verify the selected web and admin clients, branding, an existing session, login, calls and application services. Keep your stopped backup until verified.
+
 ## 0.2.7 to 0.2.8
 
 Upgrade both images together. Back up both data directories and keep the previous image digests. The update retains existing configuration files and does not change the default client, admin interface or OIDC session policy.

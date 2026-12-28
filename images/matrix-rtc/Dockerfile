@@ -38,7 +38,9 @@ COPY --from=authorizer /work/target/release/lk-jwt-service /usr/local/bin/lk-jwt
 COPY images/shared/ /opt/matrix-rtc/
 COPY images/matrix-rtc/runtime/ /opt/matrix-rtc/
 COPY LICENSE /usr/share/doc/matrix-rtc/LICENSE
-RUN chmod 0755 /opt/matrix-rtc/entrypoint /opt/matrix-rtc/healthcheck
+RUN ln -s /opt/matrix-rtc/matrixctl /usr/local/bin/matrixctl \
+    && echo "$VERSION" > /opt/matrix-rtc/version \
+    && chmod 0755 /opt/matrix-rtc/matrixctl /opt/matrix-rtc/entrypoint /opt/matrix-rtc/healthcheck
 VOLUME ["/data"]
 EXPOSE 8080/tcp 30001/tcp 30002/udp
 STOPSIGNAL SIGTERM

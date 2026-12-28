@@ -44,9 +44,9 @@ flowchart LR
 
 Both images are released together under one version. Always run the same tag on both.
 
-**Release `0.2.8` includes security fixes for Synapse, MAS and Element Web.** It also updates Sable, both administration interfaces and LiveKit. Review [the upgrade notes](docs/upgrading.md#027-to-028) before upgrading both images together.
+**Release `0.3.0` adds [matrixctl](docs/operations.md), bridge registration, optional first-admin creation and verified backups.** Check [the upgrade notes](docs/upgrading.md#028-to-030) before upgrading both images together.
 
-- `X.Y.Z` tags, such as `0.2.8`, are releases and never change.
+- `X.Y.Z` tags, such as `0.3.0`, are releases and never change.
 - `latest` is a movable tag. A release or rollback can change its target, so update both images together and read [Upgrading](docs/upgrading.md) first.
 - `edge` is the most recent published build of `main`. Each published build is also tagged with its commit SHA.
 - The images are built for `linux/amd64`.

@@ -4,6 +4,24 @@ All notable changes to this project are documented here. Both images share one v
 
 ## Unreleased
 
+## 0.3.0 - 2026-12-28
+
+### Security review
+
+- Remove the inherited gosu helper and refresh system packages in Suite. Trivy reports remaining high-severity dependencies. It flags [libxml2 CVE-2026-6653](https://security-tracker.debian.org/tracker/CVE-2026-6653) as critical. Debian lists the Trixie package as affected and classifies this as a minor issue. See the image-reports workflow artifact for the build-specific inventory.
+
+### Added
+
+- [matrixctl](docs/operations.md) for health, configuration, local accounts, registrations, LiveKit room counts and verified backup and restore on both hosts.
+- Automatic Synapse bridge registration from /data/appservices, preserving RTC and manual registrations.
+- Optional first-run MAS administrator and QR and federation selectors in Compose and Unraid.
+- Daily component reviews, candidate builds, security reports and CycloneDX inventories for both images.
+
+### Changed
+
+- Validate native configuration at startup, report readiness and reduce routine Synapse log traffic. Keep custom logging and explicit YAML overrides.
+- Retain the component versions and PENALTE authentication fork from 0.2.8. Review [upgrade precautions](docs/upgrading.md#028-to-030) before restarting.
+
 ## 0.2.8 - 2026-12-28
 
 ### Security

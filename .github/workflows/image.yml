@@ -53,7 +53,7 @@ jobs:
             CHANGELOG.md > release-notes.md
       - name: Lint scripts and templates
         run: |
-          python3 -m py_compile images/shared/*.py images/*/runtime/configure.py images/matrix-rtc/build/*.py tests/*.py
+          python3 -m py_compile .github/components.py images/shared/matrixctl images/shared/*.py images/*/runtime/configure.py images/matrix-rtc/build/*.py tests/*.py
           shellcheck --severity=warning images/*/runtime/entrypoint images/*/runtime/healthcheck tests/smoke.sh
           python3 tests/check-templates.py
           python3 tests/check-publish.py
@@ -65,6 +65,13 @@ jobs:
           done
       - name: Run the smoke test
         run: bash tests/smoke.sh matrix-suite:ci matrix-rtc:ci
+      - name: Generate CycloneDX SBOMs and Trivy vulnerability reports
+        run: bash .github/scan.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-reports
+          path: reports/
+          if-no-files-found: error
       - name: Save the tested images
         if: env.PUBLISH == 'true'
         run: docker save matrix-suite:ci matrix-rtc:ci -o images.tar
@@ -75,6 +82,7 @@ jobs:
           path: |
             images.tar
             release-notes.md
+            reports/*.cdx.json
           compression-level: 0
           retention-days: 1
           if-no-files-found: error
@@ -114,7 +122,8 @@ jobs:
           registry="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
           # Release pages do not resolve repository-relative links.
           sed -i "s#](docs/#](https://github.com/$GITHUB_REPOSITORY/blob/v$RELEASE_VERSION/docs/#g" release-notes.md
+          # shellcheck disable=SC2016
           printf '\n### Images\n\n- `%s/matrix-suite:%s`\n- `%s/matrix-rtc:%s`\n' \
             "$registry" "$RELEASE_VERSION" "$registry" "$RELEASE_VERSION" >> release-notes.md
-          gh release create "v$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+          gh release create "v$RELEASE_VERSION" reports/*.cdx.json --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "$RELEASE_VERSION" --notes-file release-notes.md

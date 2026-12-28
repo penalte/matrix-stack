@@ -5,7 +5,7 @@ name: matrix-rtc
 
 services:
   matrix-rtc:
-    image: ${MATRIX_IMAGE:-ghcr.io/penalte/matrix-rtc:0.2.8}
+    image: ${MATRIX_IMAGE:-ghcr.io/penalte/matrix-rtc:0.3.0}
     container_name: matrix-rtc
     env_file: .env
     environment:
@@ -18,5 +18,7 @@ services:
       - "30002:30002/udp"
     volumes:
       - "${MATRIX_DATA_PATH:-./data}:/data"
+      # Optional private destination for matrixctl backup. Use an empty directory.
+      # - /srv/backups/matrix-rtc:/backup
     stop_grace_period: 30s
     restart: unless-stopped

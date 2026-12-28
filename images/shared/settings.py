@@ -269,7 +269,7 @@ def resolve_value(name, value, allow_secrets):
         raise SystemExit(f"Override secret {path} is missing") from None
 
 
-def resolve(name, defaults, *, locked=(), forbidden=()):
+def resolve(name, defaults, *, locked=(), forbidden=(), finalize=None):
     """Validate managed settings before publishing the merged preview.
 
     A tuple path descends into a mapping without splitting literal dotted keys.
@@ -289,6 +289,8 @@ def resolve(name, defaults, *, locked=(), forbidden=()):
     if not isinstance(override, dict) or any(not isinstance(key, str) for key in override):
         raise SystemExit(f"{path} must contain a mapping with named settings")
     merged = merge(defaults, override)
+    if finalize:
+        finalize(merged)
     resolved = resolve_value(name, merged, name not in PUBLIC_OVERRIDES)
     for key in forbidden:
         if key in override:
