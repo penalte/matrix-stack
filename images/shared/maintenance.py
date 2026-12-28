@@ -1,0 +1,102 @@
+"""Opt-in maintenance under the existing supervisor."""
+from datetime import datetime, timezone
+import fcntl
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+import time
+
+from snapshots import TARGET, check_mounts, snapshot
+
+
+def metrics_enabled():
+    value = os.getenv("MATRIX_METRICS") or "false"
+    if value not in ("true", "false"):
+        raise SystemExit("MATRIX_METRICS must be true or false")
+    return value == "true"
+
+
+def schedule():
+    when = os.getenv("MATRIX_BACKUP_TIME", "")
+    if when and not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", when):
+        raise SystemExit("MATRIX_BACKUP_TIME must be HH:MM UTC or empty")
+    keep = os.getenv("MATRIX_BACKUP_KEEP") or "7"
+    if not keep.isdecimal() or not 1 <= int(keep) <= 365:
+        raise SystemExit("MATRIX_BACKUP_KEEP must be 1 through 365")
+    return when, int(keep)
+
+
+def supervisor_config(config):
+    if not schedule()[0]:
+        return config
+    if not TARGET.is_mount():
+        raise SystemExit("Scheduled backups require a separate /backup mount")
+    return config + """
+[program:matrix-backup]
+command=/usr/local/bin/matrixctl scheduler
+priority=90
+autorestart=true
+stopasgroup=true
+killasgroup=true
+redirect_stderr=true
+stdout_logfile=/dev/stdout
+stdout_logfile_maxbytes=0
+"""
+
+
+def rotate(role, version):
+    check_mounts()
+    parent = TARGET / ("scheduled-" + role)
+    parent.mkdir(mode=0o700, exist_ok=True)
+    if parent.is_symlink() or parent.stat().st_uid != 0 or parent.stat().st_mode & 0o077:
+        raise SystemExit("Scheduled directory must be private and root-owned")
+    with os.fdopen(os.open(parent / ".lock", os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600), "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        now = datetime.now(timezone.utc)
+        target = parent / now.strftime("%Y%m%dT%H%M%S%fZ")
+        stage = Path(tempfile.mkdtemp(dir=parent))
+        try:
+            snapshot("backup", role, version, stage)
+            snapshot("backup verify", role, version, stage)
+            (stage / ".scheduled").write_text(role)
+            stage.rename(target)
+        finally:
+            if stage.exists():
+                shutil.rmtree(stage)
+        print("Verified scheduled backup", target, flush=True)
+        managed = []
+        for path in sorted(parent.iterdir(), reverse=True):
+            if path.is_symlink() or not re.fullmatch(r"\d{8}T\d{12}Z", path.name) or not path.is_dir():
+                continue
+            if {p.name for p in path.iterdir()} != {".scheduled", role + ".json", role + ".tar"}:
+                continue
+            marker = path / ".scheduled"
+            if not marker.is_symlink() and marker.read_text() == role:
+                managed.append(path)
+        # Always keep the just-verified copy, even after a clock correction.
+        others = [path for path in managed if path != target]
+        for path in others[schedule()[1] - 1:]:
+            shutil.rmtree(path)
+
+
+def scheduler(root, role, version):
+    when, _ = schedule()
+    if not when:
+        raise SystemExit("No backup time configured")
+    while True:
+        now = datetime.now(timezone.utc)
+        parent = TARGET / ("scheduled-" + role)
+        if now.strftime("%H:%M") >= when and not any(parent.glob(now.strftime("%Y%m%dT") + "*Z/.scheduled")):
+            try:
+                if subprocess.run([root / "healthcheck"], capture_output=True).returncode:
+                    time.sleep(30)
+                    continue
+                rotate(role, version)
+            except (Exception, SystemExit) as exc:
+                print(f"Scheduled backup failed ({type(exc).__name__}). Retrying in 15 minutes.", flush=True)
+                time.sleep(900)
+                continue
+        time.sleep(45)

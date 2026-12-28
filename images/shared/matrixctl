@@ -119,6 +119,21 @@ def calls():
           sum(int(room.get("num_participants", room.get("numParticipants", 0))) for room in rooms))
 
 
+def stats():
+    if SUITE:
+        for db, table, label in (("mas", "users", "MAS users"), ("synapse", "rooms", "Known rooms")):
+            query = f"SELECT count(*), pg_size_pretty(pg_database_size(current_database())) FROM {table}"
+            count, size = subprocess.check_output(PG[:-2] + [db, "-c", query], text=True).strip().split("|")
+            print(label, count, db, "database", size)
+        media = Path(read("synapse.json")["media_store_path"])
+        if media.is_dir():
+            print("Media", subprocess.check_output(["du", "-sh", "--", media], text=True).split()[0])
+    else:
+        calls()
+    disk = os.statvfs("/data")
+    print("Data volume available GiB", round(disk.f_bavail * disk.f_frsize / 2**30, 2))
+
+
 def main(command):
     health = [str(ROOT / "healthcheck")]
     if command == "ready":
@@ -130,13 +145,38 @@ def main(command):
                 return
             time.sleep(2)
         raise SystemExit("Readiness timeout. Run matrixctl doctor.")
-    if command in ("status", "doctor"):
+    if command == "stats":
+        stats()
+    elif command == "scheduler":
+        from maintenance import scheduler
+        scheduler(ROOT, ROLE, VERSION)
+    elif command == "backup rotate":
+        from maintenance import rotate
+        check(health, "Local service health")
+        rotate(ROLE, VERSION)
+    elif SUITE and sys.argv[1:2] == ["tokens"]:
+        from invitations import manage
+        manage(sys.argv[2:], MAS)
+    elif command == "preflight":
+        from preflight import stage, templates
+        stage(ROOT, RUN, check)
+        config()
+        if SUITE:
+            templates(read("mas.json"), check)
+        print(f"{ROLE} {VERSION} offline configuration preflight passed")
+    elif SUITE and command == "templates check":
+        from preflight import templates
+        templates(read("mas.json"), check)
+    elif command in ("status", "doctor", "doctor public"):
         print(ROLE, VERSION, flush=True)
-        if command == "doctor":
+        if command.startswith("doctor"):
             config()
             if not SUITE:
                 calls()
         check(health, "Local service health")
+        if command == "doctor public":
+            from diagnostics import public_checks
+            public_checks()
     elif command == "config check":
         config()
     elif command in ("backup", "backup verify", "restore"):
@@ -153,8 +193,8 @@ def main(command):
     elif SUITE and command == "bridges list":
         registrations()
     else:
-        print("matrixctl status | doctor | config check | backup | backup verify | restore |",
-              "users list | admin create | bridges list" if SUITE else "calls")
+        print("matrixctl status | stats | doctor [public] | preflight | config check | backup [verify|rotate] | restore |",
+              "users list | admin create | bridges list | templates check | tokens create|list|revoke" if SUITE else "calls")
         if command not in ("", "help", "--help"):
             raise SystemExit(2)
 

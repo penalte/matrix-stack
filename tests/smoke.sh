@@ -25,7 +25,7 @@ suite="$run-suite"
 rtc="$run-rtc"
 
 clean() {
-    docker rm -f "$suite" "$rtc" >/dev/null 2>&1 || true
+    docker rm -f "$suite" "$rtc" "$suite-preflight" >/dev/null 2>&1 || true
     docker volume rm "$suite-data" "$rtc-data" "$suite-backup" "$suite-restored" "$rtc-backup" "$rtc-restored" >/dev/null 2>&1 || true
     docker network rm "$run" >/dev/null 2>&1 || true
 }
@@ -61,7 +61,7 @@ rtc_options=(
     --network "$run" --volume "$rtc-data:/data" --volume "$rtc-backup:/backup" -p "127.0.0.1:$rtc_port:8080"
     -e MATRIX_SERVER_NAME=localhost -e "MATRIX_PUBLIC_URL=$suite_origin"
     -e "MATRIX_INTERNAL_URL=http://$suite:8080" -e "MATRIX_RTC_URL=$rtc_origin"
-    -e MATRIX_RTC_NODE_IP=127.0.0.1 -e PUID=99 -e PGID=100
+    -e MATRIX_RTC_NODE_IP=127.0.0.1 -e MATRIX_METRICS=true -e MATRIX_BACKUP_KEEP=2 -e PUID=99 -e PGID=100
 )
 
 start_rtc() {
@@ -192,7 +192,7 @@ if missing=$(docker run --rm "${rtc_options[@]}" "$rtc_image" 2>&1); then
 fi
 [[ "$missing" == *'Copy /data/secrets/rtc-as from matrix-suite'* ]]
 
-start_suite -e MATRIX_ADMIN_USERNAME=firstadmin -e MATRIX_QR_LOGIN=true -e MATRIX_FEDERATION=false
+start_suite -e MATRIX_METRICS=true -e MATRIX_ADMIN_USERNAME=firstadmin -e MATRIX_QR_LOGIN=true -e MATRIX_FEDERATION=false
 [[ $(docker exec "$suite" matrixctl users list) == firstadmin ]]
 [[ $(docker exec "$suite" stat -c '%u:%a' /data/secrets/initial-admin-password) == 0:600 ]]
 docker exec "$suite" python -c 'import json; c=json.load(open("/run/matrix-suite/synapse.json")); assert c["experimental_features"]["msc4108_enabled"] and c["federation_domain_whitelist"] == []'
@@ -201,10 +201,26 @@ for name in rtc-as rtc-hs; do
         --entrypoint sh "$rtc_image" -c "umask 077 && cat > /data/secrets/$name"
 done
 start_rtc
+# Scrape from the other container, keeping the normal public routes separate.
+docker exec "$rtc" curl -fsS "http://$suite:9090/_synapse/metrics" | grep 'synapse_http_server_requests_received_total' >/dev/null
+docker exec "$rtc" curl -fsS "http://$suite:9091/metrics" | grep 'http_server_duration_count' >/dev/null
+docker exec "$suite" curl -fsS "http://$rtc:9092/metrics" | grep 'livekit_room_total' >/dev/null
+[[ $(status GET "$rtc_origin/metrics") == 404 ]]
+[[ $(status GET "$suite_origin/_synapse/metrics") != 200 ]]
+docker exec "$suite" matrixctl templates check
+docker exec "$suite" matrixctl tokens create --expires-in 300 >/dev/null 2>&1
+for attempt in 1 2 3; do
+    docker exec "$rtc" matrixctl backup rotate
+done
+[[ $(docker exec "$rtc" sh -c 'find /backup/scheduled-matrix-rtc -name .scheduled | wc -l') == 2 ]]
 for container in "$suite" "$rtc"; do
     image=$suite_image
     if [[ "$container" == "$rtc" ]]; then image=$rtc_image; fi
     docker exec "$container" matrixctl doctor
+    docker exec "$container" matrixctl stats
+    docker run --rm --network none --tmpfs /data --tmpfs /run -v "$container-data:/source:ro" \
+        -e MATRIX_SERVER_NAME=localhost -e "MATRIX_PUBLIC_URL=$suite_origin" -e "MATRIX_RTC_URL=$rtc_origin" \
+        -e MATRIX_RTC_NODE_IP=127.0.0.1 -e MATRIX_METRICS=true --entrypoint matrixctl "$image" preflight
     docker exec "$container" matrixctl backup
     docker exec "$container" matrixctl backup verify
     restore=(docker run --rm --volume "$container-backup:/backup:ro" --volume "$container-restored:/data"
@@ -212,6 +228,24 @@ for container in "$suite" "$rtc"; do
     "${restore[@]}"
     if "${restore[@]}"; then exit 1; fi
 done
+
+# Exercise the host helper and template failure path against the disposable restore.
+docker run -d --name "$suite-preflight" --network none -v "$suite-restored:/data" \
+    -e MATRIX_SERVER_NAME=localhost -e "MATRIX_PUBLIC_URL=$suite_origin" -e "MATRIX_RTC_URL=$rtc_origin" \
+    --entrypoint sleep "$suite_image" 300 >/dev/null
+docker exec "$suite-preflight" sh -ec '
+    cp -a /usr/local/share/mas-cli/templates /data/custom
+    printf "\ntemplates: {path: /data/custom/}\n" >> /data/config/mas.yaml
+'
+"${PYTHON:-python3}" deploy/preflight.py "$suite-preflight" "$suite_image"
+docker exec "$suite-preflight" sh -c 'printf "{{ broken" >/data/custom/pages/index.html'
+if failure=$("${PYTHON:-python3}" deploy/preflight.py "$suite-preflight" "$suite_image" 2>&1); then
+    echo "Preflight accepted an invalid MAS template" >&2
+    exit 1
+fi
+[[ "$failure" == *"MAS template rendering failed"* ]]
+docker exec "$suite-preflight" grep -Fxq '{{ broken' /data/custom/pages/index.html
+docker rm -f "$suite-preflight" >/dev/null
 
 # A clean start logs no supervisor or Synapse configuration warnings.
 for container in "$suite" "$rtc"; do
@@ -332,6 +366,10 @@ docker exec "$suite" sh -c 'echo "app_service_config_files: []" >> /data/config/
 docker stop -t 60 "$suite" >/dev/null
 docker rm "$suite" >/dev/null
 start_suite -e MATRIX_WEB_CLIENT=sable -e MATRIX_ADMIN_USERNAME=ignoredadmin
+if docker exec "$suite" curl -fsS http://127.0.0.1:9091/metrics >/dev/null 2>&1; then
+    echo "MAS metrics unexpectedly enabled" >&2
+    exit 1
+fi
 services=$(docker exec "$suite" matrixctl bridges list)
 [[ "$services" == *smoke-bridge* && "$services" == *lk-jwt-service* ]]
 [[ $(docker exec "$suite" matrixctl users list) != *ignoredadmin* ]]

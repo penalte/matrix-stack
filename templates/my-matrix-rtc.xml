@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Container version="2">
   <Name>matrix-rtc</Name>
-  <Repository>ghcr.io/penalte/matrix-rtc:0.3.0</Repository>
+  <Repository>ghcr.io/penalte/matrix-rtc:0.3.1</Repository>
   <Registry>https://github.com/penalte/matrix-stack/pkgs/container/matrix-rtc</Registry>
   <Network>bridge</Network>
   <MyIP/>
@@ -31,4 +31,7 @@
   <Config Name="TURN host" Target="MATRIX_TURN_HOST" Default="" Mode="" Description="Optional coturn server for clients behind strict firewalls. Put its shared secret in appdata/secrets/turn." Type="Variable" Display="advanced" Required="false" Mask="false"/>
   <Config Name="TURN UDP port" Target="MATRIX_TURN_UDP_PORT" Default="" Mode="" Description="Optional coturn UDP port, such as 3478." Type="Variable" Display="advanced" Required="false" Mask="false"/>
   <Config Name="TURN TLS port" Target="MATRIX_TURN_TLS_PORT" Default="" Mode="" Description="Optional coturn TLS port, such as 5349." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="Prometheus metrics" Target="MATRIX_METRICS" Default="false|true" Mode="" Description="Enable native metrics on a private Docker network only. See monitoring guide." Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
+  <Config Name="Daily backup UTC" Target="MATRIX_BACKUP_TIME" Default="" Mode="" Description="Optional HH:MM UTC. Add a private /backup path first." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="Scheduled backups to keep" Target="MATRIX_BACKUP_KEEP" Default="7" Mode="" Description="Keep 1 to 365 verified scheduled archives." Type="Variable" Display="advanced" Required="false" Mask="false">7</Config>
 </Container>

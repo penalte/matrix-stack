@@ -107,7 +107,7 @@ SYNAPSE_UNAVAILABLE = {
     "modules": "modules need Python packages the image does not include",
     "manhole": "it needs a listener the container does not expose",
     "manhole_settings": "it needs a listener the container does not expose",
-    "enable_metrics": "it needs a metrics listener the container does not expose",
+    "enable_metrics": "MATRIX_METRICS configures the native listener",
     "use_frozen_dicts": "it is a development setting",
 }
 

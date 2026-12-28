@@ -13,6 +13,7 @@ import re
 import secrets
 import shlex
 
+from maintenance import metrics_enabled
 from environment import ip_address, origin, require_separate_hosts, server_name, turn_server
 from settings import apply_config_owner, prepare_config, prepare_secrets, render_native, require_persisted, resolve, secret, write
 
@@ -58,6 +59,8 @@ def main():
         "room": {"auto_create": False},
         "webhook": {"api_key": LIVEKIT_KEY, "urls": ["http://127.0.0.1:8090/sfu_webhook"]},
     }
+    if metrics_enabled():
+        livekit["prometheus"] = {"port": 19092}
     if node_ip:
         livekit["rtc"].update({"node_ip": node_ip, "use_external_ip": False})
     if turn:
@@ -67,7 +70,8 @@ def main():
             {"host": turn.host, "port": port, "protocol": protocol, "secret_file": str(RUNTIME / "turn")}
             for protocol, port in turn.relays
         ]
-    runtime_config("livekit.json", resolve("livekit.yaml", livekit), "matrix-rtc")
+    livekit = resolve("livekit.yaml", livekit)
+    runtime_config("livekit.json", livekit, "matrix-rtc")
 
     # lk-jwt-service reads only the two tokens from its registration file.
     write(RUNTIME / "livekit-key", api_secret, "matrix-rtc-auth")
@@ -91,6 +95,21 @@ def main():
     ), "matrix-rtc-auth")
 
     nginx = render_native("nginx.conf", "/opt/matrix-rtc/nginx.conf", {"@SCHEME@": rtc.scheme})
+    # LiveKit shares bind_addresses between signaling and metrics. Keep both
+    # loopback-only and expose just the scrape path through a separate listener.
+    metrics = ""
+    if metrics_enabled():
+        if "include /run/matrix-rtc/metrics.conf;" not in nginx:
+            raise SystemExit("Add include /run/matrix-rtc/metrics.conf; to the nginx http block")
+        if livekit.get("prometheus", {}).get("port") != 19092:
+            raise SystemExit("Use port 19092 in livekit.yaml with MATRIX_METRICS=true")
+        metrics = """server {
+    listen 9092;
+    location = /metrics { proxy_pass http://127.0.0.1:19092/metrics; }
+    location / { return 404; }
+}
+"""
+    write(RUNTIME / "metrics.conf", metrics)
     write(RUNTIME / "nginx.conf", nginx)
     write(RUNTIME / "nginx-extra.conf", render_native("nginx-extra.conf", "/opt/matrix-rtc/nginx-extra.conf"))
     write(RUNTIME / "supervisord.conf", render_native("supervisord.conf", "/opt/matrix-rtc/supervisord.conf"))

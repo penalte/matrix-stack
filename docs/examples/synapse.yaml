@@ -40,7 +40,7 @@
 ##   use_frozen_dicts: it is a development setting
 ##   manhole: it needs a listener the container does not expose
 ##   manhole_settings: it needs a listener the container does not expose
-##   enable_metrics: it needs a metrics listener the container does not expose
+##   enable_metrics: MATRIX_METRICS configures the native listener
 ##
 ## Left out, because Synapse refuses them alongside MAS:
 ##   enable_registration_captcha, enable_registration, enable_3pid_changes, session_lifetime,

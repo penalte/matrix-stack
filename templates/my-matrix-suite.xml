@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Container version="2">
   <Name>matrix-suite</Name>
-  <Repository>ghcr.io/penalte/matrix-suite:0.3.0</Repository>
+  <Repository>ghcr.io/penalte/matrix-suite:0.3.1</Repository>
   <Registry>https://github.com/penalte/matrix-stack/pkgs/container/matrix-suite</Registry>
   <Network>bridge</Network>
   <MyIP/>
@@ -40,4 +40,7 @@
   <Config Name="Initial administrator" Target="MATRIX_ADMIN_USERNAME" Default="" Mode="" Description="Optional local username for a fresh database only. Read secrets/initial-admin-password privately." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
   <Config Name="Fresh OIDC login" Target="MATRIX_OIDC_FORCE_REAUTH" Default="false|true" Mode="" Description="Require a new provider sign-in before OAuth and compatibility SSO approvals. Configure reauthentication at the provider too." Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
   <Config Name="OIDC back-channel logout" Target="MATRIX_OIDC_BACKCHANNEL_LOGOUT" Default="do_nothing|logout_browser_only|logout_all" Mode="" Description="Choose which associated sessions to end on signed logout notifications from the provider." Type="Variable" Display="advanced" Required="false" Mask="false">do_nothing</Config>
+  <Config Name="Prometheus metrics" Target="MATRIX_METRICS" Default="false|true" Mode="" Description="Enable native metrics on a private Docker network only. See monitoring guide." Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
+  <Config Name="Daily backup UTC" Target="MATRIX_BACKUP_TIME" Default="" Mode="" Description="Optional HH:MM UTC. Add a private /backup path first." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="Scheduled backups to keep" Target="MATRIX_BACKUP_KEEP" Default="7" Mode="" Description="Keep 1 to 365 verified scheduled archives." Type="Variable" Display="advanced" Required="false" Mask="false">7</Config>
 </Container>

@@ -81,6 +81,10 @@ To keep the two containers' traffic on the server, attach both to one custom Doc
 - **Local builds.** To run an image built elsewhere, move it with `docker save` and `docker load`, and set the template's repository to its local tag, such as `matrix-suite:local`.
 - **Community Applications.** Listing the templates in the catalog is a separate step. [Repository format](https://ca.unraid.net/submit/help/repository-xml) · [Submission portal](https://ca.unraid.net/submit)
 
+## Monitoring and scheduling in 0.3.1
+
+In Advanced View set Daily backup UTC and Scheduled backups to keep after adding a dedicated writable /backup Path. Set Prometheus metrics only on a trusted Docker network. No scrape port is published by the Unraid templates. For existing saved templates add the three optional [maintenance variables](configuration.md#monitoring-and-maintenance-on-both-images) manually. Run the [upgrade preflight](maintenance.md#check-an-upgrade) from a host terminal before applying the candidate.
+
 ## Management options in 0.3.0
 
 Open Advanced View for QR login, Federation and Initial administrator. Saved templates can add the corresponding [variables](configuration.md) manually. Keep both selectors on inherit for existing overrides. Leave Initial administrator empty on upgrades. For backups, add a separate read/write Path mapped to /backup on each container. Use the container Console to run [matrixctl](operations.md) without the docker exec prefix.

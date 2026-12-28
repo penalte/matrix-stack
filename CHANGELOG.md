@@ -4,6 +4,20 @@ All notable changes to this project are documented here. Both images share one v
 
 ## Unreleased
 
+## 0.3.1 - 2026-12-28
+
+### Added
+
+- [Upgrade preflight and MAS template checks](docs/maintenance.md#check-an-upgrade) using read-only source mounts and the candidate service binaries.
+- Private native Synapse, MAS and LiveKit metrics, Prometheus scrape configuration and two Grafana dashboards.
+- Daily verified backup rotation, local statistics, public DNS, discovery, certificate and RTC diagnostics.
+- MAS registration invitations through the native CLI and Admin API.
+- Daily rescanning of the latest release inventories for new high and critical advisory IDs.
+
+### Upgrade
+
+- Both monitoring and scheduling require explicit opt-in. Read the [upgrade guide](docs/upgrading.md#030-to-031) before changing images.
+
 ## 0.3.0 - 2026-12-28
 
 ### Security review

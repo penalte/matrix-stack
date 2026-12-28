@@ -339,6 +339,9 @@ def render_native(name, source, replacements=None):
     content = bundled if override is None else override
     for placeholder, value in (replacements or {}).items():
         content = content.replace(placeholder, value)
+    if name == "supervisord.conf":
+        from maintenance import supervisor_config
+        content = supervisor_config(content)
     write(EFFECTIVE / name, content, mode=0o644 if override is None else 0o600)
     return content
 

@@ -49,6 +49,26 @@ def check_managed(filename, conflicts, accepted):
     path.write_bytes(original)
 
 
+# Exercise the shared parser without seeding a partial installation.
+sys.path.insert(0, f"/opt/{image}")
+from maintenance import metrics_enabled, schedule
+
+for setting, invalid in (("MATRIX_METRICS", "enabled"), ("MATRIX_BACKUP_TIME", "25:71"),
+                         ("MATRIX_BACKUP_KEEP", "0")):
+    os.environ[setting] = invalid
+    try:
+        if setting == "MATRIX_METRICS":
+            metrics_enabled()
+        else:
+            schedule()
+    except SystemExit as error:
+        assert setting in str(error)
+    else:
+        raise AssertionError(setting)
+    finally:
+        del os.environ[setting]
+
+
 if suite:
     os.environ["MATRIX_PROXY_CIDR"] = "192.0.2.1"
     configure()

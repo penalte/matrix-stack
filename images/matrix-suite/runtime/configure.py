@@ -16,7 +16,9 @@ import sys
 
 import yaml
 
+from preflight import save_inventory
 from registrations import configure_registrations
+from maintenance import metrics_enabled
 from environment import origin, proxy_trust, require_separate_hosts, server_name, turn_server, warn
 from settings import (
     CONFIG, apply_config_owner, editable_directory, prepare_config, prepare_secrets,
@@ -336,6 +338,14 @@ def main():
         if logout != "do_nothing":
             mas["upstream_oauth2"]["providers"][0]["on_backchannel_logout"] = logout
 
+    if metrics_enabled():
+        synapse["enable_metrics"] = True
+        synapse["listeners"].append({"type": "metrics", "port": 9090, "bind_addresses": ["0.0.0.0"]})
+        metrics = listener("metrics", 9091, ["prometheus"])
+        metrics["binds"][0]["host"] = "0.0.0.0"
+        mas["http"]["listeners"].append(metrics)
+        mas["telemetry"] = {"metrics": {"exporter": "prometheus"}}
+
     for key in ("MATRIX_QR_LOGIN", "MATRIX_FEDERATION"):
         choice = os.environ.get(key) or "inherit"
         if choice not in ("inherit", "true", "false"):
@@ -414,6 +424,7 @@ def main():
     write(RUNTIME / "nginx.conf", nginx)
     write(RUNTIME / "nginx-extra.conf", render_native("nginx-extra.conf", "/opt/matrix-suite/nginx-extra.conf"))
     write(RUNTIME / "supervisord.conf", render_native("supervisord.conf", "/opt/matrix-suite/supervisord.conf"))
+    save_inventory()
     apply_config_owner(config_owner)
     if rtc:
         write(IDENTITY.parent / ".rtc-registered", "1\n", durable=True)

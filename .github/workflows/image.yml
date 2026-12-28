@@ -53,10 +53,11 @@ jobs:
             CHANGELOG.md > release-notes.md
       - name: Lint scripts and templates
         run: |
-          python3 -m py_compile .github/components.py images/shared/matrixctl images/shared/*.py images/*/runtime/configure.py images/matrix-rtc/build/*.py tests/*.py
+          python3 -m py_compile .github/*.py deploy/preflight.py images/shared/matrixctl images/shared/*.py images/*/runtime/configure.py images/matrix-rtc/build/*.py tests/*.py
           shellcheck --severity=warning images/*/runtime/entrypoint images/*/runtime/healthcheck tests/smoke.sh
           python3 tests/check-templates.py
           python3 tests/check-publish.py
+          python3 tests/check-maintenance.py
       - name: Build both images
         run: |
           for image in matrix-suite matrix-rtc; do

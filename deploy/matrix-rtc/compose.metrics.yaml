@@ -1,0 +1,6 @@
+services:
+  matrix-rtc:
+    environment:
+      MATRIX_METRICS: "true"
+    ports:
+      - "127.0.0.1:9092:9092"

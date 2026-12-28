@@ -14,6 +14,22 @@ TARGET = Path("/backup")
 PG = Path("/usr/lib/postgresql/17/bin")
 
 
+def check_mounts():
+    # A host subdirectory of /data bound again at /backup would recursively
+    # include the archive being written, even though both are mount points.
+    mounts = {}
+    for line in Path("/proc/self/mountinfo").read_text().splitlines():
+        device, root, target = line.split()[2:5]
+        if target in ("/data", "/backup"):
+            mounts[target] = (device, Path(root))
+    if len(mounts) != 2 or TARGET.samefile(DATA):
+        raise SystemExit("Mount separate volumes at /backup and /data")
+    dev, source = mounts["/data"]
+    other, destination = mounts["/backup"]
+    if dev == other and (destination.is_relative_to(source) or source.is_relative_to(destination)):
+        raise SystemExit("Backup and data directories must not overlap")
+
+
 def checksum(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
@@ -47,10 +63,9 @@ def create(archive, role):
                     add(path, path.name)
 
 
-def snapshot(command, role, version):
-    if not TARGET.is_mount() or not DATA.is_mount():
-        raise SystemExit("Mount separate volumes at /backup and /data")
-    archive = TARGET / f"{role}.tar"
+def snapshot(command, role, version, destination=TARGET):
+    check_mounts()
+    archive = destination / f"{role}.tar"
     manifest = archive.with_suffix(".json")
     if command == "backup":
         if manifest.exists() or archive.exists():

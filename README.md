@@ -44,9 +44,9 @@ flowchart LR
 
 Both images are released together under one version. Always run the same tag on both.
 
-**Release `0.3.0` adds [matrixctl](docs/operations.md), bridge registration, optional first-admin creation and verified backups.** Check [the upgrade notes](docs/upgrading.md#028-to-030) before upgrading both images together.
+**0.3.1** adds [offline upgrade checks, private monitoring and scheduled backups](docs/maintenance.md). Review [the upgrade instructions](docs/upgrading.md#030-to-031) before switching images.
 
-- `X.Y.Z` tags, such as `0.3.0`, are releases and never change.
+- `X.Y.Z` tags, such as `0.3.1`, are releases and never change.
 - `latest` is a movable tag. A release or rollback can change its target, so update both images together and read [Upgrading](docs/upgrading.md) first.
 - `edge` is the most recent published build of `main`. Each published build is also tagged with its commit SHA.
 - The images are built for `linux/amd64`.

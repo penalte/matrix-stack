@@ -9,6 +9,12 @@ Record both image versions and save the current settings privately. Stop both co
 
 Check both containers are healthy and [verify chat and calls](deployment.md#7-verify). If a migration prevents using the previous version, restore the matching pre-upgrade data and settings before starting the previous images. Restoring a backup loses changes made since the backup.
 
+## 0.3.0 to 0.3.1
+
+Keep the existing server name, service choices, volumes and environment. Back up both hosts. Run the [candidate preflight](maintenance.md#check-an-upgrade) before changing the deployed images. Compare custom MAS templates with the upstream files when flagged. A successful render checks syntax and sample contexts. Test an actual sign-in after upgrade.
+
+Monitoring and automatic backups default to off. No new public ports, login policies or database migrations are required by the wrapper. Keep the 0.3.0 image and backup until sessions, discovery, branding, both RTC token paths and a real call have been checked.
+
 ## 0.2.8 to 0.3.0
 
 Keep your existing environment and volumes. Both image tags move together. No component version, database major, selected web client, authentication fork or OIDC default changes. QR and federation selectors default to inherit. Explicit Synapse settings win. Custom log_config remains supported. The default logging configuration reduces routine HTTP access and resource registration messages.
