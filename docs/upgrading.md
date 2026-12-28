@@ -9,6 +9,14 @@ Record both image versions and save the current settings privately. Stop both co
 
 Check both containers are healthy and [verify chat and calls](deployment.md#7-verify). If a migration prevents using the previous version, restore the matching pre-upgrade data and settings before starting the previous images. Restoring a backup loses changes made since the backup.
 
+## 0.2.7 to 0.2.8
+
+Upgrade both images together. Back up both data directories and keep the previous image digests. The update retains existing configuration files and does not change the default client, admin interface or OIDC session policy.
+
+- MAS 1.31.1 requires same-origin JSON POST requests for browser-session GraphQL operations. Check custom logout pages through the public HTTPS proxy. Preserve the browser's fetch metadata headers. If you maintain a copy of MAS templates, compare it with the updated image before switching versions.
+- The default OIDC username mapping now lowercases new Matrix IDs. Check whether provider usernames differ only in case. Existing IDs and explicit mapping templates are unchanged.
+- Reload web clients after the upgrade. Check the configured homeserver, sign-in, session refresh, administration and a call before retiring backups. Compare persistent overrides with the [updated examples](examples/) to see new options.
+
 ## 0.2.6 to 0.2.7
 
 Review the [locked settings](configuration.md#which-settings-are-locked) before upgrading or switching frontends. Existing overrides are preserved. A conflicting value stops startup and the error identifies the affected setting.

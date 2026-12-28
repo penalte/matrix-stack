@@ -44,9 +44,9 @@ flowchart LR
 
 Both images are released together under one version. Always run the same tag on both.
 
-**Release `0.2.7` adds Sable as an optional web client.** Element Web and Ketesa remain the defaults. Review [the upgrade notes](docs/upgrading.md#026-to-027) for changes to homeserver validation.
+**Release `0.2.8` includes security fixes for Synapse, MAS and Element Web.** It also updates Sable, both administration interfaces and LiveKit. Review [the upgrade notes](docs/upgrading.md#027-to-028) before upgrading both images together.
 
-- `X.Y.Z` tags, such as `0.2.7`, are releases and never change.
+- `X.Y.Z` tags, such as `0.2.8`, are releases and never change.
 - `latest` is a movable tag. A release or rollback can change its target, so update both images together and read [Upgrading](docs/upgrading.md) first.
 - `edge` is the most recent published build of `main`. Each published build is also tagged with its commit SHA.
 - The images are built for `linux/amd64`.
@@ -106,14 +106,14 @@ The [deployment guide](docs/deployment.md) walks through each step, including re
 
 | Component | Version | Image | Role |
 |---|---|---|---|
-| [Synapse](https://github.com/element-hq/synapse) | 1.167.0 | matrix-suite | Matrix homeserver |
-| [Matrix Authentication Service](https://github.com/penalte/matrix-authentication-service/tree/1.31.0-penalte.1) | 1.31.0-penalte.1 | matrix-suite | Sign-in with optional [fresh upstream authentication](docs/configuration.md#optional-openid-connect) |
-| [Element Web](https://github.com/element-hq/element-web) | 1.12.36 | matrix-suite | Browser client at `/` |
-| [Sable](https://git.sable.moe/SableClient/sable-next) | 26.12.3 | matrix-suite | Optional browser client at `/` |
-| [Ketesa](https://github.com/etkecc/ketesa) | 1.5.2 | matrix-suite | Default administration at `/admin/` |
-| [Element Admin](https://github.com/element-hq/element-admin) | 0.1.21 | matrix-suite | Optional administration at `/admin/` |
+| [Synapse](https://github.com/element-hq/synapse) | 1.167.1 | matrix-suite | Matrix homeserver |
+| [Matrix Authentication Service](https://github.com/penalte/matrix-authentication-service/tree/1.31.1-penalte.1) | 1.31.1-penalte.1 | matrix-suite | Sign-in with optional [fresh upstream authentication](docs/configuration.md#optional-openid-connect) |
+| [Element Web](https://github.com/element-hq/element-web) | 1.12.38 | matrix-suite | Browser client at `/` |
+| [Sable](https://git.sable.moe/SableClient/sable-next) | 26.12.5 | matrix-suite | Optional browser client at `/` |
+| [Ketesa](https://github.com/etkecc/ketesa) | 1.6.0 | matrix-suite | Default administration at `/admin/` |
+| [Element Admin](https://github.com/element-hq/element-admin) | 0.1.22 | matrix-suite | Optional administration at `/admin/` |
 | [PostgreSQL](https://www.postgresql.org/) | 17 | matrix-suite | Separate Synapse and MAS databases |
-| [LiveKit](https://github.com/livekit/livekit) | 1.14.0 | matrix-rtc | Call media and signaling |
+| [LiveKit](https://github.com/livekit/livekit) | 1.14.1 | matrix-rtc | Call media and signaling |
 | [lk-jwt-service](https://github.com/element-hq/lk-jwt-service) | 0.11.0 | matrix-rtc | Call tokens for the homeserver's users, with a small [routing patch](images/matrix-rtc/build/patch-lk-jwt-service.py) |
 
 Set [`MATRIX_WEB_CLIENT`](docs/configuration.md#web-client) to `element` (default) or `sable`. Sable is available from 0.2.7.

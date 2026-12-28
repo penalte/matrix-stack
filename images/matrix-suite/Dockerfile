@@ -3,11 +3,11 @@
 # and PostgreSQL. Build from the repository root:
 #   docker build -f images/matrix-suite/Dockerfile -t matrix-suite:local .
 
-FROM ghcr.io/penalte/matrix-authentication-service:1.31.0-penalte.1@sha256:0769ec4cc44e8a277a133ac1ff55737256a9c15c725d97c64e73ea45c1429780 AS mas
-FROM oci.element.io/element-web:v1.12.36@sha256:8812792403c7b9f94c0cd433bd2eb8dd9f1eb8a7908261aece71c1d5e2540561 AS web
+FROM ghcr.io/penalte/matrix-authentication-service:1.31.1-penalte.1@sha256:a38bd1d7defe94aa93e0ef9ce2998590ec898e7181476fd1a94a499fef598196 AS mas
+FROM oci.element.io/element-web:v1.12.38@sha256:12705b22eedb9345ea42b882e6296730b4c335e4dc02b7831ca2abeb79a9b99f AS web
 
 FROM node:26-trixie@sha256:92161bd46fb90ae229ff170d73c37f231bb152f52d2264b72b8ac5d00c760f21 AS sable
-ADD --checksum=sha256:990b274b176da52b08fff68ef43a7912ac4126f35e65b931f8f01244b6fc8c89 https://git.sable.moe/SableClient/sable-next/releases/download/v26.12.3/sable-26.12.3-web.tar.gz /tmp/sable.tar.gz
+ADD --checksum=sha256:699a360509615ba594490aa57c17c748fbc09e7584ec6c80321515fb4d7b540a https://git.sable.moe/SableClient/sable-next/releases/download/v26.12.5/sable-26.12.5-web.tar.gz /tmp/sable.tar.gz
 WORKDIR /app
 RUN tar -xzf /tmp/sable.tar.gz && test -s index.html && test -s config.json \
     && sed -e 's/^header /add_header /' -e 's/$/ always;/' csp.caddy > /sable-csp.conf \
@@ -18,7 +18,7 @@ FROM node:26-trixie@sha256:92161bd46fb90ae229ff170d73c37f231bb152f52d2264b72b8ac
 COPY --from=pnpm /opt/pnpm /opt/pnpm
 ENV PATH="/opt/pnpm:${PATH}"
 WORKDIR /app
-ADD --checksum=sha256:7e28f7c3b0b808d01cafab4729aaa4d54fee0c9440b3abff79105a306da8f29f https://codeload.github.com/element-hq/element-admin/tar.gz/refs/tags/v0.1.21 /tmp/element-admin.tar.gz
+ADD --checksum=sha256:c2ba112b8b93a19e7e978a0fea3d121ac96cfd1984ddf6d9a6dc14465ef9e91f https://codeload.github.com/element-hq/element-admin/tar.gz/refs/tags/v0.1.22 /tmp/element-admin.tar.gz
 COPY images/matrix-suite/build/prepare-admin.mjs /tmp/prepare-admin.mjs
 RUN tar -xzf /tmp/element-admin.tar.gz --strip-components=1 \
     && node /tmp/prepare-admin.mjs \
@@ -27,14 +27,14 @@ RUN tar -xzf /tmp/element-admin.tar.gz --strip-components=1 \
 
 FROM node:26-trixie@sha256:92161bd46fb90ae229ff170d73c37f231bb152f52d2264b72b8ac5d00c760f21 AS ketesa
 WORKDIR /app
-ADD --checksum=sha256:8cb7b7be3f8135f0ce90569b109d47212cba0969ac1b3babffec38cd493257d1 https://codeload.github.com/etkecc/ketesa/tar.gz/refs/tags/v1.5.2 /tmp/ketesa.tar.gz
+ADD --checksum=sha256:cf504c577541441dfe18917132e7eafb240da4f318d4c4c5873748b36b41708c https://codeload.github.com/etkecc/ketesa/tar.gz/refs/tags/v1.6.0 /tmp/ketesa.tar.gz
 RUN tar -xzf /tmp/ketesa.tar.gz --strip-components=1 \
     && npm install -g yarn@1.22.22 --force \
     && yarn install --frozen-lockfile --network-timeout 120000
 COPY images/matrix-suite/build/prepare-ketesa.mjs /tmp/prepare-ketesa.mjs
-RUN node /tmp/prepare-ketesa.mjs && KETESA_VERSION=v1.5.2 yarn build --base=/admin/
+RUN node /tmp/prepare-ketesa.mjs && KETESA_VERSION=v1.6.0 yarn build --base=/admin/
 
-FROM oci.element.io/synapse:v1.167.0@sha256:f71842bcef5d2b5e233944500f60ac1e11220425dccb125f8e1212ec25e3138a
+FROM oci.element.io/synapse:v1.167.1@sha256:7349ce7195d8154b9aa1ba683cbae695d94b8eae172819bd3b372b94f2eb0550
 # CI passes the release version and commit. Local builds keep these defaults.
 ARG VERSION=dev
 ARG REVISION=unknown

@@ -1,4 +1,4 @@
-## MAS 1.31.0-penalte.1 settings for matrix-suite's config/mas.yaml.
+## MAS 1.31.1-penalte.1 settings for matrix-suite's config/mas.yaml.
 ##
 ## Every line starts with #. To use a setting, remove the first # from its line and from
 ## the lines of the sections it sits in, then restart matrix-suite. Lines that start with ##
@@ -193,8 +193,9 @@
 #        localpart:
 #          ## One of: ignore, suggest, force, require
 #          action: require
-#          ## Jinja template over the provider's claims, such as {{ user.preferred_username }}.
-#          template: '{{ user.preferred_username }}'
+#          ## Jinja template over the provider's claims, such as {{ user.preferred_username |
+#          ## lower }}.
+#          template: '{{ user.preferred_username | lower }}'
 #          ## What to do when the username already exists.
 #          ## One of: fail, add, replace, set
 #          on_conflict: fail  ## placeholder

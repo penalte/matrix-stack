@@ -2,6 +2,23 @@
 
 All notable changes to this project are documented here. Both images share one version number. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+## 0.2.8 - 2026-12-28
+
+### Security
+
+- Update Synapse to 1.167.1, Element Web to 1.12.38 and the PENALTE MAS fork to 1.31.1-penalte.1, following [ESS Community 26.12.4](https://github.com/element-hq/ess-helm/releases/tag/26.12.4). The fork retains optional provider reauthentication and updates lettre and Wasmtime.
+
+### Changed
+
+- Update Sable to 26.12.5, Ketesa to 1.6.0, Element Admin to 0.1.22 and LiveKit to 1.14.1. The default client, admin interface and sign-in policies are unchanged.
+- Refresh the commented configuration examples. Existing overrides stay in place. Review [the upgrade notes](docs/upgrading.md#027-to-028) for custom MAS integrations.
+
+### Fixed
+
+- Lowercase OIDC usernames when creating Matrix IDs so mixed-case provider usernames can register. Existing Matrix IDs, display names and explicit template overrides stay unchanged.
+
 ## 0.2.7 - 2026-12-13
 
 ### Added

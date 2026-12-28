@@ -3,7 +3,7 @@
 # repository root:
 #   docker build -f images/matrix-rtc/Dockerfile -t matrix-rtc:local .
 
-FROM livekit/livekit-server:v1.14.0@sha256:b0d5e14b41154c43a4b0128f58f82be2aa2ed1eaddbc4bb9aec2913b4fc23df2 AS livekit
+FROM livekit/livekit-server:v1.14.1@sha256:d5156d09b1053fd51a11d4cb568031185813044ea6a93a19363705fa270b1b3c AS livekit
 
 FROM rust:1-alpine@sha256:1906bb6dd3d6de828a5b0707f06fb35c1f1de4e79c3bceb0193df54e7caa6d32 AS authorizer
 WORKDIR /work

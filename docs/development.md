@@ -75,7 +75,7 @@ Before a release, also check by hand:
 
 ## Upstream components
 
-Element component versions are based on the [ESS Community component set](https://github.com/element-hq/ess-helm/blob/26.12.2/charts/matrix-stack/values.yaml) and are updated by hand. Base images and downloads are pinned by digest or checksum. [Dependabot](../.github/dependabot.yml) proposes weekly updates to the GitHub Actions and to the Debian, Node, Rust and pnpm base images.
+Element component versions are based on the [ESS Community component set](https://github.com/element-hq/ess-helm/blob/26.12.4/charts/matrix-stack/values.yaml) and are updated by hand. Base images and downloads are pinned by digest or checksum. [Dependabot](../.github/dependabot.yml) proposes weekly updates to the GitHub Actions and to the Debian, Node, Rust and pnpm base images.
 
 matrix-suite pins the [PENALTE MAS fork](https://github.com/penalte/matrix-authentication-service/blob/penalte/PENALTE.md) by version and digest. Follow the fork's release procedure first. Verify the matching source tag without a `v` prefix before changing the Dockerfile. Regenerate the examples and review the diff. Test [fresh sign-in and provider logout](configuration.md#verify-the-session-policies) with a real provider and also test with both policies disabled.
 

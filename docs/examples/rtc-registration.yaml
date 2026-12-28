@@ -1,4 +1,4 @@
-## Synapse 1.167.0 application service settings for matrix-suite's config/rtc-registration.yaml:
+## Synapse 1.167.1 application service settings for matrix-suite's config/rtc-registration.yaml:
 ## how Synapse registers matrix-rtc's lk-jwt-service. matrix-suite uses this file only when
 ## MATRIX_RTC_URL is set.
 ##

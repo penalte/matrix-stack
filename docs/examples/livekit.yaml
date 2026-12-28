@@ -1,4 +1,4 @@
-## LiveKit 1.14.0 settings for matrix-rtc's config/livekit.yaml.
+## LiveKit 1.14.1 settings for matrix-rtc's config/livekit.yaml.
 ##
 ## Every line starts with #. To use a setting, remove the first # from its line and from the
 ## lines of the sections it sits in, then restart matrix-rtc. Lines that start with ## stay
@@ -6,7 +6,7 @@
 ## Default line says so; values marked placeholder are examples to replace.
 ## Your settings merge over matrix-rtc's own; config-effective/livekit.yaml shows the result.
 ## Nested settings merge key by key, and a list replaces the default list.
-## Reference: https://github.com/livekit/livekit/blob/v1.14.0/config-sample.yaml
+## Reference: https://github.com/livekit/livekit/blob/v1.14.1/config-sample.yaml
 ##
 ## Left out, because matrix-rtc sets them:
 ##   port and bind_addresses: LiveKit's internal listener, behind matrix-rtc's nginx

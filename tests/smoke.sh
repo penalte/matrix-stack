@@ -124,6 +124,8 @@ providers = config["upstream_oauth2"]["providers"]
 assert providers[0]["human_name"] == "Single sign-on"
 assert len(providers) == 1 and providers[0]["client_secret"] == "smoke-oidc-secret", "provider"
 imports = providers[0]["claims_imports"]
+expected = "{{ user.preferred_username | lower }}" if sys.argv[1] == "skip" else "{{ user.sub }}"
+assert imports["localpart"]["template"] == expected, imports
 assert imports["skip_confirmation"] is (sys.argv[1] == "skip"), imports
 assert imports["localpart"]["action"] == sys.argv[2] and imports["email"]["action"] == "force", imports'
 mas_override='upstream_oauth2:
@@ -132,7 +134,8 @@ mas_override='upstream_oauth2:
       claims_imports:
         skip_confirmation: false
         localpart:
-          action: suggest'
+          action: suggest
+          template: "{{ user.sub }}"'
 # shellcheck disable=SC2016 # Expanded by the container's shell, from its environment.
 check_mas='mas-cli config check --config /run/matrix-suite/mas.json >/dev/null && python -c "$PROVIDER_CHECK"'
 docker run --rm "${oidc_options[@]}" -e MATRIX_OIDC_CLIENT_SECRET=smoke-oidc-secret -e "PROVIDER_CHECK=$provider_check" \
@@ -214,6 +217,10 @@ client=$(curl -fsS "$suite_origin/.well-known/matrix/client")
 [[ "$client" == *"$suite_origin"* && "$client" == *"$rtc_origin/livekit/jwt"* ]]
 [[ $(curl -fsS "$suite_origin/_matrix/client/v3/login") == *'"flows"'* ]]
 [[ $(curl -fsS "$suite_origin/_matrix/client/v1/auth_metadata") == *"$suite_origin/auth/"* ]]
+# Browser session queries must keep working through the proxy after the MAS 1.31.1 update.
+viewer=$(curl -fsS "$suite_origin/auth/graphql" -H 'Sec-Fetch-Site: same-origin' \
+    -H 'Content-Type: application/json' --data '{"query":"{ viewerSession { ... on BrowserSession { id } } }"}')
+[[ $(json_field data <<<"$viewer") == *viewerSession* ]]
 [[ $(status GET "$suite_origin/livekit/jwt/healthz") == 404 ]]
 [[ $(curl -fsS "$suite_origin/admin/config.json") == *"\"restrictBaseUrl\": \"$suite_origin\""* ]]
 [[ $(curl -fsS "$suite_origin/admin/auth-callback/") == *'/admin/assets/auth-callback/'* ]]

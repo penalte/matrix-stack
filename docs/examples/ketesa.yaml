@@ -1,12 +1,12 @@
-## Ketesa 1.5.2 public settings for /data/config/ketesa.yaml.
+## Ketesa 1.6.0 public settings for /data/config/ketesa.yaml.
 ## Remove one leading # from the settings you want, including their parent keys.
 ## Replace example addresses, restart matrix-suite and reload /admin/.
 ## Check config-effective/ketesa.yaml for the merged settings. Lists replace defaults.
 ## Browsers download these settings. Never put secrets here. !secret is unavailable.
 ## The suite uses local instance settings. etkeccAdmin and its hosted support, actions,
-## monitoring, notifications and payments features are excluded.
+## legal, monitoring, notifications and payments features are excluded.
 ## The suite pins restrictBaseUrl to MATRIX_PUBLIC_URL and wellKnownDiscovery to false.
-## See https://github.com/etkecc/ketesa/blob/v1.5.2/docs/config.md
+## See https://github.com/etkecc/ketesa/blob/v1.6.0/docs/config.md
 ##
 ## MAS manages authentication. The external provider hint affects the guest filter
 ## and the password prompt on reactivation. It does not configure sign-in.

@@ -1,5 +1,11 @@
-## Element Admin 0.1.21 settings for matrix-suite's config/element-admin.yaml.
+## Element Admin 0.1.22 settings for matrix-suite's config/element-admin.yaml.
 ##
-## Matrix Suite locks the only setting, serverName, to MATRIX_SERVER_NAME.
-## Element Admin discovers MAS and Synapse from that domain.
-## Reference: https://github.com/element-hq/element-admin/blob/v0.1.21/src/config.ts
+## Matrix Suite sets serverName to MATRIX_SERVER_NAME. Leave the API roots
+## unset to discover Synapse and MAS from that domain.
+## Reference: https://github.com/element-hq/element-admin/blob/v0.1.22/src/config.ts
+## To specify both roots, use your own MATRIX_PUBLIC_URL and its /auth/ path.
+#synapseApiRoot: https://chat.example.org/
+#masApiRoot: https://chat.example.org/auth/
+## Restrict resources in the app. Set both roots first. Matrix Suite supplies
+## its own nginx headers, so this does not change the browser's CSP.
+#lockedDown: false

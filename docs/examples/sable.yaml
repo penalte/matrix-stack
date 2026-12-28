@@ -1,4 +1,4 @@
-## Sable 26.12.3 public settings for matrix-suite's config/sable.yaml.
+## Sable 26.12.5 public settings for matrix-suite's config/sable.yaml.
 ## Remove one leading # from the settings you want, including their parent keys.
 ## Keep ## lines as comments. Replace example addresses, restart matrix-suite and reload Sable.
 ## Check config-effective/sable.yaml or /config.json. Lists replace the entire default list.
@@ -62,6 +62,10 @@
 #   unifiedPushEmbeddedServerUrl: https://push.example.org
 ##
 ## External services. Replace the sample verification key with the service's public key.
+# codeHighlight:
+#   grammarsUrl: https://cdn.jsdelivr.net/npm
+# geocoding:
+#   serviceUrl: https://geocoding.example.org
 # embeds:
 #   serviceUrl: https://preview.example.org
 # supporterAwards:
@@ -79,7 +83,7 @@
 ## Initial preferences. Users can change these values.
 ## Values show schema defaults unless marked as examples.
 # settingsDefaults:
-##   Language. Choices system, ar, bg, ca, cs, de, en, es, fi, fr, hu, it, mi, nl, pl, pt,
+##   Language. Choices system, ar, bg, ca, cs, de, en, es, fi, fr, hu, it, ja, mi, nl, pl, pt,
 ##   pt-BR, ro, ru, th, tok, tr, uk, zh-Hans
 #   language: system
 ##   Layout. Choices modern, compact, bubble
@@ -118,6 +122,8 @@
 #   renderRoomColors: true
 ##   Show profile name colours
 #   renderProfileColors: true
+##   Colour names in mentions and typing
+#   nameColorsEverywhere: false
 ##   Reduce motion. Example value
 #   reducedMotion: false
 ##   Interface scale. Minimum 0.75. Maximum 1.5
@@ -326,6 +332,8 @@
 #   composerAutocapitalize: true
 ##   Convert emoticons to emoji
 #   emoticonToEmoji: false
+##   Keep the emoji sheet open
+#   keepEmojiSheetOpen: true
 ##   GIF button
 #   composerGifButton: true
 ##   Sticker button
@@ -340,6 +348,10 @@
 #   sendAttachmentAsCaption: true
 ##   Combine attachments into a gallery
 #   sendAttachmentsAsGallery: false
+##   Ask before opening links
+#   confirmExternalLinks: false
+##   trustedLinkDomains
+#   trustedLinkDomains: ''
 ##   Image metadata. Choices location, all, keep
 #   imageMetadata: location
 ##   External Matrix links. Choices sable, matrix, custom
@@ -372,6 +384,20 @@
 #   sendReadReceipts: true
 ##   Online status
 #   sendPresence: true
+##   Streamer mode
+#   streamerMode: false
+##   Turn on automatically
+#   streamerModeAuto: true
+##   Hide personal information
+#   streamerHidePersonalInfo: true
+##   Notifications. Choices hide, suppress
+#   streamerNotifications: hide
+##   Mute notification sounds
+#   streamerMuteSounds: true
+##   Lock the app
+#   appLock: false
+##   Lock after. Choices immediate, 1m, 5m, 15m
+#   appLockGrace: immediate
 ##   Blur media until hovered
 #   blurMedia: false
 ##   Blur profile pictures until hovered
@@ -432,6 +458,8 @@
 #   badgeDefaultGroup: mentions
 ##   Play notification sounds
 #   notificationSounds: true
+##   notificationChime. Choices default, none, custom
+#   notificationChime: default
 ##   One alert per room
 #   notifyOnce: true
 ##   Alert other devices after. Choices off, 1, 5, 10, 15, 30
@@ -458,7 +486,7 @@
 #   confirmCallSwitch: true
 ##   Show a shared screen outside the call
 #   callScreenPreview: true
-##   Call mode. Choices auto, legacy, compatibility, matrix_2
+##   Call mode. Choices auto, compatibility, matrix_2
 #   callMode: auto
 ##   callServiceUrl
 #   callServiceUrl: ''
@@ -536,6 +564,8 @@
 #   soundsCallJoinVolume: 1
 ##   soundsCallLeaveVolume. Minimum 0. Maximum 2
 #   soundsCallLeaveVolume: 1
+##   soundsCallReactionVolume. Minimum 0. Maximum 2
+#   soundsCallReactionVolume: 1
 ##   soundsIncomingCallVolume. Minimum 0. Maximum 2
 #   soundsIncomingCallVolume: 1
 ##   soundsOutgoingCallVolume. Minimum 0. Maximum 2
@@ -605,7 +635,7 @@
 ## Enforced preferences. Enable only the values you want to lock.
 ## Values show schema defaults unless marked as examples.
 # settingsLocked:
-##   Language. Choices system, ar, bg, ca, cs, de, en, es, fi, fr, hu, it, mi, nl, pl, pt,
+##   Language. Choices system, ar, bg, ca, cs, de, en, es, fi, fr, hu, it, ja, mi, nl, pl, pt,
 ##   pt-BR, ro, ru, th, tok, tr, uk, zh-Hans
 #   language: system
 ##   Layout. Choices modern, compact, bubble
@@ -644,6 +674,8 @@
 #   renderRoomColors: true
 ##   Show profile name colours
 #   renderProfileColors: true
+##   Colour names in mentions and typing
+#   nameColorsEverywhere: false
 ##   Reduce motion. Example value
 #   reducedMotion: false
 ##   Interface scale. Minimum 0.75. Maximum 1.5
@@ -852,6 +884,8 @@
 #   composerAutocapitalize: true
 ##   Convert emoticons to emoji
 #   emoticonToEmoji: false
+##   Keep the emoji sheet open
+#   keepEmojiSheetOpen: true
 ##   GIF button
 #   composerGifButton: true
 ##   Sticker button
@@ -866,6 +900,10 @@
 #   sendAttachmentAsCaption: true
 ##   Combine attachments into a gallery
 #   sendAttachmentsAsGallery: false
+##   Ask before opening links
+#   confirmExternalLinks: false
+##   trustedLinkDomains
+#   trustedLinkDomains: ''
 ##   Image metadata. Choices location, all, keep
 #   imageMetadata: location
 ##   External Matrix links. Choices sable, matrix, custom
@@ -898,6 +936,20 @@
 #   sendReadReceipts: true
 ##   Online status
 #   sendPresence: true
+##   Streamer mode
+#   streamerMode: false
+##   Turn on automatically
+#   streamerModeAuto: true
+##   Hide personal information
+#   streamerHidePersonalInfo: true
+##   Notifications. Choices hide, suppress
+#   streamerNotifications: hide
+##   Mute notification sounds
+#   streamerMuteSounds: true
+##   Lock the app
+#   appLock: false
+##   Lock after. Choices immediate, 1m, 5m, 15m
+#   appLockGrace: immediate
 ##   Blur media until hovered
 #   blurMedia: false
 ##   Blur profile pictures until hovered
@@ -958,6 +1010,8 @@
 #   badgeDefaultGroup: mentions
 ##   Play notification sounds
 #   notificationSounds: true
+##   notificationChime. Choices default, none, custom
+#   notificationChime: default
 ##   One alert per room
 #   notifyOnce: true
 ##   Alert other devices after. Choices off, 1, 5, 10, 15, 30
@@ -984,7 +1038,7 @@
 #   confirmCallSwitch: true
 ##   Show a shared screen outside the call
 #   callScreenPreview: true
-##   Call mode. Choices auto, legacy, compatibility, matrix_2
+##   Call mode. Choices auto, compatibility, matrix_2
 #   callMode: auto
 ##   callServiceUrl
 #   callServiceUrl: ''
@@ -1062,6 +1116,8 @@
 #   soundsCallJoinVolume: 1
 ##   soundsCallLeaveVolume. Minimum 0. Maximum 2
 #   soundsCallLeaveVolume: 1
+##   soundsCallReactionVolume. Minimum 0. Maximum 2
+#   soundsCallReactionVolume: 1
 ##   soundsIncomingCallVolume. Minimum 0. Maximum 2
 #   soundsIncomingCallVolume: 1
 ##   soundsOutgoingCallVolume. Minimum 0. Maximum 2

@@ -1,4 +1,4 @@
-## Element Web 1.12.36 settings for matrix-suite's config/element-web.yaml.
+## Element Web 1.12.38 settings for matrix-suite's config/element-web.yaml.
 ##
 ## Every line starts with #. To use a setting, remove the first # from its lines, then restart
 ## matrix-suite and reload Element Web. Lines that start with ## stay comments. Uncomment only
@@ -7,7 +7,7 @@
 ## https://<your chat address>/config.json show the result. A list replaces the default list.
 ## Browsers download these settings, so they cannot hold secrets: !secret does not work here.
 ## Files you put in branding/ are served at /branding/<file>, for any setting that takes a URL.
-## Reference: https://github.com/element-hq/element-web/blob/v1.12.36/docs/config.md
+## Reference: https://github.com/element-hq/element-web/blob/v1.12.38/docs/config.md
 ##
 ## Matrix Suite locks m.homeserver in default_server_config to MATRIX_PUBLIC_URL and
 ## MATRIX_SERVER_NAME. It rejects default_server_name, default_hs_url,
@@ -172,7 +172,7 @@
 
 ## Defaults for Element Web's own settings. Each UIFeature.* setting set to false hides that part
 ## of the app for everyone. Other names are listed in Element Web's settings code:
-## https://github.com/element-hq/element-web/blob/v1.12.36/apps/web/src/settings/Settings.tsx
+## https://github.com/element-hq/element-web/blob/v1.12.38/apps/web/src/settings/Settings.tsx
 #setting_defaults:
 #  ## Starting preferences. Users can change them. See docs/customization.md for more keys.
 #  language: en
@@ -207,7 +207,7 @@
 #show_labs_settings: false
 
 ## Turn experimental features on or off for everyone, by name, such as feature_name: true.
-## Names: https://github.com/element-hq/element-web/blob/v1.12.36/docs/labs.md
+## Names: https://github.com/element-hq/element-web/blob/v1.12.38/docs/labs.md
 #features: {}
 
 ## Show or hide online status, by homeserver address.

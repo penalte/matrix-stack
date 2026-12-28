@@ -6,12 +6,12 @@ This review covers the [image defaults](../images/matrix-suite/runtime/configure
 
 | Component | Where to customize | What it controls |
 |---|---|---|
-| Synapse 1.167.0 | [synapse.yaml](examples/synapse.yaml) · 160 top-level keys in the example | Rooms, federation, directories, profiles, media, storage, notifications and resource limits |
-| MAS 1.31.0-penalte.1 | [mas.yaml](examples/mas.yaml) | Accounts, password and OIDC sign-in, email, policies, sessions and OAuth clients |
-| Element Web 1.12.36 | [element-web.yaml](examples/element-web.yaml) · 53 top-level keys | Web branding, preferences, 18 interface switches, calls and external services |
-| Sable 26.12.3 | [sable.yaml](examples/sable.yaml) · 16 editable top-level keys | Sign-in, branding, links, calls, notifications and 255 preferences that can be suggested or locked |
-| Ketesa 1.5.2 | [ketesa.yaml](examples/ketesa.yaml) | Default admin UI. Customize the name, logo, background, favicon, protected users, sidebar and visible features. |
-| Element Admin 0.1.21 | [element-admin.yaml](examples/element-admin.yaml) | Its only setting, `serverName`, already follows `MATRIX_SERVER_NAME`. Grant administrator rights in MAS. |
+| Synapse 1.167.1 | [synapse.yaml](examples/synapse.yaml) · 160 top-level keys in the example | Rooms, federation, directories, profiles, media, storage, notifications and resource limits |
+| MAS 1.31.1-penalte.1 | [mas.yaml](examples/mas.yaml) | Accounts, password and OIDC sign-in, email, policies, sessions and OAuth clients |
+| Element Web 1.12.38 | [element-web.yaml](examples/element-web.yaml) · 53 top-level keys | Web branding, preferences, 18 interface switches, calls and external services |
+| Sable 26.12.5 | [sable.yaml](examples/sable.yaml) · 18 editable top-level keys | Sign-in, branding, links, calls, notifications and 268 preferences that can be suggested or locked |
+| Ketesa 1.6.0 | [ketesa.yaml](examples/ketesa.yaml) | Default admin UI. Customize the name, logo, background, favicon, protected users, sidebar and visible features. |
+| Element Admin 0.1.22 | [element-admin.yaml](examples/element-admin.yaml) | Discover the APIs from the server name or specify their URLs. Grant administrator rights in MAS. |
 
 These counts describe the commented examples. They include options for other deployment modes, such as Synapse's native registration flow. Keep the generated database, identity, listener, signing key, MAS connection and RTC settings. Use the [environment variables](configuration.md#environment-variables) for deployment addresses, TURN and the first OIDC provider.
 
@@ -87,7 +87,7 @@ upstream_oauth2:
         skip_confirmation: false
 ```
 
-The generated provider normally creates accounts automatically from `preferred_username`, `name` and `email`. Check claim availability and username collisions. Test an administrator through OIDC in a separate browser before setting `passwords.enabled: false`. Keep a rollback copy. A provider entry alone cannot guarantee successful sign-in.
+The generated provider normally creates accounts automatically from `preferred_username`, `name` and `email`. The default template lowercases `preferred_username` for new Matrix IDs. Check claim availability and username collisions after lowercasing. Test an administrator through OIDC in a separate browser before setting `passwords.enabled: false`. Keep a rollback copy. A provider entry alone cannot guarantee successful sign-in.
 
 **Email and recovery** start with MAS mail discarded and password recovery off. Replace the sample host and addresses and [install the secret](configuration.md#secrets-in-overrides) at `/data/secrets/overrides/mas/smtp`. Merge any existing `account` keys into the same mapping.
 
@@ -138,7 +138,7 @@ setting_defaults:
   autoplayVideo: false
 ```
 
-The following preferences in [Element's settings registry](https://github.com/element-hq/element-web/blob/v1.12.36/apps/web/src/settings/Settings.tsx) support the configuration level. Keep dotted names as literal keys under `setting_defaults`. Existing account, device or room preferences can take precedence. Check complex values in the registry before setting them.
+The following preferences in [Element's settings registry](https://github.com/element-hq/element-web/blob/v1.12.38/apps/web/src/settings/Settings.tsx) support the configuration level. Keep dotted names as literal keys under `setting_defaults`. Existing account, device or room preferences can take precedence. Check complex values in the registry before setting them.
 
 | Area | Preference names |
 |---|---|
@@ -152,7 +152,7 @@ The following preferences in [Element's settings registry](https://github.com/el
 | Rooms and Spaces | `RoomList.showSections`, `RoomList.showPeopleSection`, `Spaces.allRoomsInHome`, `Spaces.enabledMetaSpaces`, `RoomList.CustomSectionData`, `RoomList.OrderedCustomSections` |
 | Usually leave alone | `Registration.mobileRegistrationHelper`, `analyticsOptIn`, `developerMode`, `Performance.addSendMessageTimingMetadata`, `releaseAnnouncementData` |
 
-See the [interface switches](examples/element-web.yaml) for hiding controls and [Labs](https://github.com/element-hq/element-web/blob/v1.12.36/docs/labs.md) for experimental flags under `features`. Keep Labs off for a stable shared installation. The public `/config.json` must never contain secrets.
+See the [interface switches](examples/element-web.yaml) for hiding controls and [Labs](https://github.com/element-hq/element-web/blob/v1.12.38/docs/labs.md) for experimental flags under `features`. Keep Labs off for a stable shared installation. The public `/config.json` must never contain secrets.
 
 ## Calls, media and operating limits
 
@@ -174,4 +174,4 @@ See the [interface switches](examples/element-web.yaml) for hiding controls and 
 
 ### Version references
 
-[Synapse configuration](https://github.com/element-hq/synapse/blob/v1.167.0/docs/usage/configuration/config_documentation.md) · [MAS schema](https://github.com/penalte/matrix-authentication-service/blob/1.31.0-penalte.1/docs/config.schema.json) · [Element Web configuration](https://github.com/element-hq/element-web/blob/v1.12.36/docs/config.md) · [Ketesa configuration](https://github.com/etkecc/ketesa/blob/v1.5.2/docs/config.md) · [Element Admin schema](https://github.com/element-hq/element-admin/blob/v0.1.21/src/config.ts)
+[Synapse configuration](https://github.com/element-hq/synapse/blob/v1.167.1/docs/usage/configuration/config_documentation.md) · [MAS schema](https://github.com/penalte/matrix-authentication-service/blob/1.31.1-penalte.1/docs/config.schema.json) · [Element Web configuration](https://github.com/element-hq/element-web/blob/v1.12.38/docs/config.md) · [Ketesa configuration](https://github.com/etkecc/ketesa/blob/v1.6.0/docs/config.md) · [Element Admin schema](https://github.com/element-hq/element-admin/blob/v0.1.22/src/config.ts)

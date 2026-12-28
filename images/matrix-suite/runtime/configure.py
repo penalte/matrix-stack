@@ -306,7 +306,7 @@ def main():
             # Create the account from the provider's details without a confirmation screen.
             "claims_imports": {
                 "skip_confirmation": True,
-                "localpart": {"action": "require", "template": "{{ user.preferred_username }}"},
+                "localpart": {"action": "require", "template": "{{ user.preferred_username | lower }}"},
                 "displayname": {"action": "force", "template": "{{ user.name }}"},
                 "email": {"action": "force", "template": "{{ user.email }}"},
             },

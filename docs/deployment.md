@@ -125,7 +125,7 @@ Set `MATRIX_TURN_HOST` and one or both of `MATRIX_TURN_UDP_PORT` and `MATRIX_TUR
 - On **matrix-rtc**, LiveKit gives the relay to call clients.
 - On **matrix-suite**, Synapse gives it to Element's legacy one-to-one calls.
 
-Configure it on both containers if you use both kinds of call. [LiveKit external TURN](https://github.com/livekit/livekit/blob/v1.14.0/config-sample.yaml#L104-L129)
+Configure it on both containers if you use both kinds of call. [LiveKit external TURN](https://github.com/livekit/livekit/blob/v1.14.1/config-sample.yaml#L104-L129)
 
 ## Running both on one host
 
@@ -198,7 +198,7 @@ docker run -d --name matrix-suite --restart unless-stopped --stop-timeout 60 \
   -e MATRIX_RTC_URL=https://rtc.example.org \
   -p 127.0.0.1:8080:8080/tcp \
   -v /srv/matrix-suite:/data \
-  ghcr.io/penalte/matrix-suite:0.2.7
+  ghcr.io/penalte/matrix-suite:0.2.8
 ```
 
 ```sh
@@ -208,5 +208,5 @@ docker run -d --name matrix-rtc --restart unless-stopped --stop-timeout 60 \
   -e MATRIX_RTC_URL=https://rtc.example.org \
   -p 127.0.0.1:8080:8080/tcp -p 30001:30001/tcp -p 30002:30002/udp \
   -v /srv/matrix-rtc:/data \
-  ghcr.io/penalte/matrix-rtc:0.2.7
+  ghcr.io/penalte/matrix-rtc:0.2.8
 ```

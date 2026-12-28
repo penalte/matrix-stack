@@ -154,7 +154,7 @@ SYNAPSE_NOTES = {
     "web_client_location": "Where to send browsers that open the server's root page.",
     "email": "Outgoing email for notifications. Put smtp_pass in a secret: smtp_pass: !secret smtp, "
              "with the file in secrets/overrides/synapse/smtp. Keep smtp_port numeric as in the "
-             "Synapse mail handler and upstream example. The 1.167.0 schema incorrectly expects a string.",
+             "Synapse mail handler and upstream example. The 1.167.1 schema incorrectly expects a string.",
     "admin_contact": "Contact address shown in some error messages.",
     "hs_disabled": "Maintenance mode: refuse all actions except by admins.",
     "hs_disabled_message": "Message shown in maintenance mode.",
@@ -386,7 +386,7 @@ MAS_NOTES = {
     "upstream_oauth2.providers.claims_imports.skip_confirmation":
         "Create the account without a confirmation screen. Needs localpart set to require, and no suggest.",
     "upstream_oauth2.providers.claims_imports.localpart.template":
-        "Jinja template over the provider's claims, such as {{ user.preferred_username }}.",
+        "Jinja template over the provider's claims, such as {{ user.preferred_username | lower }}.",
     "upstream_oauth2.providers.claims_imports.localpart.on_conflict":
         "What to do when the username already exists.",
     "upstream_oauth2.providers.registration_token_required":
@@ -405,7 +405,7 @@ GENERATED_PROVIDER = {
     "scope": "openid profile email",
     "claims_imports": {
         "skip_confirmation": True,
-        "localpart": {"action": "require", "template": "{{ user.preferred_username }}"},
+        "localpart": {"action": "require", "template": "{{ user.preferred_username | lower }}"},
         "displayname": {"action": "force", "template": "{{ user.name }}"},
         "email": {"action": "force", "template": "{{ user.email }}"},
     },
@@ -714,6 +714,10 @@ def write_sable():
 #   unifiedPushEmbeddedServerUrl: https://push.example.org
 ##
 ## External services. Replace the sample verification key with the service's public key.
+# codeHighlight:
+#   grammarsUrl: https://cdn.jsdelivr.net/npm
+# geocoding:
+#   serviceUrl: https://geocoding.example.org
 # embeds:
 #   serviceUrl: https://preview.example.org
 # supporterAwards:
@@ -904,12 +908,12 @@ def check_hand_written(filename, problems):
         problems += compare(filename, fields(config, "MenuItem"), set(settings["menu"][0]), set())
         problems += compare(filename, fields(instance, "InstanceConfig"), set(settings["instance"]), set())
         problems += compare(filename, fields(instance, "DisableFeatures"), set(settings["instance"]["disabled"]),
-                            {"actions", "monitoring", "notifications", "payments", "support"})
+                            {"actions", "legal", "monitoring", "notifications", "payments", "support"})
     elif filename == "element-admin.yaml":
         assert text.startswith(f"## Element Admin {ELEMENT_ADMIN} "), f"{filename}: not for Element Admin {ELEMENT_ADMIN}"
         source = download(f"https://raw.githubusercontent.com/element-hq/element-admin/v{ELEMENT_ADMIN}/src/config.ts")
-        schema = source.split("const AppConfigSchema = v.object({", 1)[1].split("\n});", 1)[0]
-        problems += compare(filename, set(re.findall(r"^  ([A-Za-z_]+):", schema, re.M)),
+        schema = source.split("const AppConfigSchema = v.pipe(", 1)[1].split("v.object({", 1)[1].split("\n  }),", 1)[0]
+        problems += compare(filename, set(re.findall(r"^    ([A-Za-z_]+):", schema, re.M)),
                             set(settings), ELEMENT_ADMIN_LEFT_OUT)
     elif filename == "rtc-registration.yaml":
         assert text.startswith(f"## Synapse {SYNAPSE} "), f"{filename}: not for Synapse {SYNAPSE}"

@@ -1,4 +1,4 @@
-## Synapse 1.167.0 settings for matrix-suite's config/synapse.yaml.
+## Synapse 1.167.1 settings for matrix-suite's config/synapse.yaml.
 ##
 ## Every line starts with #. To use a setting, remove the first # from its lines, then
 ## restart matrix-suite. Lines that start with ## stay comments.
@@ -204,7 +204,7 @@
 
 ## Outgoing email for notifications. Put smtp_pass in a secret: smtp_pass: !secret smtp, with
 ## the file in secrets/overrides/synapse/smtp. Keep smtp_port numeric as in the Synapse mail
-## handler and upstream example. The 1.167.0 schema incorrectly expects a string.
+## handler and upstream example. The 1.167.1 schema incorrectly expects a string.
 ## https://element-hq.github.io/synapse/v1.167/usage/configuration/config_documentation.html#email
 #email:
 #  smtp_host: mail.example.org

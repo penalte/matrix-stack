@@ -12,7 +12,7 @@ Each project reads its own `.env`. These settings control Docker Compose.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `MATRIX_IMAGE` | Matching GHCR image tagged `0.2.7` | Select the same release for both projects. |
+| `MATRIX_IMAGE` | Matching GHCR image tagged `0.2.8` | Select the same release for both projects. |
 | `MATRIX_DATA_PATH` | `./data` | Host directory mounted at `/data`. Give each container a separate directory. |
 | `MATRIX_HTTP_BIND` | `127.0.0.1` | Bind to a trusted LAN address for a proxy on another host. |
 | `MATRIX_HTTP_PORT` | `8080` | Host port mapped to container port 8080. Choose distinct ports when sharing a host and bind address. |
@@ -101,7 +101,7 @@ The images generate defaults and merge your overrides. A **locked** value must m
 |---|---|---|
 | `sable.yaml` | `homeserverList` contains only `MATRIX_SERVER_NAME`. `defaultHomeserver` is the integer `0`. | `allowCustomHomeservers`, `disableAccountSwitcher`, branding, initial and locked user preferences |
 | `element-web.yaml` | `default_server_config.m.homeserver` uses `MATRIX_PUBLIC_URL` and `MATRIX_SERVER_NAME`. Alternate server selectors are rejected. | Other discovery entries, `disable_custom_urls`, `disable_guests`, branding and preferences |
-| `element-admin.yaml` | `serverName` equals `MATRIX_SERVER_NAME`. | No other upstream settings |
+| `element-admin.yaml` | `serverName` equals `MATRIX_SERVER_NAME`. | Optional `synapseApiRoot`, `masApiRoot` and `lockedDown`. Use both public API roots for locked-down mode. The app setting does not configure nginx headers. |
 | `ketesa.yaml` | `restrictBaseUrl` equals `MATRIX_PUBLIC_URL` and `wellKnownDiscovery` is false. Hosted `etkeccAdmin` is excluded. | Local instance, branding, menu and `corsCredentials` set to `same-origin` or `omit` |
 | `synapse.yaml` | `server_name` matches the initialized server name. | The loader also accepts changes to the public URL, listeners, database, MAS connection and RTC registration list. Preserve these connections. |
 | `mas.yaml` | `matrix.homeserver` matches the initialized server name. Explicit [OIDC session policies](#sign-in) must agree with the generated provider. Disabling passwords requires an enabled provider. | Branding, templates, claims, additional providers and account policies. The loader also accepts changes to backend endpoints and credentials. |
@@ -210,7 +210,7 @@ Adding an external provider keeps local password login enabled. Set `MATRIX_OIDC
 
 Docker stores `MATRIX_OIDC_CLIENT_SECRET` in the container settings and Unraid saves it in the template on the flash drive. To store it only in the data directory, leave the variable empty and put the secret in `/data/secrets/oidc` as root.
 
-By default, the first provider sign-in creates a Matrix account without confirmation. Check that the provider supplies `preferred_username`, `name` and `email` for the username, display name and email address.
+By default, the first provider sign-in creates a Matrix account without confirmation. Matrix Suite lowercases `preferred_username` for new Matrix IDs and preserves display name capitalization. Ensure usernames are unique after lowercasing and contain only valid Matrix ID characters. Check that the provider supplies `preferred_username`, `name` and `email` for the username, display name and email address.
 
 ### Fresh sign-in and logout
 
@@ -263,7 +263,7 @@ The other import actions are `ignore`, `force` and `require`; see MAS's [claims 
 
 Element Web reads its settings from `/config.json`, which matrix-suite generates from `config/element-web.yaml`. Your customizations live in the data directory, not in the image, so they carry over to new releases.
 
-1. Add the [Element Web options](https://github.com/element-hq/element-web/blob/v1.12.36/docs/config.md) you want to `config/element-web.yaml`.
+1. Add the [Element Web options](https://github.com/element-hq/element-web/blob/v1.12.38/docs/config.md) you want to `config/element-web.yaml`.
 2. Restart the container.
 3. Check the result at `https://chat.example.org/config.json`, or in `config-effective/element-web.yaml`.
 
@@ -271,7 +271,7 @@ Matrix Suite fixes the default homeserver. By default, `disable_custom_urls` and
 
 | To change | Options |
 |---|---|
-| Name and theme | `brand`, `default_theme`, and colors and fonts with [`setting_defaults.custom_themes`](https://github.com/element-hq/element-web/blob/v1.12.36/docs/theming.md#custom-themes) |
+| Name and theme | `brand`, `default_theme`, and colors and fonts with [`setting_defaults.custom_themes`](https://github.com/element-hq/element-web/blob/v1.12.38/docs/theming.md#custom-themes) |
 | Sign-in pages | A logo and background in [`branding/`](#your-own-logo-images-and-pages), `branding.auth_footer_links`, `embedded_pages.login_for_welcome` |
 | Welcome and home pages | `welcome.html` and `home.html` in [`branding/`](#your-own-logo-images-and-pages), or `embedded_pages.welcome_url` and `embedded_pages.home_url` |
 | Sign-in flow | `sso_redirect_options`, such as `immediate: true` to open the sign-in page directly, and `logout_redirect_url` |
@@ -310,7 +310,7 @@ Element Web uses these file names automatically after a restart:
 | `logo.svg`, `logo.png` or `logo.webp` | Logo on the sign-in pages |
 | `background.jpg`, `background.jpeg`, `background.png` or `background.webp` | Background of the sign-in pages |
 | `welcome.html` | Welcome page, instead of Element's own |
-| `home.html` | Home page inside the app ([guide](https://github.com/element-hq/element-web/blob/v1.12.36/docs/custom-home.md)) |
+| `home.html` | Home page inside the app ([guide](https://github.com/element-hq/element-web/blob/v1.12.38/docs/custom-home.md)) |
 
 Refer to any other file as `/branding/<file>`, for example in `branding.auth_footer_links` or `custom_translations_url`. Settings in `element-web.yaml` take precedence over the automatic ones, and `embedded_pages.login_for_welcome: true` replaces any welcome page with the sign-in form.
 
