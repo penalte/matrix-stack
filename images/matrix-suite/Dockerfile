@@ -6,15 +6,15 @@
 FROM ghcr.io/penalte/matrix-authentication-service:1.31.0-penalte.1@sha256:0769ec4cc44e8a277a133ac1ff55737256a9c15c725d97c64e73ea45c1429780 AS mas
 FROM oci.element.io/element-web:v1.12.36@sha256:8812792403c7b9f94c0cd433bd2eb8dd9f1eb8a7908261aece71c1d5e2540561 AS web
 
-FROM node:26-trixie@sha256:dbb2466ce9312874d6fb2e7424c0b85a11ba3da17d1c322d0760c78c47d031ff AS sable
+FROM node:26-trixie@sha256:92161bd46fb90ae229ff170d73c37f231bb152f52d2264b72b8ac5d00c760f21 AS sable
 ADD --checksum=sha256:990b274b176da52b08fff68ef43a7912ac4126f35e65b931f8f01244b6fc8c89 https://git.sable.moe/SableClient/sable-next/releases/download/v26.12.3/sable-26.12.3-web.tar.gz /tmp/sable.tar.gz
 WORKDIR /app
 RUN tar -xzf /tmp/sable.tar.gz && test -s index.html && test -s config.json \
     && sed -e 's/^header /add_header /' -e 's/$/ always;/' csp.caddy > /sable-csp.conf \
     && grep -q '^add_header Content-Security-Policy ' /sable-csp.conf
 
-FROM ghcr.io/pnpm/pnpm:12@sha256:3124aecab7198bf53e203bad0cb9bb21e07840bffaad6482737bc7ec28c4a448 AS pnpm
-FROM node:26-trixie@sha256:dbb2466ce9312874d6fb2e7424c0b85a11ba3da17d1c322d0760c78c47d031ff AS admin
+FROM ghcr.io/pnpm/pnpm:12@sha256:e995993dd0438c025b50b4aa23206755956c391793a3ee3ad84afe34e843a881 AS pnpm
+FROM node:26-trixie@sha256:92161bd46fb90ae229ff170d73c37f231bb152f52d2264b72b8ac5d00c760f21 AS admin
 COPY --from=pnpm /opt/pnpm /opt/pnpm
 ENV PATH="/opt/pnpm:${PATH}"
 WORKDIR /app
@@ -25,7 +25,7 @@ RUN tar -xzf /tmp/element-admin.tar.gz --strip-components=1 \
     && pnpm install --frozen-lockfile \
     && pnpm run build
 
-FROM node:26-trixie@sha256:dbb2466ce9312874d6fb2e7424c0b85a11ba3da17d1c322d0760c78c47d031ff AS ketesa
+FROM node:26-trixie@sha256:92161bd46fb90ae229ff170d73c37f231bb152f52d2264b72b8ac5d00c760f21 AS ketesa
 WORKDIR /app
 ADD --checksum=sha256:8cb7b7be3f8135f0ce90569b109d47212cba0969ac1b3babffec38cd493257d1 https://codeload.github.com/etkecc/ketesa/tar.gz/refs/tags/v1.5.2 /tmp/ketesa.tar.gz
 RUN tar -xzf /tmp/ketesa.tar.gz --strip-components=1 \
