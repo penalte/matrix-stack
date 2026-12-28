@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Container version="2">
   <Name>matrix-rtc</Name>
-  <Repository>ghcr.io/penalte/matrix-rtc:0.3.1</Repository>
+  <Repository>ghcr.io/penalte/matrix-rtc:0.4.0</Repository>
   <Registry>https://github.com/penalte/matrix-stack/pkgs/container/matrix-rtc</Registry>
   <Network>bridge</Network>
   <MyIP/>
@@ -34,4 +34,6 @@
   <Config Name="Prometheus metrics" Target="MATRIX_METRICS" Default="false|true" Mode="" Description="Enable native metrics on a private Docker network only. See monitoring guide." Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
   <Config Name="Daily backup UTC" Target="MATRIX_BACKUP_TIME" Default="" Mode="" Description="Optional HH:MM UTC. Add a private /backup path first." Type="Variable" Display="advanced" Required="false" Mask="false"/>
   <Config Name="Scheduled backups to keep" Target="MATRIX_BACKUP_KEEP" Default="7" Mode="" Description="Keep 1 to 365 verified scheduled archives." Type="Variable" Display="advanced" Required="false" Mask="false">7</Config>
+  <Config Name="Encrypted off-host backups" Target="MATRIX_OFFSITE" Default="false|true" Mode="" Description="Upload verified rotating backups with restic. Requires private /offsite settings." Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
+  <Config Name="LiveKit embedded TURN" Target="MATRIX_EMBEDDED_TURN" Default="off|udp|tls|both" Mode="" Description="Optional MatrixRTC relay. Publish selected TURN ports separately. Cannot combine with external TURN on RTC." Type="Variable" Display="advanced" Required="false" Mask="false">off</Config>
 </Container>

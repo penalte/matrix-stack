@@ -111,6 +111,25 @@ if suite:
     configure("Duplicate application service")
     second.unlink()
     first.unlink()
+    os.environ["MATRIX_DB_HOST"] = "external"
+    configure("migrate export")
+    del os.environ["MATRIX_DB_HOST"]
+    os.environ["MATRIX_MEDIA_LOCAL_DAYS"] = "0"
+    configure("MATRIX_MEDIA_LOCAL_DAYS")
+    del os.environ["MATRIX_MEDIA_LOCAL_DAYS"]
+    os.environ.update(MATRIX_MEDIA_REMOTE_DAYS="14", MATRIX_S3_BUCKET="smoke-media")
+    configure("s3-access-key")
+    (keys / "s3-access-key").write_text("private-access")
+    (keys / "s3-secret-key").write_text("private-secret")
+    configure()
+    options = json.loads((runtime / "synapse.json").read_text())
+    assert options["media_retention"] == {"remote_media_lifetime": "14d"}
+    assert options["media_storage_providers"][0]["config"]["secret_access_key"] == "private-secret"
+    assert "private-" not in (preview / "synapse.yaml").read_text()
+    del os.environ["MATRIX_MEDIA_REMOTE_DAYS"], os.environ["MATRIX_S3_BUCKET"]
+    configure()
+    options = json.loads((runtime / "synapse.json").read_text())
+    assert "media_retention" not in options and "media_storage_providers" not in options
     missing(data / "synapse/signing.key")
     for name in ("postgres/PG_VERSION", "postgres/global/pg_control", "secrets/mas-encryption",
                  "secrets/mas-rsa.pem", "secrets/rtc-as", "server-name"):
@@ -227,5 +246,16 @@ else:
     report = preview / "rtc-auth.yaml"
     assert report.stat().st_mode & 0o777 == 0o600
     assert "dummy" not in report.read_text() and "dummy" in (runtime / "rtc-env").read_text()
+    os.environ["MATRIX_EMBEDDED_TURN"] = "tls"
+    configure("turn.crt")
+    os.environ["MATRIX_EMBEDDED_TURN"] = "udp"
+    configure()
+    options = json.loads((runtime / "livekit.json").read_text())
+    assert options["turn"]["udp_port"] == 3478 and options["bind_addresses"] == ["127.0.0.1"]
+    os.environ.update(MATRIX_TURN_HOST="turn.example.org", MATRIX_TURN_UDP_PORT="3478")
+    configure("Choose external")
+    del os.environ["MATRIX_EMBEDDED_TURN"], os.environ["MATRIX_TURN_HOST"], os.environ["MATRIX_TURN_UDP_PORT"]
+    configure()
+    assert "turn" not in json.loads((runtime / "livekit.json").read_text())
     missing(keys / "livekit-api")
 print(image, "configuration checks passed")

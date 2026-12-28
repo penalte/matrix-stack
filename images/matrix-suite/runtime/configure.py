@@ -16,6 +16,7 @@ import sys
 
 import yaml
 
+import database
 from preflight import save_inventory
 from registrations import configure_registrations
 from maintenance import metrics_enabled
@@ -75,7 +76,8 @@ def check_identity(name):
     if marker.exists() or IDENTITY.exists() or any(
         path.exists() and any(path.iterdir()) for path in (postgres, synapse)
     ):
-        require_persisted(IDENTITY, postgres / "PG_VERSION", postgres / "global/pg_control",
+        require_persisted(IDENTITY, *(() if database.external() else
+                          (postgres / "PG_VERSION", postgres / "global/pg_control")),
                           synapse / "signing.key", *(keys / key for key in (
                               "mas-encryption", "mas-rsa.pem", "synapse-mas", "synapse-macaroon",
                               "synapse-db", "mas-db")))
@@ -220,16 +222,18 @@ def main():
         print(f"Publish Matrix discovery on the server-name host {name}. See the reverse proxy guide.",
               file=sys.stderr)
 
+    database.guard()
     check_identity(name)
     prepare_secrets()
     config_owner = prepare_config()
     report_retired_settings()
     seed("postgresql.conf")
 
-    synapse_password = secret("synapse-db", secrets.token_hex)
-    mas_password = secret("mas-db", secrets.token_hex)
+    synapse_password = secret("synapse-db", None if database.external() else secrets.token_hex)
+    mas_password = secret("mas-db", None if database.external() else secrets.token_hex)
     shared = secret("synapse-mas", secrets.token_hex)
-    database_bootstrap({"synapse": synapse_password, "mas": mas_password})
+    if not database.external():
+        database_bootstrap({"synapse": synapse_password, "mas": mas_password})
 
     synapse = {
         "server_name": name,
@@ -338,6 +342,12 @@ def main():
         if logout != "do_nothing":
             mas["upstream_oauth2"]["providers"][0]["on_backchannel_logout"] = logout
 
+    if database.external():
+        db_args, db_uri = database.settings()
+        synapse["database"]["args"] = db_args
+        mas["database"]["uri"] = db_uri
+    from storage import media_defaults
+    media_defaults(synapse)
     if metrics_enabled():
         synapse["enable_metrics"] = True
         synapse["listeners"].append({"type": "metrics", "port": 9090, "bind_addresses": ["0.0.0.0"]})
@@ -360,6 +370,8 @@ def main():
     if features.get("msc4108_enabled") and features.get("msc4108_delegation_endpoint") is not None:
         raise SystemExit("Set MATRIX_QR_LOGIN=inherit when delegating MSC4108 in synapse.yaml")
     mas = resolve("mas.yaml", mas)
+    if database.external() and (synapse["database"]["args"] != db_args or mas["database"]["uri"] != db_uri):
+        raise SystemExit("External database conflicts with Synapse or MAS overrides")
     providers = (mas.get("upstream_oauth2") or {}).get("providers") or []
     enabled = [p for p in providers if isinstance(p, dict) and p.get("enabled", True) is True]
     if force_reauth == "true" or logout != "do_nothing":
@@ -428,6 +440,8 @@ def main():
     apply_config_owner(config_owner)
     if rtc:
         write(IDENTITY.parent / ".rtc-registered", "1\n", durable=True)
+    if database.external() and not database.MARKER.exists():
+        write(database.MARKER, database.identity() + "\n", durable=True)
     if not IDENTITY.exists():
         write(IDENTITY, name + "\n", durable=True)
 

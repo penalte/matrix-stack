@@ -8,6 +8,8 @@ operator copies to /data/secrets on this host.
 """
 
 import json
+import os
+import ssl
 from pathlib import Path
 import re
 import secrets
@@ -59,6 +61,24 @@ def main():
         "room": {"auto_create": False},
         "webhook": {"api_key": LIVEKIT_KEY, "urls": ["http://127.0.0.1:8090/sfu_webhook"]},
     }
+    embedded = os.getenv("MATRIX_EMBEDDED_TURN") or "off"
+    if embedded not in ("off", "udp", "tls", "both"):
+        raise SystemExit("MATRIX_EMBEDDED_TURN must be off, udp, tls or both")
+    if embedded != "off":
+        if turn:
+            raise SystemExit("Choose external MATRIX_TURN_HOST or MATRIX_EMBEDDED_TURN")
+        settings = {"enabled": True, "bind_addresses": ["0.0.0.0"], "domain": rtc.hostname,
+                    "relay_range_start": 31000, "relay_range_end": 31100}
+        if embedded in ("udp", "both"):
+            settings["udp_port"] = 3478
+        if embedded in ("tls", "both"):
+            for key, filename in (("cert_file", "turn.crt"), ("key_file", "turn.key")):
+                target = RUNTIME / filename
+                write(target, secret(filename) + "\n", "matrix-rtc")
+                settings[key] = str(target)
+            ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER).load_cert_chain(settings["cert_file"], settings["key_file"])
+            settings["tls_port"] = 5349
+        livekit["turn"] = settings
     if metrics_enabled():
         livekit["prometheus"] = {"port": 19092}
     if node_ip:
@@ -71,6 +91,8 @@ def main():
             for protocol, port in turn.relays
         ]
     livekit = resolve("livekit.yaml", livekit)
+    if embedded != "off" and (livekit["turn"] != settings or livekit["rtc"].get("turn_servers")):
+        raise SystemExit("Embedded TURN conflicts with the livekit.yaml override")
     runtime_config("livekit.json", livekit, "matrix-rtc")
 
     # lk-jwt-service reads only the two tokens from its registration file.

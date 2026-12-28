@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 import time
 
+import offsite
 from snapshots import TARGET, check_mounts, snapshot
 
 
@@ -30,6 +31,8 @@ def schedule():
 
 
 def supervisor_config(config):
+    if offsite.enabled() and not offsite.CONFIG.is_mount():
+        raise SystemExit("MATRIX_OFFSITE requires /offsite mounted separately")
     if not schedule()[0]:
         return config
     if not TARGET.is_mount():
@@ -62,11 +65,15 @@ def rotate(role, version):
             snapshot("backup", role, version, stage)
             snapshot("backup verify", role, version, stage)
             (stage / ".scheduled").write_text(role)
+            if offsite.enabled():
+                (stage / ".pending-upload").write_text(role)
             stage.rename(target)
         finally:
             if stage.exists():
                 shutil.rmtree(stage)
         print("Verified scheduled backup", target, flush=True)
+        if offsite.enabled():
+            upload(role, version, target)
         managed = []
         for path in sorted(parent.iterdir(), reverse=True):
             if path.is_symlink() or not re.fullmatch(r"\d{8}T\d{12}Z", path.name) or not path.is_dir():
@@ -82,6 +89,15 @@ def rotate(role, version):
             shutil.rmtree(path)
 
 
+def upload(role, version, folder):
+    pending = folder / ".pending-upload"
+    if folder.is_symlink() or pending.is_symlink() or pending.read_text() != role:
+        raise SystemExit("Invalid pending upload")
+    snapshot("backup verify", role, version, folder)
+    offsite.run(role, "push", folder)
+    pending.unlink()
+
+
 def scheduler(root, role, version):
     when, _ = schedule()
     if not when:
@@ -89,14 +105,21 @@ def scheduler(root, role, version):
     while True:
         now = datetime.now(timezone.utc)
         parent = TARGET / ("scheduled-" + role)
-        if now.strftime("%H:%M") >= when and not any(parent.glob(now.strftime("%Y%m%dT") + "*Z/.scheduled")):
-            try:
+        try:
+            if offsite.enabled() and not parent.is_symlink():
+                for pending in sorted(parent.glob("*Z/.pending-upload")):
+                    try:
+                        upload(role, version, pending.parent)
+                    except (Exception, SystemExit) as exc:
+                        print(f"Offsite retry failed ({type(exc).__name__}): {pending.parent.name}", flush=True)
+                        break
+            if now.strftime("%H:%M") >= when and not any(parent.glob(now.strftime("%Y%m%dT") + "*Z/.scheduled")):
                 if subprocess.run([root / "healthcheck"], capture_output=True).returncode:
                     time.sleep(30)
                     continue
                 rotate(role, version)
-            except (Exception, SystemExit) as exc:
-                print(f"Scheduled backup failed ({type(exc).__name__}). Retrying in 15 minutes.", flush=True)
-                time.sleep(900)
-                continue
-        time.sleep(45)
+        except (Exception, SystemExit) as exc:
+            print(f"Scheduled backup failed ({type(exc).__name__}). Retrying in 15 minutes.", flush=True)
+            time.sleep(900)
+            continue
+        time.sleep(900 if any(parent.glob("*Z/.pending-upload")) else 45)

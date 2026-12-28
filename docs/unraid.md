@@ -81,6 +81,10 @@ To keep the two containers' traffic on the server, attach both to one custom Doc
 - **Local builds.** To run an image built elsewhere, move it with `docker save` and `docker load`, and set the template's repository to its local tag, such as `matrix-suite:local`.
 - **Community Applications.** Listing the templates in the catalog is a separate step. [Repository format](https://ca.unraid.net/submit/help/repository-xml) · [Submission portal](https://ca.unraid.net/submit)
 
+## Optional settings in 0.4.0
+
+Saved templates retain their current settings. The new variables appear in Advanced View on new installs. Consult the [infrastructure guide](infrastructure.md) before adding them manually. Add /offsite as a private read-only Path for restic. Embedded TURN requires additional port mappings on the RTC host. Leave all new settings at their defaults during a normal upgrade.
+
 ## Monitoring and scheduling in 0.3.1
 
 In Advanced View set Daily backup UTC and Scheduled backups to keep after adding a dedicated writable /backup Path. Set Prometheus metrics only on a trusted Docker network. No scrape port is published by the Unraid templates. For existing saved templates add the three optional [maintenance variables](configuration.md#monitoring-and-maintenance-on-both-images) manually. Run the [upgrade preflight](maintenance.md#check-an-upgrade) from a host terminal before applying the candidate.

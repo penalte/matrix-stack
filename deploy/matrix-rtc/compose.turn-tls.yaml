@@ -1,0 +1,7 @@
+services:
+  matrix-rtc:
+    environment:
+      MATRIX_EMBEDDED_TURN: "tls"
+    ports:
+      - "5349:5349/tcp"
+      - "31000-31100:31000-31100/udp"

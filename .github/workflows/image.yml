@@ -53,8 +53,8 @@ jobs:
             CHANGELOG.md > release-notes.md
       - name: Lint scripts and templates
         run: |
-          python3 -m py_compile .github/*.py deploy/preflight.py images/shared/matrixctl images/shared/*.py images/*/runtime/configure.py images/matrix-rtc/build/*.py tests/*.py
-          shellcheck --severity=warning images/*/runtime/entrypoint images/*/runtime/healthcheck tests/smoke.sh
+          python3 -m py_compile .github/*.py deploy/*.py images/shared/matrixctl images/shared/*.py images/*/runtime/*.py images/matrix-rtc/build/*.py tests/*.py
+          shellcheck --severity=warning images/*/runtime/entrypoint images/*/runtime/healthcheck images/matrix-suite/runtime/local-postgres deploy/build-arm64.sh tests/*.sh
           python3 tests/check-templates.py
           python3 tests/check-publish.py
           python3 tests/check-maintenance.py
@@ -66,6 +66,8 @@ jobs:
           done
       - name: Run the smoke test
         run: bash tests/smoke.sh matrix-suite:ci matrix-rtc:ci
+      - name: Test encrypted portable recovery
+        run: bash tests/check-infrastructure.sh matrix-suite:ci
       - name: Generate CycloneDX SBOMs and Trivy vulnerability reports
         run: bash .github/scan.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

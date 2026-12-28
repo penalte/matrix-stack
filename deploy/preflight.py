@@ -18,7 +18,7 @@ def main():
         parser.error("expected a single /data mount with no nested mounts")
     command = ["docker", "run", "--rm", "--network", "none", "--tmpfs", "/data", "--tmpfs", "/run",
                "--entrypoint", "matrixctl"]
-    for path, target in (("/data", "/source"), ("/backup", "/backup")):
+    for path, target in (("/data", "/source"), ("/backup", "/backup"), ("/offsite", "/offsite")):
         if path not in mounts:
             continue
         mount = mounts[path]

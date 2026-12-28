@@ -4,7 +4,7 @@ name: matrix-suite
 
 services:
   matrix-suite:
-    image: ${MATRIX_IMAGE:-ghcr.io/penalte/matrix-suite:0.3.1}
+    image: ${MATRIX_IMAGE:-ghcr.io/penalte/matrix-suite:0.4.0}
     container_name: matrix-suite
     env_file: .env
     environment:
@@ -18,5 +18,7 @@ services:
       - "${MATRIX_DATA_PATH:-./data}:/data"
       # Optional private destination for matrixctl backup. Use an empty directory.
       # - /srv/backups/matrix-suite:/backup
+      # Optional restic settings, outside the data and backup directories.
+      # - /srv/offsite/matrix-suite:/offsite:ro
     stop_grace_period: 60s
     restart: unless-stopped

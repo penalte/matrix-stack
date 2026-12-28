@@ -4,6 +4,20 @@ All notable changes to this project are documented here. Both images share one v
 
 ## Unreleased
 
+## 0.4.0 - 2026-12-28
+
+### Added
+
+- Optional Synapse S3 provider and separate local and remote media lifetimes.
+- Optional LiveKit TURN for MatrixRTC with UDP and TLS profiles.
+- External PostgreSQL 17 with verified TLS, endpoint guards and portable recovery.
+- Encrypted restic uploads, standalone Synapse import using syn2mas and rollback staging.
+- Separate ARM64 build workflow using the same PENALTE MAS source revision.
+
+### Upgrade
+
+- [Review the upgrade notes](docs/upgrading.md#031-to-040) and [optional features](docs/infrastructure.md). No new service, retention policy or network listener is enabled by default.
+
 ## 0.3.1 - 2026-12-28
 
 ### Added

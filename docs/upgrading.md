@@ -9,6 +9,12 @@ Record both image versions and save the current settings privately. Stop both co
 
 Check both containers are healthy and [verify chat and calls](deployment.md#7-verify). If a migration prevents using the previous version, restore the matching pre-upgrade data and settings before starting the previous images. Restoring a backup loses changes made since the backup.
 
+## 0.3.1 to 0.4.0
+
+Keep both data paths, the existing relay and all authentication settings. The default stack still uses bundled PostgreSQL, local media, unchanged login policies and no offsite uploads. None of the new infrastructure selectors are required. Follow the [optional infrastructure guide](infrastructure.md) for separate changes after verifying the upgrade.
+
+Capture existing backups and [stage a rollback point](infrastructure.md#stage-a-rollback) before upgrading. Run preflight on both hosts and check active calls. Preserve any custom MAS templates and existing Sable and Ketesa settings. Check old sessions, sign-in, media, branding and a real call before retiring backups. Use a portable export for database or architecture migrations. Physical backups require the matching database version and architecture.
+
 ## 0.3.0 to 0.3.1
 
 Keep the existing server name, service choices, volumes and environment. Back up both hosts. Run the [candidate preflight](maintenance.md#check-an-upgrade) before changing the deployed images. Compare custom MAS templates with the upstream files when flagged. A successful render checks syntax and sample contexts. Test an actual sign-in after upgrade.

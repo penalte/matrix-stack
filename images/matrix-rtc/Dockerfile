@@ -35,6 +35,7 @@ RUN apt-get update \
 
 COPY --from=livekit /livekit-server /usr/local/bin/livekit-server
 COPY --from=authorizer /work/target/release/lk-jwt-service /usr/local/bin/lk-jwt-service
+COPY --from=restic/restic:0.20.0@sha256:93999df80d4ac6cb148e82d2ef1fe6a81996f17ff535e772723538211b31555a /usr/bin/restic /usr/local/bin/restic
 COPY images/shared/ /opt/matrix-rtc/
 COPY images/matrix-rtc/runtime/ /opt/matrix-rtc/
 COPY LICENSE /usr/share/doc/matrix-rtc/LICENSE

@@ -43,10 +43,14 @@ def validate(item, destination):
     return item
 
 
-def create(archive, role):
+def create(archive, role, logical):
     with tempfile.TemporaryDirectory() as work:
         database = Path(work) / "postgres"
-        if role == "matrix-suite":
+        if logical:
+            import database as postgres
+            database.mkdir()
+            postgres.dump(database)
+        elif role == "matrix-suite":
             shutil.chown(work, "postgres", "postgres")
             subprocess.run(["runuser", "-u", "postgres", "--", PG / "pg_basebackup",
                             "-h", "/run/postgresql", "-D", database, "-X", "stream",
@@ -57,7 +61,7 @@ def create(archive, role):
             def add(path, name):
                 out.add(path, arcname=name, filter=lambda item: validate(item, DATA))
             if role == "matrix-suite":
-                add(database, "postgres")
+                add(database, ".databases" if logical else "postgres")
             for path in sorted(DATA.iterdir()):
                 if role != "matrix-suite" or path.name != "postgres":
                     add(path, path.name)
@@ -67,12 +71,15 @@ def snapshot(command, role, version, destination=TARGET):
     check_mounts()
     archive = destination / f"{role}.tar"
     manifest = archive.with_suffix(".json")
-    if command == "backup":
+    if command in ("backup", "export"):
         if manifest.exists() or archive.exists():
             raise SystemExit("Use a new backup directory for each snapshot")
-        create(archive, role)
+        logical = role == "matrix-suite" and (command == "export" or bool(os.getenv("MATRIX_DB_HOST")))
+        if (DATA / ".databases").exists() or (DATA / ".import-pending").exists():
+            raise SystemExit("Cannot archive an incomplete migration")
+        create(archive, role, logical)
         metadata = {"role": role, "version": version, "created": datetime.now(timezone.utc).isoformat(),
-                    "sha256": checksum(archive)}
+                    "logical": logical, "sha256": checksum(archive)}
         with manifest.open("x") as stream:
             json.dump(metadata, stream)
         print(f"Created {archive} and {manifest}")
@@ -86,10 +93,15 @@ def snapshot(command, role, version, destination=TARGET):
         for member in source:
             validate(member, DATA)
         print("Verified", role, version, metadata["created"])
-        if command == "restore":
+        if command in ("restore", "import"):
+            if command == "import" and not metadata.get("logical"):
+                raise SystemExit("Use migrate export to produce a portable database archive")
             if os.getpid() != 1 or any(DATA.iterdir()):
                 raise SystemExit("Restore requires a one-off container and an empty /data volume")
             source.extractall(DATA, numeric_owner=True, filter=validate)
-            if role == "matrix-suite":
+            if metadata.get("logical"):
+                from migration import restore_databases
+                restore_databases()
+            elif role == "matrix-suite":
                 subprocess.run([PG / "pg_verifybackup", DATA / "postgres"], check=True)
             print("Restored. Check external environment settings before starting.")

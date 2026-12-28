@@ -44,18 +44,18 @@ flowchart LR
 
 Both images are released together under one version. Always run the same tag on both.
 
-**0.3.1** adds [offline upgrade checks, private monitoring and scheduled backups](docs/maintenance.md). Review [the upgrade instructions](docs/upgrading.md#030-to-031) before switching images.
+**0.4.0** adds [optional storage, relay, database and recovery tools](docs/infrastructure.md). Read the [upgrade notes](docs/upgrading.md#031-to-040) before switching images.
 
-- `X.Y.Z` tags, such as `0.3.1`, are releases and never change.
+- `X.Y.Z` tags, such as `0.4.0`, are releases and never change.
 - `latest` is a movable tag. A release or rollback can change its target, so update both images together and read [Upgrading](docs/upgrading.md) first.
 - `edge` is the most recent published build of `main`. Each published build is also tagged with its commit SHA.
-- The images are built for `linux/amd64`.
+- The published images use `linux/amd64`. [Native ARM64 builds](docs/infrastructure.md#arm64-builds) are optional.
 
 ## Scope
 
 The stack targets personal, family and small-community servers that one administrator runs.
 
-- One matrix-suite container serves one homeserver with its own PostgreSQL. It does not run Synapse workers or scale across hosts.
+- One matrix-suite container serves one homeserver with bundled or optional external PostgreSQL. It does not run Synapse workers or scale across hosts.
 - One matrix-rtc container serves the calls of one homeserver.
 - [Local username and password sign-in](docs/configuration.md#local-accounts) works by default. You can add [OpenID Connect](docs/configuration.md#optional-openid-connect) for single sign-on.
 - Environment variables configure the deployment. YAML overrides customize the services and clients. See [which settings are locked](docs/configuration.md#which-settings-are-locked).
@@ -113,6 +113,8 @@ The [deployment guide](docs/deployment.md) walks through each step, including re
 | [Ketesa](https://github.com/etkecc/ketesa) | 1.6.0 | matrix-suite | Default administration at `/admin/` |
 | [Element Admin](https://github.com/element-hq/element-admin) | 0.1.22 | matrix-suite | Optional administration at `/admin/` |
 | [PostgreSQL](https://www.postgresql.org/) | 17 | matrix-suite | Separate Synapse and MAS databases |
+| [Synapse S3 provider](https://github.com/matrix-org/synapse-s3-storage-provider) | 1.7.0 | matrix-suite | Optional object storage for local media |
+| [restic](https://github.com/restic/restic) | 0.20.0 | both | Optional encrypted backup repository |
 | [LiveKit](https://github.com/livekit/livekit) | 1.14.1 | matrix-rtc | Call media and signaling |
 | [lk-jwt-service](https://github.com/element-hq/lk-jwt-service) | 0.11.0 | matrix-rtc | Call tokens for the homeserver's users, with a small [routing patch](images/matrix-rtc/build/patch-lk-jwt-service.py) |
 

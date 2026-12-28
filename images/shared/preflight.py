@@ -75,9 +75,11 @@ def stage(root, run, check):
     run.mkdir(exist_ok=True, mode=0o755)
     run.chmod(0o755)
     if suite:
+        copy_item(".external-postgres")
+        copy_item(".import-pending")
         copy_item("postgres/PG_VERSION")
         version = DATA / "postgres/PG_VERSION"
-        if not version.exists() or version.read_text().strip() != "17":
+        if not (DATA / ".external-postgres").exists() and (not version.exists() or version.read_text().strip() != "17"):
             raise SystemExit("Expected an existing PostgreSQL 17 installation. Check the source volume.")
         for item in ("server-name", "postgres/global/pg_control", "synapse/signing.key",
                      ".suite-initialized", ".rtc-registered", "appservices", "branding"):

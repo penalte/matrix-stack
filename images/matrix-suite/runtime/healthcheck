@@ -3,7 +3,11 @@
 # are left out, so an RTC outage never marks messaging unhealthy.
 set -eu
 [ "${1:-}" = --starting ] || [ ! -e /data/.initial-admin-pending ] || exit 1
-pg_isready -q -h 127.0.0.1 -U postgres
+if [ -n "${MATRIX_DB_HOST:-}" ]; then
+    pg_isready -q -h "$MATRIX_DB_HOST" -p "${MATRIX_DB_PORT:-5432}" -U synapse -d synapse
+else
+    pg_isready -q -h 127.0.0.1 -U postgres
+fi
 curl -fsS --max-time 1 http://127.0.0.1:8008/health -o /dev/null
 for endpoint in \
     "8080/" \

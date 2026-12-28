@@ -18,8 +18,8 @@
 ##   room.auto_create: off, so only lk-jwt-service creates rooms
 ## Left out, because matrix-rtc runs a single LiveKit server: redis, region, node_selector,
 ##   signal_relay, psrpc.
-## Left out, because they need services or ports matrix-rtc does not have: turn (LiveKit's own
-##   TURN server; matrix-rtc uses yours through MATRIX_TURN_HOST), ingress, debug_handler_port.
+## MATRIX_EMBEDDED_TURN configures LiveKit's own TURN server. MATRIX_TURN_HOST uses an
+##   external relay instead. Ingress and debug_handler_port are not exposed.
 ##   MATRIX_METRICS enables the native Prometheus listener on loopback behind port 9092.
 
 

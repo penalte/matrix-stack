@@ -210,7 +210,7 @@ def redact(value):
 
     hidden = (
         "credential", "credentials", "encryption", "key", "keys", "pass", "password",
-        "private_key", "secret", "secret_access_key", "secret_key", "secrets", "token",
+        "private_key", "secret", "access_key_id", "secret_access_key", "secret_key", "secrets", "token",
     )
     result = {}
     for key, item in value.items():
@@ -341,6 +341,8 @@ def render_native(name, source, replacements=None):
         content = content.replace(placeholder, value)
     if name == "supervisord.conf":
         from maintenance import supervisor_config
+        if "/matrix-suite/" in str(source) and os.getenv("MATRIX_DB_HOST"):
+            content = re.sub(r"(?ms)^\[program:postgres\]\s*.*?(?=^\[|\Z)", "", content)
         content = supervisor_config(content)
     write(EFFECTIVE / name, content, mode=0o644 if override is None else 0o600)
     return content

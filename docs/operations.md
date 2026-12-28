@@ -33,6 +33,8 @@ Restart matrix-suite and run matrixctl bridges list. Synapse validates registrat
 
 ## Backup and recovery
 
+For external databases, portable exports, standalone Synapse imports, encrypted off-host copies and rollback points use the [infrastructure guide](infrastructure.md). The physical PostgreSQL backup description below applies to bundled installations. External PostgreSQL uses logical backups.
+
 Mount a separate private host directory at /backup on each container before starting it. Use a fresh directory per backup. Allow space for an uncompressed archive, plus a temporary PostgreSQL cluster in the suite container's /tmp. Keep the two backup sets together and store the matching image digests, environment, Compose or Unraid settings and any external mounts separately. Restrict access and encrypt backups off-host.
 
 ```sh
@@ -49,7 +51,7 @@ Restore only trusted archives. The JSON sidecar records the version, role, time 
 ```sh
 docker run --rm --entrypoint matrixctl \
   -v /srv/backups/suite:/backup:ro -v /srv/recovery/suite:/data \
-  ghcr.io/penalte/matrix-suite:0.3.1 restore
+  ghcr.io/penalte/matrix-suite:0.4.0 restore
 ```
 
 On the RTC host run
@@ -57,7 +59,7 @@ On the RTC host run
 ```sh
 docker run --rm --entrypoint matrixctl \
   -v /srv/backups/rtc:/backup:ro -v /srv/recovery/rtc:/data \
-  ghcr.io/penalte/matrix-rtc:0.3.1 restore
+  ghcr.io/penalte/matrix-rtc:0.4.0 restore
 ```
 
 Restore refuses a running service container or populated destination. Discard incomplete recovery volumes after a failure. Point each deployment at its recovered directory with the original settings. Start Suite then RTC, run doctor on both, check existing sessions and media, and make a test call before retiring the originals.
