@@ -6,7 +6,7 @@ See [Choosing settings](customization.md) for private and community setups, sign
 
 ## Environment variables
 
-See the [optional infrastructure reference](infrastructure.md) for all 0.4.0 selectors, private credential files and migration constraints. The defaults retain the current database, media and TURN behavior. The optional switches also appear in the Compose examples and Unraid templates.
+See the [optional infrastructure reference](infrastructure.md) for all 0.4.1 selectors, private credential files and migration constraints. The defaults retain the current database, media and TURN behavior. The optional switches also appear in the Compose examples and Unraid templates.
 
 ### Monitoring and maintenance on both images
 
@@ -14,6 +14,7 @@ See the [optional infrastructure reference](infrastructure.md) for all 0.4.0 sel
 |---|---|---|
 | `MATRIX_METRICS` | `false` | Enable dedicated [Prometheus endpoints](maintenance.md#private-monitoring) on a trusted network. |
 | `MATRIX_BACKUP_TIME` | Empty | Daily UTC time in HH:MM. Requires a separate private /backup mount. |
+| `MATRIX_PENDING_LIMIT` | `0` | Stop rotation at 1–365 pending uploads. Zero keeps unlimited pending copies. See [backup health](maintenance.md#backup-health). |
 | `MATRIX_BACKUP_KEEP` | `7` | Keep 1–365 [rotating backups](maintenance.md#scheduled-backups) per role. |
 
 ### Compose settings for both images
@@ -22,7 +23,7 @@ Each project reads its own `.env`. These settings control Docker Compose.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `MATRIX_IMAGE` | Matching GHCR image tagged `0.4.0` | Select the same release for both projects. |
+| `MATRIX_IMAGE` | Matching GHCR image tagged `0.4.1` | Select the same release for both projects. |
 | `MATRIX_DATA_PATH` | `./data` | Host directory mounted at `/data`. Give each container a separate directory. |
 | `MATRIX_HTTP_BIND` | `127.0.0.1` | Bind to a trusted LAN address for a proxy on another host. |
 | `MATRIX_HTTP_PORT` | `8080` | Host port mapped to container port 8080. Choose distinct ports when sharing a host and bind address. |

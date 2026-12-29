@@ -13,7 +13,9 @@ def classify(report):
     for result in report["Results"]:
         for item in result.get("Vulnerabilities", []):
             if item["Severity"] in ("HIGH", "CRITICAL"):
-                rows.add((result.get("Type", ""), item.get("PkgPath") or result["Target"],
+                # OS target strings include the scan source (tar path versus registry tag).
+                target = "os" if result.get("Class") == "os-pkgs" else result["Target"]
+                rows.add((result.get("Type", ""), item.get("PkgPath") or target,
                           item["PkgName"], item["InstalledVersion"], item["VulnerabilityID"],
                           item["Severity"], item.get("FixedVersion") or ""))
     return sorted(rows)
@@ -27,7 +29,7 @@ def review(rows, previous, policy):
         prior = old.get(tuple(row[:5]))
         changes = []
         if prior is None:
-            changes.append("new")
+            changes.append("new" if policy == "changes" else "finding")
         else:
             if row[5] == "CRITICAL" and prior[0] != row[5]:
                 changes.append("escalated")

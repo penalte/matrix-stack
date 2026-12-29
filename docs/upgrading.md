@@ -9,6 +9,35 @@ Record both image versions and save the current settings privately. Stop both co
 
 Check both containers are healthy and [verify chat and calls](deployment.md#7-verify). If a migration prevents using the previous version, restore the matching pre-upgrade data and settings before starting the previous images. Restoring a backup loses changes made since the backup.
 
+## 0.4.0 to 0.4.1
+
+Record the current digest and configuration of each role. Pin matching versions in both host definitions. Run the [offline checks](maintenance.md#check-an-upgrade) before switching. Finish pending uploads with the original version. Keep the existing identity, OIDC provider ID, MAS template tree, nginx overrides, relay, database and media settings. With external databases, confirm the expected endpoint before the first start records database identifiers. Do not combine a version change with a storage migration.
+
+A new setup writes a private .suite-bootstrap marker before saving its identity. If the first database connection fails, correct the service or credentials and retry with the same name and database. Do not create this marker manually, delete initialized markers or force recovery over a partial PostgreSQL cluster. Use the original backup if an established server is missing files.
+
+## Recover a 0.2.8 cold backup
+
+Version 0.2.8 predates matrixctl. Keep the original digests, environment, Unraid or Compose definitions and network settings separately. Check for active calls. During an approved maintenance window stop both roles cleanly and confirm both are stopped. On each host take a fresh archive of the **contents** of the whole data mount with numeric ownership, including hidden files. Use a fresh private destination outside the source.
+
+```sh
+umask 077
+mkdir /srv/matrix-cold
+tar --numeric-owner -C /srv/matrix-data -cf /srv/matrix-cold/data.tar .
+(cd /srv/matrix-cold && sha256sum data.tar > SHA256SUMS)
+```
+
+Use a dedicated directory for each role. Verify the checksum against an independently protected record and keep an encrypted off-host copy. Never use an archive from an untrusted source. Only plain regular files and directories are supported. Stage the archive on a Linux Docker host in a **new empty** directory. Run from the repository root, substituting matrix-rtc and the corresponding paths on the call host.
+
+```sh
+role=matrix-suite
+mkdir -m 700 /srv/matrix-stage
+docker run --rm -i --network none --entrypoint python3 \
+  -v /srv/matrix-cold:/legacy:ro -v /srv/matrix-stage:/data \
+  "ghcr.io/penalte/$role:0.4.1" - "$role" < deploy/stage-legacy.py
+```
+
+The helper verifies the data.tar checksum, role files and basic cluster layout. It never switches the running container. Rehearse starting the staged data with the original images on a network isolated from production, and verify both services. Keep the untouched archive. Use the candidate on copies with original settings and compare templates, branding, custom routes, login, existing sessions, attachments and both token paths. A direct upgrade is supported without deploying intermediate versions. Review each intervening section below. For rollback stop both roles and stage fresh copies from before the change with the saved images and settings. Never run two connected copies of a production identity.
+
 ## 0.3.1 to 0.4.0
 
 Keep both data paths, the existing relay and all authentication settings. The default stack still uses bundled PostgreSQL, local media, unchanged login policies and no offsite uploads. None of the new infrastructure selectors are required. Follow the [optional infrastructure guide](infrastructure.md) for separate changes after verifying the upgrade.

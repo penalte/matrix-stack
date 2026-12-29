@@ -5,8 +5,8 @@
 Use the trusted candidate image on each Docker host. From the repository root, run these commands on the corresponding hosts. For a local build substitute its actual tag.
 
 ```sh
-python3 deploy/preflight.py matrix-suite ghcr.io/penalte/matrix-suite:0.4.0
-python3 deploy/preflight.py matrix-rtc ghcr.io/penalte/matrix-rtc:0.4.0
+python3 deploy/preflight.py matrix-suite ghcr.io/penalte/matrix-suite:0.4.1
+python3 deploy/preflight.py matrix-rtc ghcr.io/penalte/matrix-rtc:0.4.1
 ```
 
 The Python helper reads the existing container's Matrix environment and mount locations. It supplies credentials to the candidate through Docker's environment and mounts the source read-only. Only use images you trust with this data. It requires a single /data mount without nested mounts. For an installation using a Docker-compatible environment file you can also run the candidate directly.
@@ -15,7 +15,7 @@ The Python helper reads the existing container's Matrix environment and mount lo
 docker run --rm --network none --tmpfs /data --tmpfs /run \
   --mount type=bind,source=/srv/matrix-suite,target=/source,readonly \
   --env-file /srv/matrix-suite.env --entrypoint matrixctl \
-  ghcr.io/penalte/matrix-suite:0.4.0 preflight
+  ghcr.io/penalte/matrix-suite:0.4.1 preflight
 ```
 
 Substitute the RTC image and its own settings on the call host. Include a read-only /backup mount when scheduling is enabled. Use absolute paths. Preflight refuses a writable /source or a nonempty or non-tmpfs /data. The candidate copies settings, credentials, signing material, custom templates and identity markers to memory. It checks PostgreSQL major 17, regenerates configuration, compares previews and invokes nginx and the relevant native Synapse, MAS or LiveKit checks. It does not start PostgreSQL, run migrations, restart containers or contact the identity provider. Allow memory for the copied files. Symlinks and special files in copied trees are rejected. External custom mounts need separate validation.
@@ -63,7 +63,7 @@ Suite counts MAS users, known Synapse rooms and database sizes, then walks the m
 
 ## Scheduled backups
 
-Add a separate, private, writable /backup mount on each host. Each role should have its own backup location outside the data tree. Nested directories would recursively include the backup itself. Supply MATRIX_BACKUP_TIME=03:15 for daily backups at 03:15 UTC. MATRIX_BACKUP_KEEP defaults to 7, with a range of 1–365. Leave the time blank to disable scheduling. Supervisor starts the scheduler only when enabled. It waits for healthy services, catches up after the configured time on the same UTC day and retries failures after 15 minutes. Check container logs for the verified destination.
+Add a separate, private, writable /backup mount on each host. Each role should have its own backup location outside the data tree. Nested directories would recursively include the backup itself. Supply MATRIX_BACKUP_TIME=03:15 for daily backups at 03:15 UTC. MATRIX_BACKUP_KEEP defaults to 7, with a range of 1â€“365. Leave the time blank to disable scheduling. Supervisor starts the scheduler only when enabled. It waits for healthy services, catches up after the configured time on the same UTC day and retries failures after 15 minutes. Check container logs for the verified destination.
 
 ```sh
 docker exec matrix-suite matrixctl backup rotate
@@ -86,6 +86,18 @@ Issuance uses the native MAS CLI. Defaults are one use and 24 hours. Treat the p
 
 Issuing an invitation does not enable registration or change OIDC policy. Review the MAS account and provider registration settings separately before inviting people.
 
+## Backup health
+
+Run `matrixctl doctor` for local checks and advisory output about disk space, scheduled archives and the proxy trust setting. Compare the configured range with the actual immediate proxy before making any change. Never derive trust from a client-supplied forwarding header. The diagnostics do not change trust or verify what the outer proxy sends.
+
+Run `matrixctl backup status` for a strict scheduled-backup check. It exits unsuccessfully for unavailable storage, missing or invalid schedule metadata, a newest archive older than 26 hours or in the future, pending uploads or less than 10% free space. This reads metadata. Use `backup verify` against the specific archive with its original version to verify contents. Neither scheduling nor the strict check is part of container health by default.
+
+When scheduled offsite uploads are enabled, a separate supervised process retries failed uploads every 15 minutes. Local scheduling checks the clock every 30 seconds. Pending archives are excluded from retention until uploaded. To bound growth, optionally set MATRIX_PENDING_LIMIT to 1 through 365 on either role. At that count rotation pauses until space in the queue is available. The default 0 preserves unlimited pending copies. Alert on pending uploads and available disk, especially when using this limit. Manual rotation still attempts immediate upload. Finish pending uploads before upgrading.
+
 ## Release security monitoring
 
-The read-only Monitor released packages workflow runs daily at 04:41 UTC or on request. Trivy rescans both latest GitHub release CycloneDX inventories with current advisory data. The summary lists fixable IDs and flags new high or critical IDs compared with all IDs in each published inventory. New IDs fail the job for review. Existing IDs with changed severity alone do not trigger this alert. See the release-security artifact for full reports. This does not rebuild images or deploy updates.
+The read-only workflow scans both images from the latest GitHub release daily at 04:41 UTC and on manual dispatch. Set repository variable MATRIX_DEPLOYED_VERSIONS to up to five space-separated release versions (for example 0.2.8 0.4.0) to include older deployments. A manual deployed input overrides this list for that run. It uses public GHCR images and has no access to the hosts. Keep the list current when deployments change.
+
+New releases attach package findings alongside the CycloneDX inventories. The monitor flags newly affected package versions and paths, newly available fixes and escalations to critical. Older releases without this baseline receive a full current scan. Repeated package reports can include bundled dependencies. Review installed versions and vendor advisories before changing pins.
+
+MATRIX_SECURITY_POLICY is a GitHub repository variable. The default critical-fix fails candidate checks for critical findings with a listed fix. Use critical to block all critical findings, fixable for all high or critical findings with a fix, or report for reporting alone. Changes against an existing release baseline are flagged separately. Review the image-reports and release-security artifacts. Scans never deploy updates.

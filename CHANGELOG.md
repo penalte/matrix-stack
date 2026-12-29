@@ -4,6 +4,20 @@ All notable changes to this project are documented here. Both images share one v
 
 ## Unreleased
 
+## 0.4.1 - 2026-12-29
+
+### Reliability
+
+- Resume new Suite installations interrupted before key generation. Keep existing identity checks for established volumes.
+- Separate local scheduled backups from offsite retries. Add optional upload backlog limits, disk and archive age checks and proxy diagnostics.
+- Record external PostgreSQL database OIDs and add guarded offline portable export.
+- [Stage 0.2.8 cold backups](docs/upgrading.md#recover-a-028-cold-backup) and test direct upgrades with customizations, active sessions and RTC authorization.
+- Compare package-level security findings and optionally rescan older deployed releases. See [policy options](docs/maintenance.md#release-security-monitoring).
+
+### Upgrade
+
+Keep existing authentication settings, database backend, TURN selection, mounts and overrides. Resolve pending uploads with the original images before upgrading. No new listeners or services are required. [Review the upgrade checklist](docs/upgrading.md).
+
 ## 0.4.0 - 2026-12-28
 
 ### Added

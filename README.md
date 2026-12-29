@@ -44,9 +44,9 @@ flowchart LR
 
 Both images are released together under one version. Always run the same tag on both.
 
-**0.4.0** adds [optional storage, relay, database and recovery tools](docs/infrastructure.md). Read the [upgrade notes](docs/upgrading.md#031-to-040) before switching images.
+**0.4.1** adds [legacy recovery](docs/upgrading.md#recover-a-028-cold-backup), [backup diagnostics](docs/maintenance.md#backup-health) and [offline database export](docs/infrastructure.md#offline-external-export). Read the [upgrade notes](docs/upgrading.md) before switching images.
 
-- `X.Y.Z` tags, such as `0.4.0`, are releases and never change.
+- `X.Y.Z` tags, such as `0.4.1`, are releases and never change.
 - `latest` is a movable tag. A release or rollback can change its target, so update both images together and read [Upgrading](docs/upgrading.md) first.
 - `edge` is the most recent published build of `main`. Each published build is also tagged with its commit SHA.
 - The published images use `linux/amd64`. [Native ARM64 builds](docs/infrastructure.md#arm64-builds) are optional.

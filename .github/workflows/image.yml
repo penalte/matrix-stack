@@ -54,7 +54,7 @@ jobs:
       - name: Lint scripts and templates
         run: |
           python3 -m py_compile .github/*.py deploy/*.py images/shared/matrixctl images/shared/*.py images/*/runtime/*.py images/matrix-rtc/build/*.py tests/*.py
-          shellcheck -x --severity=warning images/*/runtime/entrypoint images/*/runtime/healthcheck images/matrix-suite/runtime/local-postgres deploy/build-arm64.sh tests/*.sh
+          shellcheck -x --severity=warning images/*/runtime/entrypoint images/*/runtime/healthcheck images/matrix-suite/runtime/local-postgres deploy/build-arm64.sh .github/*.sh tests/*.sh
           python3 tests/check-templates.py
           python3 tests/check-publish.py
           python3 tests/check-maintenance.py
@@ -66,6 +66,8 @@ jobs:
           done
       - name: Run the smoke test
         run: bash tests/smoke.sh matrix-suite:ci matrix-rtc:ci
+      - name: Test scheduling, retention and backup health
+        run: docker run --rm --network none -i --entrypoint python3 matrix-rtc:ci - < tests/check-scheduling.py
       - name: Test direct upgrade and legacy recovery
         run: bash tests/check-upgrade.sh matrix-suite:ci matrix-rtc:ci
       - name: Exercise interrupted setup and offline PostgreSQL recovery

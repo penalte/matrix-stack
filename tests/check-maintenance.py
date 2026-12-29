@@ -24,6 +24,10 @@ class MaintenanceTests(unittest.TestCase):
         self.assertFalse(security.review(rows, [], "critical-fix"))
         item.update(Severity="CRITICAL", FixedVersion="2")
         self.assertTrue(security.review(security.classify(report), [], "critical-fix"))
+        report["Results"][0].update(Class="os-pkgs", Target="/image.tar (debian 13)")
+        archive = security.classify(report)
+        report["Results"][0]["Target"] = "registry/image:1.0.0 (debian 13)"
+        self.assertEqual(archive, security.classify(report))
         with self.assertRaises(ValueError):
             security.classify({})
 
