@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: '41 4 * * *'
   workflow_dispatch:
+    inputs:
+      deployed:
+        description: Optional space-separated deployed X.Y.Z versions
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -15,29 +20,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Fetch released inventories
+      - name: Scan latest and optional deployed versions
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          tag=$(gh release view --json tagName --jq .tagName)
-          echo "## Security review of $tag" >> "$GITHUB_STEP_SUMMARY"
-          gh release download "$tag" -p '*.cdx.json' -D release
-      - name: Rescan with current advisory data
-        run: |
-          set -euo pipefail
-          mkdir reports
-          scanner=$(sed -n 's/^scanner=//p' .github/scan.sh)
-          [[ "$scanner" =~ ^aquasec/trivy:.*@sha256:[a-f0-9]{64}$ ]]
-          for role in matrix-suite matrix-rtc; do
-            docker run --rm -v "$PWD/release:/release:ro" -v trivy-cache:/root/.cache/trivy \
-              "$scanner" sbom --no-progress --scanners vuln --format json --severity HIGH,CRITICAL \
-              "/release/$role.cdx.json" > "reports/$role.json"
-          done
+          DEPLOYED: ${{ inputs.deployed || vars.MATRIX_DEPLOYED_VERSIONS }}
+          POLICY: ${{ vars.MATRIX_SECURITY_POLICY || 'critical-fix' }}
+        run: bash .github/review-images.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
         with:
           name: release-security
           path: reports/
           if-no-files-found: error
-      - name: Flag newly disclosed vulnerabilities
-        run: python3 .github/security_review.py >> "$GITHUB_STEP_SUMMARY"

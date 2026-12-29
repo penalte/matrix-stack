@@ -54,7 +54,7 @@ jobs:
       - name: Lint scripts and templates
         run: |
           python3 -m py_compile .github/*.py deploy/*.py images/shared/matrixctl images/shared/*.py images/*/runtime/*.py images/matrix-rtc/build/*.py tests/*.py
-          shellcheck --severity=warning images/*/runtime/entrypoint images/*/runtime/healthcheck images/matrix-suite/runtime/local-postgres deploy/build-arm64.sh tests/*.sh
+          shellcheck -x --severity=warning images/*/runtime/entrypoint images/*/runtime/healthcheck images/matrix-suite/runtime/local-postgres deploy/build-arm64.sh tests/*.sh
           python3 tests/check-templates.py
           python3 tests/check-publish.py
           python3 tests/check-maintenance.py
@@ -66,6 +66,8 @@ jobs:
           done
       - name: Run the smoke test
         run: bash tests/smoke.sh matrix-suite:ci matrix-rtc:ci
+      - name: Test direct upgrade and legacy recovery
+        run: bash tests/check-upgrade.sh matrix-suite:ci matrix-rtc:ci
       - name: Test encrypted portable recovery
         run: bash tests/check-infrastructure.sh matrix-suite:ci
       - name: Generate CycloneDX SBOMs and Trivy vulnerability reports
@@ -75,6 +77,17 @@ jobs:
           name: image-reports
           path: reports/
           if-no-files-found: error
+      - name: Classify findings and enforce release policy
+        env:
+          POLICY: ${{ vars.MATRIX_SECURITY_POLICY || 'critical-fix' }}
+        run: |
+          failed=0
+          for role in matrix-suite matrix-rtc; do
+            echo "## $role" >> "$GITHUB_STEP_SUMMARY"
+            python3 .github/security_review.py "reports/$role.json" --policy "$POLICY" \
+              --output "reports/$role.findings.json" >> "$GITHUB_STEP_SUMMARY" || failed=1
+          done
+          exit "$failed"
       - name: Save the tested images
         if: env.PUBLISH == 'true'
         run: docker save matrix-suite:ci matrix-rtc:ci -o images.tar
@@ -86,6 +99,7 @@ jobs:
             images.tar
             release-notes.md
             reports/*.cdx.json
+            reports/*.findings.json
           compression-level: 0
           retention-days: 1
           if-no-files-found: error
@@ -128,5 +142,5 @@ jobs:
           # shellcheck disable=SC2016
           printf '\n### Images\n\n- `%s/matrix-suite:%s`\n- `%s/matrix-rtc:%s`\n' \
             "$registry" "$RELEASE_VERSION" "$registry" "$RELEASE_VERSION" >> release-notes.md
-          gh release create "v$RELEASE_VERSION" reports/*.cdx.json --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+          gh release create "v$RELEASE_VERSION" reports/*.cdx.json reports/*.findings.json --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "$RELEASE_VERSION" --notes-file release-notes.md

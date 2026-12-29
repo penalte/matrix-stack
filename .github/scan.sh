@@ -9,6 +9,7 @@ for image in matrix-suite matrix-rtc; do
           "$scanner" image --input /image.tar --scanners vuln --no-progress --timeout 12m)
     "${scan[@]}" --format cyclonedx > "reports/$image.cdx.json"
     "${scan[@]}" --severity HIGH,CRITICAL --format table > "reports/$image.trivy.txt"
+    "${scan[@]}" --severity HIGH,CRITICAL --format json > "reports/$image.json"
     cat "reports/$image.trivy.txt"
     rm "$RUNNER_TEMP/candidate.tar"
 done

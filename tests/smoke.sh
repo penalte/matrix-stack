@@ -22,11 +22,12 @@ suite_origin="http://localhost:$suite_port"
 rtc_origin="http://localhost:$rtc_port"
 run="matrix-smoke-$$"
 suite="$run-suite"
+suite_volume=$suite-data
 rtc="$run-rtc"
 
 clean() {
     docker rm -f "$suite" "$rtc" "$suite-preflight" >/dev/null 2>&1 || true
-    docker volume rm "$suite-data" "$rtc-data" "$suite-backup" "$suite-restored" "$rtc-backup" "$rtc-restored" >/dev/null 2>&1 || true
+    docker volume rm "$suite-old" "$rtc-old" "$suite-data" "$rtc-data" "$suite-backup" "$suite-restored" "$rtc-backup" "$rtc-restored" >/dev/null 2>&1 || true
     docker network rm "$run" >/dev/null 2>&1 || true
 }
 trap clean EXIT
@@ -49,7 +50,7 @@ wait_healthy() {
 }
 
 start_suite() {
-    docker run -d --name "$suite" --network "$run" --volume "$suite-data:/data" --volume "$suite-backup:/backup" \
+    docker run -d --name "$suite" --network "$run" --volume "$suite_volume:/data" --volume "$suite-backup:/backup" \
         -p "127.0.0.1:$suite_port:8080" \
         -e MATRIX_SERVER_NAME=localhost -e "MATRIX_PUBLIC_URL=$suite_origin" \
         -e "MATRIX_RTC_URL=$rtc_origin" -e "MATRIX_RTC_INTERNAL_URL=http://$rtc:8080" \
@@ -93,6 +94,9 @@ check_rtc() {
         -e MATRIX_SUITE_INTERNAL=http://127.0.0.1:8080 -e "MATRIX_RTC_INTERNAL=http://$rtc:8080" \
         "$suite" python - < tests/check-rtc.py
 }
+
+# The direct upgrade drill reuses the same network, session and RTC checks.
+if [[ "${BASH_SOURCE[0]}" != "$0" ]]; then return 0; fi
 
 # Each image stops supervisord once a service is FATAL, so Docker can restart it.
 docker run --rm -i --entrypoint python "$suite_image" - /opt/matrix-suite/supervisord.conf < tests/check-recovery.py

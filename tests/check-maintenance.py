@@ -12,14 +12,20 @@ spec.loader.exec_module(security)
 
 class MaintenanceTests(unittest.TestCase):
     def test_release_review(self):
-        inventory = {"components": [{"name": "example"}], "vulnerabilities": [{"id": "known"}]}
-        report = {"Results": [{"Vulnerabilities": [
-            {"VulnerabilityID": "known"}, {"VulnerabilityID": "new", "FixedVersion": "2.0"},
-            {"VulnerabilityID": "new"},
-        ]}]}
-        self.assertEqual(security.review(inventory, report), ({"new"}, {"new"}, 3))
+        item = dict(VulnerabilityID="known", PkgName="pkg", InstalledVersion="1", Severity="HIGH")
+        report = {"Results": [{"Target": "service", "Vulnerabilities": [item, item]}]}
+        rows = security.classify(report)
+        self.assertEqual(len(rows), 1)
+        self.assertFalse(security.review(rows, rows, "changes"))
+        for key, value in (("PkgName", "new"), ("FixedVersion", "2"), ("Severity", "CRITICAL")):
+            item[key] = value
+            self.assertTrue(security.review(security.classify(report), rows, "changes"))
+            item.update(PkgName="pkg", FixedVersion="", Severity="HIGH")
+        self.assertFalse(security.review(rows, [], "critical-fix"))
+        item.update(Severity="CRITICAL", FixedVersion="2")
+        self.assertTrue(security.review(security.classify(report), [], "critical-fix"))
         with self.assertRaises(ValueError):
-            security.review(inventory, {})
+            security.classify({})
 
     def test_monitoring(self):
         directory = ROOT / "deploy/monitoring"
