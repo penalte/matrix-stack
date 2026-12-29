@@ -1,5 +1,7 @@
 """One private backup per external /backup mount. Restore only trusted archives."""
+from contextlib import contextmanager
 from datetime import datetime, timezone
+import fcntl
 import hashlib
 import json
 import os
@@ -12,6 +14,9 @@ import tempfile
 DATA = Path("/data")
 TARGET = Path("/backup")
 PG = Path("/usr/lib/postgresql/17/bin")
+LOCK = Path("/run/matrix-backup.lock")
+WORK_PREFIX = "matrix-backup-"
+WORK_MARKER = ".matrix-database-work"
 
 
 def check_mounts():
@@ -37,14 +42,41 @@ def checksum(path):
 
 def validate(item, destination):
     if not (item.isdir() or item.isreg()) or item.name.startswith("/") or ".." in Path(item.name).parts:
-        raise SystemExit("Unsafe backup member. Only directories and regular files are supported.")
+        raise SystemExit(f"Unsafe backup member {item.name!r}. Only directories and regular files are supported.")
     if item.mode & 0o4000 or (item.isreg() and item.mode & 0o2000):
-        raise SystemExit("Unexpected privileged file in backup")
+        raise SystemExit(f"Unexpected privileged file {item.name!r} in backup")
     return item
 
 
+@contextmanager
+def workspace():
+    """Yield a private temporary directory for the database copy.
+
+    Every backup holds the lock shared while its directory exists. Getting it
+    exclusively therefore proves that any directory still there was abandoned,
+    for example when the container was killed.
+    """
+    with os.fdopen(os.open(LOCK, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600), "w") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            pass  # Another backup is running. Leave its directory alone.
+        else:
+            for path in Path(tempfile.gettempdir()).glob(WORK_PREFIX + "*"):
+                marker = path / WORK_MARKER
+                if (path.is_dir() and not path.is_symlink() and not path.is_mount()
+                        and marker.is_file() and not marker.is_symlink() and marker.stat().st_uid == 0
+                        and {p.name for p in path.iterdir()} <= {WORK_MARKER, "postgres"}):
+                    shutil.rmtree(path)
+                    print("Removed an abandoned temporary database copy", path, flush=True)
+        fcntl.flock(lock, fcntl.LOCK_SH)
+        with tempfile.TemporaryDirectory(prefix=WORK_PREFIX) as work:
+            (Path(work) / WORK_MARKER).touch(mode=0o600)
+            yield work
+
+
 def create(archive, role, logical):
-    with tempfile.TemporaryDirectory() as work:
+    with workspace() as work:
         database = Path(work) / "postgres"
         if logical:
             import database as postgres

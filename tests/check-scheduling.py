@@ -1,9 +1,12 @@
 """Verify scheduling across midnight, failed uploads and retention in a disposable image."""
+from contextlib import redirect_stdout
 from datetime import datetime, timezone, timedelta
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 from unittest.mock import patch
@@ -11,6 +14,7 @@ from unittest.mock import patch
 sys.path.insert(0, "/opt/matrix-rtc")
 import diagnostics
 import maintenance as m
+import snapshots
 
 role = "matrix-rtc"
 version = "test"
@@ -88,4 +92,66 @@ with tempfile.TemporaryDirectory() as work:
         meta["created"] = (datetime.now(timezone.utc) - timedelta(hours=27)).isoformat()
         manifest.write_text(json.dumps(meta))
         fail(lambda: diagnostics.backup_status(role, version, strict=True), "1")
+
+def scheduled(health, error=None):
+    """Return the log of two scheduler passes, with rotation failing or services unhealthy."""
+    output = io.StringIO()
+    with patch.object(m.subprocess, "run") as probe, patch.object(m, "rotate", side_effect=error) as rotate, patch.object(
+            m.time, "sleep", side_effect=[None, KeyboardInterrupt]), redirect_stdout(output):
+        probe.return_value.returncode = health
+        try:
+            m.scheduler(Path("/tmp"), role, version)
+        except KeyboardInterrupt:
+            pass
+    assert rotate.called == (health == 0)
+    return output.getvalue().splitlines()
+
+
+with tempfile.TemporaryDirectory() as work:
+    m.TARGET = Path(work)
+    os.environ.update(MATRIX_BACKUP_TIME="00:00", MATRIX_OFFSITE="false")
+    log, = scheduled(1)
+    assert "waiting for healthy services" in log
+    dump = ["runuser", "-u", "postgres", "--", "/usr/lib/postgresql/17/bin/pg_basebackup", "-D", "/private"]
+    for error, expected in (
+            (SystemExit("Pending upload limit reached."), "failed: Pending upload limit reached. Retrying"),
+            (OSError(28, "No space left on device"), "No space left on device"),
+            (subprocess.CalledProcessError(1, dump), "failed: pg_basebackup exited with status 1. Retrying")):
+        log, = scheduled(0, error)
+        assert expected in log and "/private" not in log, log
+
+    # A killed rotation leaves a partial archive. Never touch unrelated directories.
+    parent = m.TARGET / ("scheduled-" + role)
+    parent.mkdir(mode=0o700)
+    for name, content in ((".partial-abcd1234", role + ".tar"), ("tmpabcd1234", role + ".tar"),
+                          ("tmpnotes123", "notes.txt"), ("operator", role + ".tar")):
+        (parent / name).mkdir(mode=0o700)
+        (parent / name / content).write_text("x")
+    (parent / ".partial-link5678").symlink_to(parent / "operator")
+    with m.rotation_lock(parent):
+        fail(lambda: m.rotation_lock(parent).__enter__(), "Another backup rotation")
+        m.remove_abandoned(parent, role)
+    assert {path.name for path in parent.iterdir()} == {".lock", "tmpnotes123", "operator", ".partial-link5678"}
+    assert (parent / "operator" / (role + ".tar")).exists()
+
+    # A database copy is removed once its backup is gone, and kept while that backup runs.
+    snapshots.LOCK = m.TARGET / "lock"
+    with patch.object(tempfile, "tempdir", work):
+        stale = Path(work) / "matrix-backup-abandoned"
+        stale.mkdir()
+        (stale / snapshots.WORK_MARKER).touch()
+        other = Path(work) / "matrix-backup-operator"
+        other.mkdir()
+        (other / "notes").touch()
+        with snapshots.workspace() as first:
+            assert not stale.exists() and (other / "notes").is_file()
+            with snapshots.workspace() as second:
+                assert Path(first).exists() and Path(second).exists()
+        assert not Path(first).exists()
+
+    # Backup rejections name the file.
+    snapshots.DATA = Path(work) / "data"
+    snapshots.DATA.mkdir()
+    (snapshots.DATA / "shortcut").symlink_to("/etc/hostname")
+    fail(lambda: snapshots.create(Path(work) / "rejected.tar", role, False), "'shortcut'")
 print("Midnight scheduling, failed upload retention and backup health passed")

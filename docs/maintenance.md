@@ -63,14 +63,14 @@ Suite counts MAS users, known Synapse rooms and database sizes, then walks the m
 
 ## Scheduled backups
 
-Add a separate, private, writable /backup mount on each host. Each role should have its own backup location outside the data tree. Nested directories would recursively include the backup itself. Supply MATRIX_BACKUP_TIME=03:15 for daily backups at 03:15 UTC. MATRIX_BACKUP_KEEP defaults to 7, with a range of 1â€“365. Leave the time blank to disable scheduling. Supervisor starts the scheduler only when enabled. It waits for healthy services, catches up after the configured time on the same UTC day and retries failures after 15 minutes. Check container logs for the verified destination.
+Add a separate, private, writable /backup mount on each host. Each role should have its own backup location outside the data tree. Nested directories would recursively include the backup itself. Supply MATRIX_BACKUP_TIME=03:15 for daily backups at 03:15 UTC. MATRIX_BACKUP_KEEP defaults to 7, with a range of 1–365. Leave the time blank to disable scheduling. Supervisor starts the scheduler only when enabled. It waits for healthy services, catches up after the configured time on the same UTC day and retries failures after 15 minutes. Check container logs for the verified destination or the reason for a failure.
 
 ```sh
 docker exec matrix-suite matrixctl backup rotate
 docker exec matrix-rtc matrixctl backup rotate
 ```
 
-These commands trigger the same rotation immediately, even without a schedule. Each verified timestamped directory under /backup/scheduled-matrix-suite or /backup/scheduled-matrix-rtc counts toward retention and satisfies that day's schedule. Rotation removes older managed directories only after verification. Plain matrixctl backup remains a separate one-off backup. Keep enough space for a new full archive, the retained copies and temporary PostgreSQL files. Check for abandoned temporary directories after a forced stop.
+These commands trigger the same rotation immediately, even without a schedule. Each verified timestamped directory under /backup/scheduled-matrix-suite or /backup/scheduled-matrix-rtc counts toward retention and satisfies that day's schedule. Rotation removes older managed directories only after verification. Plain matrixctl backup remains a separate one-off backup. Keep enough space for a new full archive, the retained copies and temporary PostgreSQL files. A backup interrupted by a normal container stop removes its partial archive and temporary database copy. After a forced kill or power loss, the next rotation removes the partial archive, and the next backup in the same container removes the database copy.
 
 For recovery, mount one timestamped directory directly as /backup:ro, and follow the [restore instructions](operations.md#backup-and-recovery) with the matching original image. Save the environment and external mounts separately. Test restores and keep protected off-host copies.
 

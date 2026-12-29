@@ -12,6 +12,8 @@ All notable changes to this project are documented here. Both images share one v
 - Prune completed retries under the rotation lock. Keep chat and calls running if an optional maintenance worker exhausts startup retries.
 - Report rendered RTC proxy peers separately from Suite trust settings.
 - Add a one-off upload retry helper and an optional native Synapse-to-MAS migration rehearsal. Require explicit acceptance of migration warnings for a real import.
+- Remove the partial archive and temporary database copy when a container stops during a backup. Clean up copies left by a forced kill, including partial archives from earlier releases, at the next rotation.
+- Log why a scheduled backup or upload failed and when a backup is waiting for healthy services. Name the file that a backup rejects.
 
 ### Maintenance
 

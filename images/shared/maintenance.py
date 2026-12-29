@@ -80,8 +80,36 @@ def rotation_lock(parent, wait=False):
     if parent.is_symlink() or parent.stat().st_uid != 0 or parent.stat().st_mode & 0o077:
         raise SystemExit("Scheduled directory must be private and root-owned")
     with os.fdopen(os.open(parent / ".lock", os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600), "a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX if wait else fcntl.LOCK_EX | fcntl.LOCK_NB)
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX if wait else fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise SystemExit("Another backup rotation is running") from None
         yield
+
+
+def remove_abandoned(parent, role):
+    """Delete unfinished archives of killed backups. Call only under the rotation lock."""
+    expected = {".scheduled", ".pending-upload", role + ".json", role + ".tar"}
+    for path in parent.iterdir():
+        # Releases before 0.4.2 used tempfile's default tmp prefix.
+        if (re.fullmatch(r"(?:\.partial-|tmp)[a-z0-9_]{8}", path.name) and path.is_dir() and not path.is_symlink()
+                and not path.is_mount() and path.stat().st_uid == 0 and not path.stat().st_mode & 0o077
+                and all(item.name in expected and item.is_file() and not item.is_symlink()
+                        for item in path.iterdir())):
+            shutil.rmtree(path)
+            print("Removed an abandoned partial backup", path, flush=True)
+
+
+def reason(error):
+    """Describe a failure for the log. Commands are named without their arguments."""
+    if isinstance(error, SystemExit):
+        return str(error)
+    if isinstance(error, subprocess.CalledProcessError):
+        command = [str(part) for part in error.cmd]
+        if "--" in command[:-1]:
+            command = command[command.index("--") + 1:]  # Name the program that runuser started.
+        return f"{Path(command[0]).name} exited with status {error.returncode}"
+    return f"{type(error).__name__}: {error}"
 
 
 def pending_versions(role):
@@ -116,11 +144,12 @@ def rotate(role, version, scheduled=False):
     parent = TARGET / ("scheduled-" + role)
     parent.mkdir(mode=0o700, exist_ok=True)
     with rotation_lock(parent):
+        remove_abandoned(parent, role)
         if offsite.enabled() and pending_limit() and len(list(parent.glob("*Z/.pending-upload"))) >= pending_limit():
             raise SystemExit("Pending upload limit reached. Recover offsite storage before rotating.")
         now = datetime.now(timezone.utc)
         target = parent / now.strftime("%Y%m%dT%H%M%S%fZ")
-        stage = Path(tempfile.mkdtemp(dir=parent))
+        stage = Path(tempfile.mkdtemp(prefix=".partial-", dir=parent))
         try:
             snapshot("backup", role, version, stage)
             snapshot("backup verify", role, version, stage)
@@ -194,7 +223,7 @@ def uploader(role, version):
                     raise SystemExit("Invalid backup directory")
                 upload(role, version, pending.parent)
             except (Exception, SystemExit) as exc:
-                print(f"Offsite retry failed ({type(exc).__name__}): {pending.parent.name}", flush=True)
+                print(f"Offsite retry failed for {pending.parent.name}: {reason(exc)}", flush=True)
                 failed = True
         time.sleep(900 if failed else 45)
 
@@ -205,14 +234,21 @@ def scheduler(root, role, version):
         raise SystemExit("No backup time configured")
     parent = TARGET / ("scheduled-" + role)
     retry = 0
+    waiting = False
     while True:
         now = datetime.now(timezone.utc)
         try:
             if (time.monotonic() >= retry and now.strftime("%H:%M") >= when
-                    and not any(parent.glob(now.strftime("%Y%m%dT") + "*Z/.scheduled"))
-                    and not subprocess.run([root / "healthcheck"], capture_output=True).returncode):
-                rotate(role, version, scheduled=True)
+                    and not any(parent.glob(now.strftime("%Y%m%dT") + "*Z/.scheduled"))):
+                if subprocess.run([root / "healthcheck"], capture_output=True).returncode:
+                    if not waiting:
+                        print("Scheduled backup is waiting for healthy services. Run matrixctl doctor if this persists.",
+                              flush=True)
+                    waiting = True
+                else:
+                    waiting = False
+                    rotate(role, version, scheduled=True)
         except (Exception, SystemExit) as exc:
-            print(f"Scheduled backup failed ({type(exc).__name__}). Check storage and pending limit.", flush=True)
+            print(f"Scheduled backup failed: {reason(exc).rstrip('.')}. Retrying in 15 minutes.", flush=True)
             retry = time.monotonic() + 900
         time.sleep(30)

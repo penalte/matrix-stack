@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import signal
 import subprocess
 import sys
 import time
@@ -230,7 +231,12 @@ def main(command):
 
 if __name__ == "__main__":
     os.umask(0o077)
+    # Unwind on docker stop as on Ctrl-C, so an interrupted backup removes its private copies.
+    # KeyboardInterrupt also passes the maintenance workers' own retry handling.
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
     try:
         main(" ".join(sys.argv[1:]))
+    except KeyboardInterrupt:
+        raise SystemExit("matrixctl interrupted") from None
     except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:
         raise SystemExit(f"matrixctl failed ({type(error).__name__}). Check permissions and service logs.") from None
