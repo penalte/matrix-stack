@@ -1,4 +1,4 @@
-# Optional infrastructure in 0.4.1
+# Optional infrastructure in 0.4.2
 
 A normal upgrade retains bundled PostgreSQL, local media and the current relay selection. No new ports are published by the base Compose files. There is no default media deletion, remote storage or upload schedule. The images include the storage provider and restic binaries. Neither needs another permanent service in the stack.
 
@@ -68,7 +68,7 @@ For a **new empty local volume** run
 docker run --rm --network none --entrypoint matrixctl \
   -v /srv/export:/backup:ro -v /srv/new-suite:/data \
   -e MATRIX_SERVER_NAME=chat.example.org \
-  ghcr.io/penalte/matrix-suite:0.4.1 migrate import
+  ghcr.io/penalte/matrix-suite:0.4.2 migrate import
 ```
 
 For a **new external destination**, use a network that can reach PostgreSQL and supply the target credentials separately.
@@ -78,7 +78,7 @@ docker run --rm --entrypoint matrixctl \
   -v /srv/export:/backup:ro -v /srv/new-suite:/data \
   -v /srv/new-db-credentials:/credentials:ro \
   -e MATRIX_SERVER_NAME=chat.example.org -e MATRIX_DB_HOST=database.example.org \
-  ghcr.io/penalte/matrix-suite:0.4.1 migrate import
+  ghcr.io/penalte/matrix-suite:0.4.2 migrate import
 ```
 
 The credentials directory uses the same three filenames as the external database secrets. Without overrides, imported credentials are reused. The destination must be empty. A failed operation may have restored one of the databases. Discard the incomplete destination and retry with fresh targets. The importer refuses to resume a partial installation.
@@ -95,8 +95,12 @@ Prepare a read-only directory containing the resolved homeserver.yaml with its o
 docker run --rm --network none --entrypoint matrixctl \
   -v /srv/legacy-copy:/legacy:ro -v /srv/new-suite:/data \
   -e MATRIX_SERVER_NAME=chat.example.org -e MATRIX_PUBLIC_URL=https://chat.example.org \
-  ghcr.io/penalte/matrix-suite:0.4.1 migrate synapse
+  ghcr.io/penalte/matrix-suite:0.4.2 migrate synapse
 ```
+
+For a rehearsal, use a separate empty scratch directory for /data and append `--dry-run` to the command. This restores the copied data into scratch storage and runs the native MAS migration in dry-run mode. Allow enough space for a full copy. The scratch volume remains marked incomplete and cannot start as a server. Discard it and use another empty destination for the real import.
+
+A native check reporting warnings (exit 11) permits rehearsal but blocks a real import by default. Review the warnings before choosing `migrate synapse --accept-warnings` on a fresh copy. Errors still block both modes.
 
 The importer restores the copied database locally, runs MAS database migrations, then invokes native syn2mas check and migrate. It preserves legacy bcrypt passwords and configures Argon2id for new passwords. It does not import arbitrary modules, public routes, policies or IdP mappings. Reconcile those manually in the new override files before exposing the service. Check sign-in, existing rooms, media, keys and administration. Keep the old deployment intact until acceptance.
 
@@ -128,7 +132,7 @@ Fetch an ID from the matching repository using the original version into an empt
 
 ```sh
 docker run --rm --entrypoint matrixctl -v /srv/offsite:/offsite:ro \
-  -v /srv/fetched:/backup ghcr.io/penalte/matrix-suite:0.4.1 offsite fetch SNAPSHOT_ID
+  -v /srv/fetched:/backup ghcr.io/penalte/matrix-suite:0.4.2 offsite fetch SNAPSHOT_ID
 ```
 
 The command verifies restored files and the archive checksum. Follow the [restore guide](operations.md#backup-and-recovery) with the recovered pair. Keep external storage, original settings, backup credentials and rollback records separately.
@@ -158,7 +162,7 @@ For an external PostgreSQL migration, stop Suite cleanly and keep all other writ
 ```sh
 docker run --rm --network matrix-private --entrypoint matrixctl \
   --env-file /srv/matrix-suite/.env -v /srv/matrix-data:/data:ro \
-  -v /srv/export:/backup ghcr.io/penalte/matrix-suite:0.4.1 migrate offline
+  -v /srv/export:/backup ghcr.io/penalte/matrix-suite:0.4.2 migrate offline
 ```
 
 This checks database identifiers, connected clients and write counters around the portable export, then verifies the archive. Discard a failed export and retry in an empty location. PostgreSQL statistics can lag. Separate dumps do not provide a single atomic snapshot across databases or S3. Enforce the maintenance window externally and back up object storage separately. Follow the normal portable import procedure on empty destinations.

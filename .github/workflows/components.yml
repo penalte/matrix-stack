@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: '21 5 * * *'
   workflow_dispatch:
+    inputs:
+      pins_only:
+        description: Review immutable pins without proposing changes
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -10,8 +15,23 @@ permissions:
 concurrency: matrix-component-review
 
 jobs:
+  pins:
+    if: inputs.pins_only || (github.event_name == 'schedule' && vars.MATRIX_PIN_REVIEW == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Review image digests, restic, Trivy and Python dependencies
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          python3 .github/check-pins.py | tee "$GITHUB_STEP_SUMMARY"
+
   check:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && !inputs.pins_only
     runs-on: ubuntu-latest
     timeout-minutes: 60
     outputs:
@@ -45,7 +65,7 @@ jobs:
           MATRIX_SUITE_IMAGE=matrix-suite:ci python3 docs/examples/generate.py
           docker build -f images/matrix-suite/Dockerfile -t matrix-suite:ci .
           docker build -f images/matrix-rtc/Dockerfile -t matrix-rtc:ci .
-          bash tests/smoke.sh matrix-suite:ci matrix-rtc:ci
+          bash tests/release.sh
           bash .github/scan.sh
           git diff --check
           git diff -- README.md CHANGELOG.md docs/examples images/*/Dockerfile > components.patch
@@ -57,6 +77,12 @@ jobs:
             components.patch
             reports/
           if-no-files-found: error
+
+      - name: Apply the same findings policy as release CI
+        if: steps.diff.outputs.changed
+        env:
+          POLICY: ${{ vars.MATRIX_SECURITY_POLICY || 'critical-fix' }}
+        run: bash .github/classify.sh
 
   propose:
     needs: check

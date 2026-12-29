@@ -36,7 +36,20 @@ offsite() {
         -v "$1:/backup" --entrypoint matrixctl "$image" offsite "${@:2}"
 }
 offsite "$name-export" init
-offsite "$name-export" push
+# Stage a pending scheduled archive, then exercise the original-version helper.
+docker run --rm --network none -v "$name-export:/backup" --entrypoint sh "$image" -ec '
+    cd /backup
+    printf matrix-suite > .scheduled
+    cp .scheduled .pending-upload'
+retry=(docker run --rm -i --network none -v "$name-config:/offsite:ro" -v "$name-export:/backup")
+if "${retry[@]}" --entrypoint python3 "$image" - < deploy/retry-upload.py; then
+    echo "Missing repository accepted" >&2
+    exit 1
+fi
+"${retry[@]}" -v "$name-repo:/repository" --entrypoint python3 "$image" - < deploy/retry-upload.py
+docker run --rm --network none -v "$name-export:/backup:ro" --entrypoint sh "$image" -ec '
+    test ! -e /backup/.pending-upload && test -s /backup/matrix-suite.tar'
+
 offsite "$name-export" check
 id=$(offsite "$name-export" list | awk 'length($1)==8 && $1 ~ /^[0-9a-f]+$/ {print $1}')
 [[ "$id" =~ ^[0-9a-f]{8}$ ]]

@@ -5,8 +5,8 @@
 Use the trusted candidate image on each Docker host. From the repository root, run these commands on the corresponding hosts. For a local build substitute its actual tag.
 
 ```sh
-python3 deploy/preflight.py matrix-suite ghcr.io/penalte/matrix-suite:0.4.1
-python3 deploy/preflight.py matrix-rtc ghcr.io/penalte/matrix-rtc:0.4.1
+python3 deploy/preflight.py matrix-suite ghcr.io/penalte/matrix-suite:0.4.2
+python3 deploy/preflight.py matrix-rtc ghcr.io/penalte/matrix-rtc:0.4.2
 ```
 
 The Python helper reads the existing container's Matrix environment and mount locations. It supplies credentials to the candidate through Docker's environment and mounts the source read-only. Only use images you trust with this data. It requires a single /data mount without nested mounts. For an installation using a Docker-compatible environment file you can also run the candidate directly.
@@ -15,10 +15,10 @@ The Python helper reads the existing container's Matrix environment and mount lo
 docker run --rm --network none --tmpfs /data --tmpfs /run \
   --mount type=bind,source=/srv/matrix-suite,target=/source,readonly \
   --env-file /srv/matrix-suite.env --entrypoint matrixctl \
-  ghcr.io/penalte/matrix-suite:0.4.1 preflight
+  ghcr.io/penalte/matrix-suite:0.4.2 preflight
 ```
 
-Substitute the RTC image and its own settings on the call host. Include a read-only /backup mount when scheduling is enabled. Use absolute paths. Preflight refuses a writable /source or a nonempty or non-tmpfs /data. The candidate copies settings, credentials, signing material, custom templates and identity markers to memory. It checks PostgreSQL major 17, regenerates configuration, compares previews and invokes nginx and the relevant native Synapse, MAS or LiveKit checks. It does not start PostgreSQL, run migrations, restart containers or contact the identity provider. Allow memory for the copied files. Symlinks and special files in copied trees are rejected. External custom mounts need separate validation.
+Substitute the RTC image and its own settings on the call host. Include the existing read-only /backup mount even if scheduling is paused. Preflight can only see pending uploads on attached storage. It reports counts by original version and stops if any remain. Use absolute paths. Preflight refuses a writable /source or a nonempty or non-tmpfs /data. The candidate copies settings, credentials, signing material, custom templates and identity markers to memory. It checks PostgreSQL major 17, regenerates configuration, compares previews and invokes nginx and the relevant native Synapse, MAS or LiveKit checks. It does not start PostgreSQL, run migrations, restart containers or contact the identity provider. Allow memory for the copied files. Symlinks and special files in copied trees are rejected. External custom mounts need separate validation.
 
 Review changes to the reported preview files, especially custom listener lists and full nginx overrides. Native checks can reject incompatible settings, but cannot detect every ignored field. Keep a complete backup and test sign-in, branding, message history and a real call after upgrading.
 
@@ -88,15 +88,30 @@ Issuing an invitation does not enable registration or change OIDC policy. Review
 
 ## Backup health
 
-Run `matrixctl doctor` for local checks and advisory output about disk space, scheduled archives and the proxy trust setting. Compare the configured range with the actual immediate proxy before making any change. Never derive trust from a client-supplied forwarding header. The diagnostics do not change trust or verify what the outer proxy sends.
+Run `matrixctl doctor` for local checks and advisory output about disk space, scheduled archives and the proxy trust setting. Suite checks its configured range against rendered nginx. RTC reports trusted peers found in the main nginx file. Check included files separately. MATRIX_PROXY_CIDR applies only to Suite. Compare the configured range with the actual immediate proxy before making any change. Never derive trust from a client-supplied forwarding header. The diagnostics do not change trust or verify what the outer proxy sends.
 
-Run `matrixctl backup status` for a strict scheduled-backup check. It exits unsuccessfully for unavailable storage, missing or invalid schedule metadata, a newest archive older than 26 hours or in the future, pending uploads or less than 10% free space. This reads metadata. Use `backup verify` against the specific archive with its original version to verify contents. Neither scheduling nor the strict check is part of container health by default.
+Run `matrixctl backup status` for a strict scheduled-backup check. It exits unsuccessfully for unavailable storage, missing or invalid schedule metadata, a newest archive older than 26 hours or in the future, pending uploads or less than 10% free space. The fast check validates role, version, timestamp, backup type, checksum format and basic tar size, including a recorded length on new backups. It cannot detect all content changes. Run `matrixctl backup status --deep` for checksum and archive verification of the newest scheduled copy using its original version. A backup or upload worker that exhausts startup retries also fails the strict check. Review supervisor logs and restart the affected worker after correcting the cause. Neither scheduling nor the strict check is part of container health by default.
 
 When scheduled offsite uploads are enabled, a separate supervised process retries failed uploads every 15 minutes. Local scheduling checks the clock every 30 seconds. Pending archives are excluded from retention until uploaded. To bound growth, optionally set MATRIX_PENDING_LIMIT to 1 through 365 on either role. At that count rotation pauses until space in the queue is available. The default 0 preserves unlimited pending copies. Alert on pending uploads and available disk, especially when using this limit. Manual rotation still attempts immediate upload. Finish pending uploads before upgrading.
 
+### Retry an older upload
+
+Successful retries reapply retention under the rotation lock. Prefer the original automatic uploader. If that is unavailable, stop the original role during maintenance to prevent concurrent uploads. From the repository root, mount just the affected timestamp directory writable and use the exact original image and repository configuration.
+
+```sh
+docker run --rm -i --network none \
+  -v /srv/backups/scheduled-matrix-suite/TIMESTAMP:/backup \
+  -v /srv/offsite:/offsite:ro -v /srv/repository:/repository \
+  --entrypoint python3 ghcr.io/penalte/matrix-suite:0.4.1 - < deploy/retry-upload.py
+```
+
+For remote storage allow the required network and omit the local repository mount. For RTC substitute its directory and matching image. The helper verifies the archive through the original CLI and clears the pending marker only after success. It leaves local copies for the next rotation. Verify the repository and rerun preflight. Investigate unknown versions from the original metadata and records before retrying.
+
 ## Release security monitoring
 
-The read-only workflow scans both images from the latest GitHub release daily at 04:41 UTC and on manual dispatch. Set repository variable MATRIX_DEPLOYED_VERSIONS to up to five space-separated release versions (for example 0.2.8 0.4.0) to include older deployments. A manual deployed input overrides this list for that run. It uses public GHCR images and has no access to the hosts. Keep the list current when deployments change.
+The read-only workflow scans both images from the latest GitHub release daily at 04:41 UTC and on manual dispatch. Set repository variable MATRIX_DEPLOYED_VERSIONS to up to five space-separated release versions (for example 0.2.8 0.4.0) to include older deployments. A manual deployed input overrides this list for that run. It uses public GHCR images and has no access to the hosts. Keep the list current when deployments change. An empty list produces a latest-only coverage warning.
+
+For read-only dependency review, dispatch Check Matrix components with `pins_only` enabled or set MATRIX_PIN_REVIEW to true for daily checks. This compares same-tag image digests, restic and Trivy releases, and Python versions and hashes including the S3 provider. Review differences manually. Failed lookups fail the review job. This job never edits pins or publishes images. Component update proposals run separately and use the release regression tests and findings policy.
 
 New releases attach package findings alongside the CycloneDX inventories. The monitor flags newly affected package versions and paths, newly available fixes and escalations to critical. Older releases without this baseline receive a full current scan. Repeated package reports can include bundled dependencies. Review installed versions and vendor advisories before changing pins.
 

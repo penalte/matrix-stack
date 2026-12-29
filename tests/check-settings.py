@@ -79,6 +79,20 @@ if suite:
     assert not (config / "sable.yaml").exists()
     local = json.loads((runtime / "mas.json").read_text())
     assert local["passwords"]["enabled"] is True and "upstream_oauth2" not in local
+    from unittest.mock import patch
+    from migration import syn2mas
+    for code, mode, accepted in ((10, "--accept-warnings", False), (10, "--dry-run", False),
+                                 (11, "synapse", False), (11, "--dry-run", True),
+                                 (11, "--accept-warnings", True), (1, "synapse", False)):
+        with patch("migration.subprocess.run") as run:
+            run.return_value.returncode = code
+            try:
+                syn2mas("test", mode)
+            except SystemExit:
+                assert not accepted and run.call_count == 1
+            else:
+                assert accepted and run.call_count == 2
+                assert ("--dry-run" in run.call_args.args[0]) == (mode == "--dry-run")
     # An interrupted first start can retry before initdb or key generation.
     bootstrap = data / ".suite-bootstrap"
     assert bootstrap.is_file()

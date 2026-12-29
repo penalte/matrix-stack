@@ -4,6 +4,20 @@ All notable changes to this project are documented here. Both images share one v
 
 ## Unreleased
 
+## 0.4.2 - 2026-12-29
+
+### Reliability
+
+- Validate scheduled archive metadata and size, with optional full verification. Report pending uploads by original image version and block upgrades until the queue is clear.
+- Prune completed retries under the rotation lock. Keep chat and calls running if an optional maintenance worker exhausts startup retries.
+- Report rendered RTC proxy peers separately from Suite trust settings.
+- Add a one-off upload retry helper and an optional native Synapse-to-MAS migration rehearsal. Require explicit acceptance of migration warnings for a real import.
+
+### Maintenance
+
+- Pin SoupSieve 4.1.6 and Tornado 6.6.2 with wheel hashes. Keep the existing MAS fork and service defaults.
+- Add optional read-only digest and dependency review. Run the same upgrade, migration, recovery and vulnerability policy checks for component candidates and releases.
+
 ## 0.4.1 - 2026-12-29
 
 ### Reliability

@@ -64,16 +64,8 @@ jobs:
             docker build -f "images/$image/Dockerfile" -t "$image:ci" \
               --build-arg "VERSION=${RELEASE_VERSION:-edge}" --build-arg "REVISION=$GITHUB_SHA" .
           done
-      - name: Run the smoke test
-        run: bash tests/smoke.sh matrix-suite:ci matrix-rtc:ci
-      - name: Test scheduling, retention and backup health
-        run: docker run --rm --network none -i --entrypoint python3 matrix-rtc:ci - < tests/check-scheduling.py
-      - name: Test direct upgrade and legacy recovery
-        run: bash tests/check-upgrade.sh matrix-suite:ci matrix-rtc:ci
-      - name: Exercise interrupted setup and offline PostgreSQL recovery
-        run: bash tests/check-external.sh matrix-suite:ci
-      - name: Test encrypted portable recovery
-        run: bash tests/check-infrastructure.sh matrix-suite:ci
+      - name: Test services, upgrades, scheduling, native migration and recovery
+        run: bash tests/release.sh
       - name: Generate CycloneDX SBOMs and Trivy vulnerability reports
         run: bash .github/scan.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -85,13 +77,7 @@ jobs:
         env:
           POLICY: ${{ vars.MATRIX_SECURITY_POLICY || 'critical-fix' }}
         run: |
-          failed=0
-          for role in matrix-suite matrix-rtc; do
-            echo "## $role" >> "$GITHUB_STEP_SUMMARY"
-            python3 .github/security_review.py "reports/$role.json" --policy "$POLICY" \
-              --output "reports/$role.findings.json" >> "$GITHUB_STEP_SUMMARY" || failed=1
-          done
-          exit "$failed"
+          bash .github/classify.sh
       - name: Save the tested images
         if: env.PUBLISH == 'true'
         run: docker save matrix-suite:ci matrix-rtc:ci -o images.tar

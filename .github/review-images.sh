@@ -6,6 +6,10 @@ scanner=$(sed -n 's/^scanner=//p' .github/scan.sh)
 latest=$(gh release view --json tagName --jq .tagName)
 read -ra deployed <<< "${DEPLOYED:-}"
 (( ${#deployed[@]} <= 5 )) || exit 1
+if (( ${#deployed[@]} == 0 )); then
+    echo "::warning::Latest release only. Set MATRIX_DEPLOYED_VERSIONS to cover older deployments."
+    echo "No deployed versions supplied. Only the latest release is monitored." >> "$GITHUB_STEP_SUMMARY"
+fi
 failed=0
 mkdir -p reports
 for version in "${latest#v}" "${deployed[@]}"; do
