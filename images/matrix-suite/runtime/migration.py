@@ -38,6 +38,7 @@ def restore_databases(legacy=False):
     database.RUN.mkdir(exist_ok=True)
     database.RUN.chmod(0o755)
     database.MARKER.unlink(missing_ok=True)
+    database.OIDS.unlink(missing_ok=True)
     if not legacy and (DATA / "server-name").read_text().strip() != os.getenv("MATRIX_SERVER_NAME"):
         raise SystemExit("Supply the original MATRIX_SERVER_NAME for logical recovery")
     if database.external():
@@ -49,6 +50,7 @@ def restore_databases(legacy=False):
                         write(DATA / "secrets" / key, stream.read(), durable=True)
         database.prepare_ca()
         load()
+        database.check_oids(record=True)
         write(database.MARKER, database.identity() + "\n", durable=True)
     else:
         if not legacy:
@@ -58,6 +60,7 @@ def restore_databases(legacy=False):
         subprocess.run(["bash", ROOT / "local-postgres", "import"], check=True)
     shutil.rmtree(DUMPS)
     write(DATA / ".suite-initialized", "1\n", durable=True)
+    (DATA / ".suite-bootstrap").unlink(missing_ok=True)
     PENDING.unlink()
 
 
@@ -106,7 +109,7 @@ def migrate(action, version):
         import_synapse()
     else:
         snapshot(action, "matrix-suite", version)
-        if action == "export":
+        if action in ("export", "offline"):
             snapshot("backup verify", "matrix-suite", version)
 
 

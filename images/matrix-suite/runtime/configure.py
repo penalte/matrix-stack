@@ -23,7 +23,7 @@ from maintenance import metrics_enabled
 from environment import origin, proxy_trust, require_separate_hosts, server_name, turn_server, warn
 from settings import (
     CONFIG, apply_config_owner, editable_directory, prepare_config, prepare_secrets,
-    remove_previews, render_native, require_persisted, resolve, secret, seed, write,
+    regular_file, remove_previews, render_native, require_persisted, resolve, secret, seed, write,
 )
 
 
@@ -73,7 +73,16 @@ def check_identity(name):
     marker = data / ".suite-initialized"
     # Also recognize releases predating the marker. Empty service directories
     # are created by the entrypoint even when configuration validation fails.
-    if marker.exists() or IDENTITY.exists() or any(
+    pending = data / ".suite-bootstrap"
+    if pending.exists() and not marker.exists():
+        with regular_file(pending) as stream:
+            if pending.stat().st_uid or stream.read() != name + "\n" + database.identity():
+                raise SystemExit("Interrupted first start requires the original server and database")
+        if postgres.exists() and any(postgres.iterdir()):
+            require_persisted(postgres / "PG_VERSION", postgres / "global/pg_control")
+        require_persisted(*(keys / key for key in (
+            "mas-encryption", "mas-rsa.pem", "synapse-mas", "synapse-macaroon", "synapse-db", "mas-db")))
+    elif marker.exists() or IDENTITY.exists() or any(
         path.exists() and any(path.iterdir()) for path in (postgres, synapse)
     ):
         require_persisted(IDENTITY, *(() if database.external() else
@@ -440,6 +449,8 @@ def main():
     apply_config_owner(config_owner)
     if rtc:
         write(IDENTITY.parent / ".rtc-registered", "1\n", durable=True)
+    if not IDENTITY.exists() and not (IDENTITY.parent / ".suite-initialized").exists():
+        write(IDENTITY.parent / ".suite-bootstrap", name + "\n" + database.identity(), durable=True)
     if database.external() and not database.MARKER.exists():
         write(database.MARKER, database.identity() + "\n", durable=True)
     if not IDENTITY.exists():

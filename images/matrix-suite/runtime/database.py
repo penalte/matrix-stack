@@ -9,6 +9,7 @@ from settings import secret, write
 
 DATA = Path("/data")
 RUN = Path("/run/matrix-suite")
+OIDS = DATA / ".database-oids"
 MARKER = DATA / ".external-postgres"
 DATABASES = ("synapse", "mas")
 PG = Path("/usr/lib/postgresql/17/bin")
@@ -89,6 +90,28 @@ def validate(empty=False):
             raise SystemExit(f"Refusing nonempty destination database {db}")
 
 
+def check_oids(record=False):
+    """Catch replaced databases at an unchanged endpoint without extra privileges."""
+    observed = "\n".join(sql(db, "SELECT oid FROM pg_database WHERE datname=current_database()")
+                         for db in DATABASES) + "\n"
+    if OIDS.exists():
+        if OIDS.read_text() != observed:
+            raise SystemExit("External database OID changed. Verify the destination before recovery.")
+    elif record:
+        write(OIDS, observed, durable=True)
+
+
+def idle_state():
+    state = []
+    for db in DATABASES:
+        row = sql(db, "SELECT numbackends, tup_inserted, tup_updated, tup_deleted, stats_reset "
+                  "FROM pg_stat_database WHERE datname=current_database()")
+        if not row.startswith("1|"):
+            raise SystemExit("Stop all other database clients before offline export")
+        state.append(row)
+    return state
+
+
 def dump(folder):
     for db in DATABASES:
         path = folder / (db + ".dump")
@@ -113,4 +136,5 @@ if __name__ == "__main__":
         for db in DATABASES:
             if sql(db, "SELECT to_regclass('public.users') IS NOT NULL") != "t":
                 raise SystemExit(f"Missing existing {db} schema. Check the external database.")
+    check_oids(record=True)
     write(MARKER, identity() + "\n", durable=True)

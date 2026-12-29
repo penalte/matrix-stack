@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Container version="2">
   <Name>matrix-suite</Name>
-  <Repository>ghcr.io/penalte/matrix-suite:0.4.0</Repository>
+  <Repository>ghcr.io/penalte/matrix-suite:0.4.1</Repository>
   <Registry>https://github.com/penalte/matrix-stack/pkgs/container/matrix-suite</Registry>
   <Network>bridge</Network>
   <MyIP/>
@@ -43,6 +43,7 @@
   <Config Name="Prometheus metrics" Target="MATRIX_METRICS" Default="false|true" Mode="" Description="Enable native metrics on a private Docker network only. See monitoring guide." Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
   <Config Name="Daily backup UTC" Target="MATRIX_BACKUP_TIME" Default="" Mode="" Description="Optional HH:MM UTC. Add a private /backup path first." Type="Variable" Display="advanced" Required="false" Mask="false"/>
   <Config Name="Scheduled backups to keep" Target="MATRIX_BACKUP_KEEP" Default="7" Mode="" Description="Keep 1 to 365 verified scheduled archives." Type="Variable" Display="advanced" Required="false" Mask="false">7</Config>
+  <Config Name="Pending upload limit" Target="MATRIX_PENDING_LIMIT" Default="0" Mode="" Description="Pause rotation at 1 to 365 pending uploads. Zero keeps all pending backups without a limit." Type="Variable" Display="advanced" Required="false" Mask="false">0</Config>
   <Config Name="Encrypted off-host backups" Target="MATRIX_OFFSITE" Default="false|true" Mode="" Description="Upload verified rotating backups with restic. Requires private /offsite settings." Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
   <Config Name="Local media lifetime" Target="MATRIX_MEDIA_LOCAL_DAYS" Default="" Mode="" Description="Optional destructive Synapse retention in days. Empty keeps the native default." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
   <Config Name="Remote media lifetime" Target="MATRIX_MEDIA_REMOTE_DAYS" Default="" Mode="" Description="Optional cached media retention in days. Empty keeps the native default." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>

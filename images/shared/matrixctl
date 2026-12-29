@@ -155,11 +155,17 @@ def main(command):
         offsite.run(ROLE, action, identifier=sys.argv[3] if len(sys.argv) == 4 else None)
         if action == "fetch":
             snapshot("backup verify", ROLE, VERSION)
-    elif SUITE and command in ("migrate export", "migrate import", "migrate synapse"):
+    elif SUITE and command in ("migrate export", "migrate offline", "migrate import", "migrate synapse"):
         from migration import migrate
         migrate(command.split()[1], VERSION)
     elif command == "stats":
         stats()
+    elif command == "uploader":
+        from maintenance import uploader
+        uploader(ROLE, VERSION)
+    elif command == "backup status":
+        from diagnostics import backup_status
+        backup_status(ROLE, VERSION, strict=True)
     elif command == "scheduler":
         from maintenance import scheduler
         scheduler(ROOT, ROLE, VERSION)
@@ -183,6 +189,9 @@ def main(command):
     elif command in ("status", "doctor", "doctor public"):
         print(ROLE, VERSION, flush=True)
         if command.startswith("doctor"):
+            from diagnostics import backup_status, proxy_status
+            proxy_status()
+            backup_status(ROLE, VERSION)
             config()
             if not SUITE:
                 calls()
@@ -206,8 +215,8 @@ def main(command):
     elif SUITE and command == "bridges list":
         registrations()
     else:
-        print("matrixctl status | stats | doctor [public] | preflight | config check | backup [verify|rotate] | restore | offsite init|push|list|check|fetch ID |",
-              "migrate export|import|synapse | users list | admin create | bridges list | templates check | tokens create|list|revoke" if SUITE else "calls")
+        print("matrixctl status | stats | doctor [public] | preflight | config check | backup [verify|rotate|status] | restore | offsite init|push|list|check|fetch ID |",
+              "migrate export|offline|import|synapse | users list | admin create | bridges list | templates check | tokens create|list|revoke" if SUITE else "calls")
         if command not in ("", "help", "--help"):
             raise SystemExit(2)
 

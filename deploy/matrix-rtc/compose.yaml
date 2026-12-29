@@ -5,7 +5,7 @@ name: matrix-rtc
 
 services:
   matrix-rtc:
-    image: ${MATRIX_IMAGE:-ghcr.io/penalte/matrix-rtc:0.4.0}
+    image: ${MATRIX_IMAGE:-ghcr.io/penalte/matrix-rtc:0.4.1}
     container_name: matrix-rtc
     env_file: .env
     environment:

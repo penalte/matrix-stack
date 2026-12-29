@@ -23,7 +23,8 @@ fi
 
 runuser -u matrix-synapse -- python -m synapse.app.homeserver \
     --config-path /run/matrix-suite/synapse.json --generate-keys
-printf '1\n' > /data/.suite-initialized
 matrixctl config check
+printf '1\n' > /data/.suite-initialized
+rm -f /data/.suite-bootstrap
 matrixctl ready &
 exec /usr/bin/supervisord -n -c /run/matrix-suite/supervisord.conf

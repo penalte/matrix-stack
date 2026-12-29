@@ -71,14 +71,29 @@ def snapshot(command, role, version, destination=TARGET):
     check_mounts()
     archive = destination / f"{role}.tar"
     manifest = archive.with_suffix(".json")
-    if command in ("backup", "export"):
+    offline = command == "offline"
+    if offline:
+        import database
+        if (role != "matrix-suite" or os.getpid() != 1 or not database.external()
+                or not os.statvfs(DATA).f_flag & os.ST_RDONLY or not database.MARKER.exists()
+                or not (DATA / ".suite-initialized").exists()):
+            raise SystemExit("Use a one-off Suite with a read-only initialized external /data")
+        database.guard()
+        database.RUN.mkdir(exist_ok=True)
+        database.prepare_ca()
+        database.validate()
+        database.check_oids()
+        before = database.idle_state()
+    if command in ("backup", "export", "offline"):
         if manifest.exists() or archive.exists():
             raise SystemExit("Use a new backup directory for each snapshot")
         logical = role == "matrix-suite" and (command == "export" or bool(os.getenv("MATRIX_DB_HOST")))
         if (DATA / ".databases").exists() or (DATA / ".import-pending").exists():
             raise SystemExit("Cannot archive an incomplete migration")
         create(archive, role, logical)
-        metadata = {"role": role, "version": version, "created": datetime.now(timezone.utc).isoformat(),
+        if offline and database.idle_state() != before:
+            raise SystemExit("Database activity during offline export. Discard the incomplete archive.")
+        metadata = {"offline": offline, "role": role, "version": version, "created": datetime.now(timezone.utc).isoformat(),
                     "logical": logical, "sha256": checksum(archive)}
         with manifest.open("x") as stream:
             json.dump(metadata, stream)
