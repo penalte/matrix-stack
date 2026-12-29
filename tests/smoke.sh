@@ -216,7 +216,9 @@ docker exec "$suite" matrixctl tokens create --expires-in 300 >/dev/null 2>&1
 for attempt in 1 2 3; do
     docker exec "$rtc" matrixctl backup rotate
 done
-docker exec "$rtc" matrixctl backup status
+docker exec "$rtc" matrixctl backup status --deep
+rtc_report=$(docker exec -e MATRIX_PROXY_CIDR=192.0.2.1 "$rtc" matrixctl doctor)
+[[ "$rtc_report" == *"applies only to Suite"* && "$rtc_report" != *"Configured proxy trust:"* ]]
 [[ $(docker exec "$rtc" sh -c 'find /backup/scheduled-matrix-rtc -name .scheduled | wc -l') == 2 ]]
 for container in "$suite" "$rtc"; do
     image=$suite_image

@@ -160,14 +160,19 @@ def main(command):
         migrate(command.split()[1], VERSION)
     elif command == "stats":
         stats()
+    elif SUITE and command in ("migrate synapse --dry-run", "migrate synapse --accept-warnings"):
+        from migration import import_synapse
+        import_synapse(command.split()[-1])
     elif command == "uploader":
         from maintenance import uploader
+        (RUN / "matrix-upload.failed").unlink(missing_ok=True)
         uploader(ROLE, VERSION)
-    elif command == "backup status":
+    elif command in ("backup status", "backup status --deep"):
         from diagnostics import backup_status
-        backup_status(ROLE, VERSION, strict=True)
+        backup_status(ROLE, VERSION, strict=True, deep=command.endswith("--deep"))
     elif command == "scheduler":
         from maintenance import scheduler
+        (RUN / "matrix-backup.failed").unlink(missing_ok=True)
         scheduler(ROOT, ROLE, VERSION)
     elif command == "backup rotate":
         from maintenance import rotate
@@ -178,6 +183,8 @@ def main(command):
         manage(sys.argv[2:], MAS)
     elif command == "preflight":
         from preflight import stage, templates
+        from maintenance import check_pending
+        check_pending(ROLE)
         stage(ROOT, RUN, check)
         config()
         if SUITE:
@@ -190,7 +197,7 @@ def main(command):
         print(ROLE, VERSION, flush=True)
         if command.startswith("doctor"):
             from diagnostics import backup_status, proxy_status
-            proxy_status()
+            proxy_status(ROLE)
             backup_status(ROLE, VERSION)
             config()
             if not SUITE:
@@ -215,8 +222,8 @@ def main(command):
     elif SUITE and command == "bridges list":
         registrations()
     else:
-        print("matrixctl status | stats | doctor [public] | preflight | config check | backup [verify|rotate|status] | restore | offsite init|push|list|check|fetch ID |",
-              "migrate export|offline|import|synapse | users list | admin create | bridges list | templates check | tokens create|list|revoke" if SUITE else "calls")
+        print("matrixctl status | stats | doctor [public] | preflight | config check | backup [verify|rotate|status [--deep]] | restore | offsite init|push|list|check|fetch ID |",
+              "migrate export|offline|import|synapse [--dry-run|--accept-warnings] | users list | admin create | bridges list | templates check | tokens create|list|revoke" if SUITE else "calls")
         if command not in ("", "help", "--help"):
             raise SystemExit(2)
 

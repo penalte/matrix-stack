@@ -21,20 +21,32 @@ ROOT = Path(__file__).resolve().parent
 
 
 def load():
-    legacy = PENDING.read_text() == "synapse"
+    mode = PENDING.read_text()
+    legacy = mode in ("synapse", "--dry-run", "--accept-warnings")
     database.load(DUMPS, ("synapse",) if legacy else database.DATABASES)
     if legacy:
         config = database.RUN / "mas.json"
         subprocess.run(["mas-cli", "database", "migrate", "-c", config], check=True)
-        for action in ("check", "migrate"):
-            subprocess.run(["mas-cli", "syn2mas", action, "-c", config, "--synapse-config",
-                            database.RUN / "legacy.yaml"], check=True)
+        syn2mas(config, mode)
 
 
-def restore_databases(legacy=False):
+def syn2mas(config, mode):
+    args = ["-c", config, "--synapse-config", database.RUN / "legacy.yaml"]
+    result = subprocess.run(["mas-cli", "syn2mas", "check", *args])
+    if result.returncode == 11:
+        if mode not in ("--dry-run", "--accept-warnings"):
+            raise SystemExit("MAS reported warnings. Review them and retry in a fresh destination.")
+        print("MAS warnings above. Continuing with the requested migration mode.", flush=True)
+    elif result.returncode:
+        raise SystemExit(f"MAS migration check blocked import (exit {result.returncode})")
+    flags = ["--dry-run"] if mode == "--dry-run" else []
+    subprocess.run(["mas-cli", "syn2mas", "migrate", *flags, *args], check=True)
+
+
+def restore_databases(legacy=False, mode="synapse"):
     from configure import database_bootstrap
 
-    write(PENDING, "synapse" if legacy else "suite", durable=True)
+    write(PENDING, mode if legacy else "suite", durable=True)
     database.RUN.mkdir(exist_ok=True)
     database.RUN.chmod(0o755)
     database.MARKER.unlink(missing_ok=True)
@@ -59,12 +71,15 @@ def restore_databases(legacy=False):
         database_bootstrap({role: database.secret(role + "-db") for role in database.DATABASES})
         subprocess.run(["bash", ROOT / "local-postgres", "import"], check=True)
     shutil.rmtree(DUMPS)
+    if legacy and mode == "--dry-run":
+        print("MAS dry run passed. Discard this scratch volume. It cannot start as a server.")
+        return
     write(DATA / ".suite-initialized", "1\n", durable=True)
     (DATA / ".suite-bootstrap").unlink(missing_ok=True)
     PENDING.unlink()
 
 
-def import_synapse():
+def import_synapse(mode="synapse"):
     if (os.getpid() != 1 or not DATA.is_mount() or any(DATA.iterdir()) or not LEGACY.is_mount()
             or not os.statvfs(LEGACY).f_flag & os.ST_RDONLY or database.external()):
         raise SystemExit("Use a new empty /data volume, read-only /legacy and bundled PostgreSQL")
@@ -101,7 +116,7 @@ def import_synapse():
         shutil.chown(item, "matrix-synapse", "matrix-synapse")
     DUMPS.mkdir()
     shutil.copyfile(LEGACY / "synapse.dump", DUMPS / "synapse.dump")
-    restore_databases(legacy=True)
+    restore_databases(legacy=True, mode=mode)
 
 
 def migrate(action, version):

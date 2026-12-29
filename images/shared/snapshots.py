@@ -94,7 +94,7 @@ def snapshot(command, role, version, destination=TARGET):
         if offline and database.idle_state() != before:
             raise SystemExit("Database activity during offline export. Discard the incomplete archive.")
         metadata = {"offline": offline, "role": role, "version": version, "created": datetime.now(timezone.utc).isoformat(),
-                    "logical": logical, "sha256": checksum(archive)}
+                    "logical": logical, "size": archive.stat().st_size, "sha256": checksum(archive)}
         with manifest.open("x") as stream:
             json.dump(metadata, stream)
         print(f"Created {archive} and {manifest}")

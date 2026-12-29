@@ -67,9 +67,10 @@ COPY --from=sable /sable-csp.conf /opt/matrix-suite/sable-csp.conf
 COPY --from=ketesa /app/dist /srv/ketesa/admin
 COPY --from=ketesa /app/LICENSE /usr/share/doc/ketesa/LICENSE
 COPY --from=admin /app/dist /srv/element-admin
-# Install just the additional provider packages. Keep Synapse's existing dependencies.
-COPY images/matrix-suite/build/s3-requirements.txt /tmp/s3-requirements.txt
-RUN python -m pip install --disable-pip-version-check --no-cache-dir --no-deps --only-binary=:all: --require-hashes -r /tmp/s3-requirements.txt \
+# Install the pinned provider and tested runtime updates without resolving unrelated packages.
+COPY images/matrix-suite/build/*requirements.txt /tmp/
+RUN python -m pip install --disable-pip-version-check --no-cache-dir --no-deps --only-binary=:all: --require-hashes -r /tmp/s3-requirements.txt -r /tmp/runtime-requirements.txt \
+    && python -m pip check \
     && python -c "from s3_storage_provider import S3StorageProviderBackend"
 COPY --from=restic/restic:0.20.0@sha256:93999df80d4ac6cb148e82d2ef1fe6a81996f17ff535e772723538211b31555a /usr/bin/restic /usr/local/bin/restic
 COPY images/shared/ /opt/matrix-suite/

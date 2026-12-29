@@ -1,5 +1,6 @@
 """Verify scheduling across midnight, failed uploads and retention in a disposable image."""
 from datetime import datetime, timezone, timedelta
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -32,9 +33,10 @@ with tempfile.TemporaryDirectory() as work:
 
     def snapshot(command, name, release, folder):
         if command == "backup":
-            (folder / (name + ".tar")).write_bytes(b"fixture")
+            (folder / (name + ".tar")).write_bytes(b"x" * 10240)
             (folder / (name + ".json")).write_text(json.dumps({
-                "role": name, "version": release, "created": datetime.now(timezone.utc).isoformat()}))
+                "role": name, "version": release, "logical": False, "size": 10240,
+                "sha256": hashlib.sha256(b"x" * 10240).hexdigest(), "created": datetime.now(timezone.utc).isoformat()}))
 
     with patch.object(m, "check_mounts"), patch.object(m, "snapshot", snapshot), patch.object(
             Path, "is_mount", return_value=True), patch.object(m.offsite, "run") as send:
@@ -55,6 +57,8 @@ with tempfile.TemporaryDirectory() as work:
         assert len(list(parent.glob("*Z/.pending-upload"))) == 2
         fail(lambda: m.rotate(role, version), "Pending upload limit")
         fail(lambda: diagnostics.backup_status(role, version, strict=True), "1")
+        assert m.pending_versions(role) == {"test": 2}
+        fail(lambda: m.check_pending(role), "original image")
         send.side_effect = OSError
         try:
             m.upload(role, version, first)
@@ -62,13 +66,25 @@ with tempfile.TemporaryDirectory() as work:
             pass
         assert (first / ".pending-upload").exists()
         send.side_effect = None
-        for pending in sorted(parent.glob("*Z/.pending-upload")):
+        # Completing an older upload last must not discard the newest copy.
+        queue = sorted(parent.glob("*Z/.pending-upload"), reverse=True)
+        for pending in queue:
             m.upload(role, version, pending.parent)
+        assert not first.exists() and queue[0].parent.exists()
+        m.check_pending(role)
+        assert len(list(parent.glob("*Z"))) == 1
         m.rotate(role, version)
         assert len(list(parent.glob("*Z"))) == 1
         diagnostics.backup_status(role, version, strict=True)
         manifest, = parent.glob("*Z/*.json")
         meta = json.loads(manifest.read_text())
+        archive = manifest.with_suffix(".tar")
+        archive.write_bytes(b"")
+        fail(lambda: diagnostics.backup_status(role, version, strict=True), "1")
+        archive.write_bytes(b"x" * 10240)
+        for key in ("sha256", "version", "role", "logical", "created"):
+            manifest.write_text(json.dumps({k: v for k, v in meta.items() if k != key}))
+            fail(lambda: diagnostics.backup_status(role, version, strict=True), "1")
         meta["created"] = (datetime.now(timezone.utc) - timedelta(hours=27)).isoformat()
         manifest.write_text(json.dumps(meta))
         fail(lambda: diagnostics.backup_status(role, version, strict=True), "1")

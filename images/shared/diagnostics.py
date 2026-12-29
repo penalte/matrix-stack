@@ -5,6 +5,8 @@ import json
 import os
 from pathlib import Path
 import ipaddress
+import tarfile
+import re
 import socket
 import ssl
 
@@ -64,20 +66,33 @@ def public_checks():
         raise SystemExit("Public checks failed. Check split DNS, TLS and reverse proxy routes.")
 
 
-def proxy_status():
-    from environment import proxy_trust
-    if not proxy_trust():
+def proxy_status(role):
+    nginx = (Path("/run") / role / "nginx.conf").read_text()
+    trusted = re.findall(r"^\s*set_real_ip_from\s+([^;\s]+)\s*;", nginx, re.M)
+    if role == "matrix-rtc" or (Path("/data/config-admin/nginx.conf")).exists():
+        print("Rendered nginx trusted peers:", ", ".join(trusted) or "none in main file")
+        if role == "matrix-rtc" and os.getenv("MATRIX_PROXY_CIDR"):
+            print("MATRIX_PROXY_CIDR applies only to Suite. Review RTC nginx overrides separately.")
+        return
+    if not os.getenv("MATRIX_PROXY_CIDR"):
         print("Proxy trust unset. Check the immediate peer before enabling forwarded client addresses.")
         return
     network = ipaddress.ip_network(os.environ["MATRIX_PROXY_CIDR"])
+    if str(network) not in trusted:
+        print("Proxy setting differs from rendered nginx. Review the active configuration.")
+        return
     print("Configured proxy trust:", network)
     if network.num_addresses > 1:
         print("Review every address in this trusted range. Prefer a single verified proxy.")
 
 
-def backup_status(role, version, strict=False):
-    from maintenance import TARGET, pending_limit, schedule
+def backup_status(role, version, strict=False, deep=False):
+    from maintenance import TARGET, pending_limit, pending_versions, schedule
+    from settings import regular_file
     warnings = []
+    for name in ("matrix-backup", "matrix-upload"):
+        if (Path("/run") / role / (name + ".failed")).exists():
+            warnings.append(name + " failed to start. Inspect the supervisor logs")
     for path in (Path("/data"), TARGET):
         if not path.is_mount():
             continue
@@ -94,8 +109,8 @@ def backup_status(role, version, strict=False):
     elif parent.is_symlink():
         warnings.append("Unexpected backup directory link")
     else:
-        pending = list(parent.glob("*Z/.pending-upload"))
-        print("Pending uploads:", len(pending), "limit:", pending_limit() or "unlimited")
+        pending = pending_versions(role)
+        print("Pending uploads by version:", pending, "limit:", pending_limit() or "unlimited")
         if pending:
             warnings.append("Pending uploads. Resolve before upgrading")
         found = False
@@ -104,10 +119,19 @@ def backup_status(role, version, strict=False):
             try:
                 if folder.is_symlink() or marker.is_symlink() or marker.read_text() != role:
                     raise ValueError
-                meta = json.loads((folder / (role + ".json")).read_text())
+                with regular_file(folder / (role + ".json")) as stream:
+                    meta = json.load(stream)
                 stamp = datetime.fromisoformat(meta["created"])
-                if meta["role"] != role or not (folder / (role + ".tar")).is_file():
+                with regular_file(folder / (role + ".tar")) as stream:
+                    size = os.fstat(stream.fileno()).st_size
+                if (meta["role"] != role or not re.fullmatch(r"[a-zA-Z0-9._-]{1,128}", meta["version"])
+                        or not re.fullmatch(r"[0-9a-f]{64}", meta["sha256"])
+                        or not isinstance(meta["logical"], bool) or stamp.tzinfo is None
+                        or size < 1024 or size % 512 or size != meta.get("size", size)):
                     raise ValueError
+                if deep:
+                    from snapshots import snapshot
+                    snapshot("backup verify", role, version, folder)
                 age = (datetime.now(timezone.utc) - stamp).total_seconds() / 3600
                 print("Newest scheduled archive age (hours):", round(age, 2), "version:", meta["version"])
                 found = True
@@ -116,7 +140,9 @@ def backup_status(role, version, strict=False):
                 if meta["version"] != version:
                     print("Restore with the original image version")
                 break
-            except (TypeError, ValueError, KeyError, OSError):
+            except (TypeError, ValueError, KeyError, OSError, SystemExit, tarfile.TarError) as exc:
+                if isinstance(exc, SystemExit):
+                    warnings.append(str(exc))
                 warnings.append("Invalid scheduled archive metadata")
                 break
         if not found and (strict or schedule()[0]):

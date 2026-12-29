@@ -9,6 +9,7 @@ import configparser
 from pathlib import Path
 import subprocess
 import sys
+import time
 from tempfile import TemporaryDirectory
 
 
@@ -25,6 +26,24 @@ with TemporaryDirectory() as working:
     path = Path(working) / "supervisord.conf"
     with path.open("w") as file:
         probe.write(file)
+    # Trigger real FATAL events independently, without a core failure masking them.
+    for name in ("matrix-backup", "matrix-upload"):
+        probe["program:" + name] = dict(probe["program:probe"])
+    del probe["program:probe"]
+    auxiliary = Path(working) / "aux.conf"
+    with auxiliary.open("w") as file:
+        probe.write(file)
+    process = subprocess.Popen(["/usr/bin/supervisord", "-n", "-c", str(auxiliary)],
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    try:
+        time.sleep(5)
+        assert process.poll() is None, "maintenance failure stopped the container"
+    finally:
+        if process.poll() is None:
+            process.terminate()
+        output = process.communicate(timeout=10)[0]
+    for name in ("matrix-backup", "matrix-upload"):
+        assert "Maintenance degraded: " + name in output, output
     completed = subprocess.run(
         ["/usr/bin/supervisord", "-n", "-c", str(path)],
         capture_output=True, text=True, timeout=20, check=True,

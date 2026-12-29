@@ -1,6 +1,8 @@
 """Opt-in maintenance under the existing supervisor."""
 from datetime import datetime, timezone
+from contextlib import contextmanager
 import fcntl
+import json
 import os
 from pathlib import Path
 import re
@@ -10,6 +12,7 @@ import tempfile
 import time
 
 import offsite
+from settings import regular_file, write
 from snapshots import TARGET, check_mounts, snapshot
 
 
@@ -57,7 +60,6 @@ stdout_logfile=/dev/stdout
 stdout_logfile_maxbytes=0
 """
 
-
     if offsite.enabled():
         config += """
 [program:matrix-upload]
@@ -73,14 +75,47 @@ stdout_logfile_maxbytes=0
     return config
 
 
+@contextmanager
+def rotation_lock(parent, wait=False):
+    if parent.is_symlink() or parent.stat().st_uid != 0 or parent.stat().st_mode & 0o077:
+        raise SystemExit("Scheduled directory must be private and root-owned")
+    with os.fdopen(os.open(parent / ".lock", os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600), "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX if wait else fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield
+
+
+def pending_versions(role):
+    parent = TARGET / ("scheduled-" + role)
+    if parent.is_symlink():
+        raise SystemExit("Invalid scheduled backup directory")
+    versions = {}
+    for marker in parent.glob("*Z/.pending-upload"):
+        version = "unknown"
+        try:
+            if marker.parent.is_symlink() or marker.is_symlink() or marker.read_text() != role:
+                raise ValueError
+            with regular_file(marker.parent / (role + ".json")) as stream:
+                meta = json.load(stream)
+            if meta["role"] == role and re.fullmatch(r"[a-zA-Z0-9._-]{1,128}", meta["version"]):
+                version = meta["version"]
+        except (ValueError, KeyError, TypeError, OSError, SystemExit):
+            pass
+        versions[version] = versions.get(version, 0) + 1
+    return versions
+
+
+def check_pending(role):
+    versions = pending_versions(role)
+    if versions:
+        print("Pending uploads by original image version:", versions, flush=True)
+        raise SystemExit("Finish pending uploads with the original image before upgrading")
+
+
 def rotate(role, version, scheduled=False):
     check_mounts()
     parent = TARGET / ("scheduled-" + role)
     parent.mkdir(mode=0o700, exist_ok=True)
-    if parent.is_symlink() or parent.stat().st_uid != 0 or parent.stat().st_mode & 0o077:
-        raise SystemExit("Scheduled directory must be private and root-owned")
-    with os.fdopen(os.open(parent / ".lock", os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600), "a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    with rotation_lock(parent):
         if offsite.enabled() and pending_limit() and len(list(parent.glob("*Z/.pending-upload"))) >= pending_limit():
             raise SystemExit("Pending upload limit reached. Recover offsite storage before rotating.")
         now = datetime.now(timezone.utc)
@@ -93,13 +128,14 @@ def rotate(role, version, scheduled=False):
             if offsite.enabled():
                 (stage / ".pending-upload").write_text(role)
             stage.rename(target)
+            write(parent / ".latest", target.name, durable=True)
         finally:
             if stage.exists():
                 shutil.rmtree(stage)
         print("Verified scheduled backup", target, flush=True)
-        if offsite.enabled() and not scheduled:
-            upload(role, version, target)
         prune(parent, role, target)
+    if offsite.enabled() and not scheduled:
+        upload(role, version, target)
 
 
 def prune(parent, role, target):
@@ -113,18 +149,36 @@ def prune(parent, role, target):
         if not marker.is_symlink() and marker.read_text() == role:
             managed.append(path)
     # Always keep the just-verified copy, even after a clock correction.
+    if target is None and (parent / ".latest").is_file() and not (parent / ".latest").is_symlink():
+        target = parent / (parent / ".latest").read_text()
+    protected = [target] if target in managed else []
     others = [path for path in managed if path != target]
-    for path in others[schedule()[1] - 1:]:
+    for path in others[schedule()[1] - len(protected):]:
         shutil.rmtree(path)
 
 
 def upload(role, version, folder):
     pending = folder / ".pending-upload"
-    if folder.is_symlink() or pending.is_symlink() or pending.read_text() != role:
+    if folder.is_symlink():
         raise SystemExit("Invalid pending upload")
-    snapshot("backup verify", role, version, folder)
-    offsite.run(role, "push", folder)
-    pending.unlink()
+    # Claim just this archive. Never hold the rotation lock during a network operation.
+    try:
+        stream = regular_file(pending)
+    except FileNotFoundError:
+        return  # A concurrent worker already completed this upload.
+    with stream as marker:
+        fcntl.flock(marker, fcntl.LOCK_EX)
+        if not pending.exists():
+            return
+        if marker.read() != role or not os.path.samefile(pending, marker.fileno()):
+            raise SystemExit("Invalid pending upload")
+        snapshot("backup verify", role, version, folder)
+        offsite.run(role, "push", folder)
+        with rotation_lock(folder.parent, wait=True):
+            if not os.path.samefile(pending, marker.fileno()):
+                raise SystemExit("Pending marker changed during upload")
+            pending.unlink()
+            prune(folder.parent, role, None)
 
 
 def uploader(role, version):
@@ -138,11 +192,6 @@ def uploader(role, version):
             try:
                 if parent.is_symlink() or parent.stat().st_uid or parent.stat().st_mode & 0o077:
                     raise SystemExit("Invalid backup directory")
-                # Manual rotation holds this lock while pushing its new archive.
-                with (parent / ".lock").open("r") as lock:
-                    fcntl.flock(lock, fcntl.LOCK_EX)
-                    if not pending.exists():
-                        continue
                 upload(role, version, pending.parent)
             except (Exception, SystemExit) as exc:
                 print(f"Offsite retry failed ({type(exc).__name__}): {pending.parent.name}", flush=True)
