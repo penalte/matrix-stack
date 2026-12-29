@@ -54,7 +54,7 @@ sys.path.insert(0, f"/opt/{image}")
 from maintenance import metrics_enabled, schedule
 
 for setting, invalid in (("MATRIX_METRICS", "enabled"), ("MATRIX_BACKUP_TIME", "25:71"),
-                         ("MATRIX_BACKUP_KEEP", "0")):
+                         ("MATRIX_BACKUP_KEEP", "0"), ("MATRIX_PENDING_LIMIT", "366")):
     os.environ[setting] = invalid
     try:
         if setting == "MATRIX_METRICS":
@@ -79,7 +79,17 @@ if suite:
     assert not (config / "sable.yaml").exists()
     local = json.loads((runtime / "mas.json").read_text())
     assert local["passwords"]["enabled"] is True and "upstream_oauth2" not in local
+    # An interrupted first start can retry before initdb or key generation.
+    bootstrap = data / ".suite-bootstrap"
+    assert bootstrap.is_file()
+    initial = (keys / "mas-rsa.pem").read_bytes()
+    configure()
+    assert (keys / "mas-rsa.pem").read_bytes() == initial
+    (data / ".suite-initialized").touch()
+    configure("PG_VERSION")
+    (data / ".suite-initialized").unlink()
     # Model a legacy installation without the new markers.
+    bootstrap.unlink()
     for name in ("postgres/PG_VERSION", "postgres/global/pg_control", "synapse/signing.key"):
         path = data / name
         path.parent.mkdir(parents=True, exist_ok=True)

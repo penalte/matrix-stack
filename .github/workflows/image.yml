@@ -68,6 +68,8 @@ jobs:
         run: bash tests/smoke.sh matrix-suite:ci matrix-rtc:ci
       - name: Test direct upgrade and legacy recovery
         run: bash tests/check-upgrade.sh matrix-suite:ci matrix-rtc:ci
+      - name: Exercise interrupted setup and offline PostgreSQL recovery
+        run: bash tests/check-external.sh matrix-suite:ci
       - name: Test encrypted portable recovery
         run: bash tests/check-infrastructure.sh matrix-suite:ci
       - name: Generate CycloneDX SBOMs and Trivy vulnerability reports

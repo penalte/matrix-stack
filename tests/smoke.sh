@@ -216,6 +216,7 @@ docker exec "$suite" matrixctl tokens create --expires-in 300 >/dev/null 2>&1
 for attempt in 1 2 3; do
     docker exec "$rtc" matrixctl backup rotate
 done
+docker exec "$rtc" matrixctl backup status
 [[ $(docker exec "$rtc" sh -c 'find /backup/scheduled-matrix-rtc -name .scheduled | wc -l') == 2 ]]
 for container in "$suite" "$rtc"; do
     image=$suite_image
