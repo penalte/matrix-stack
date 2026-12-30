@@ -1,16 +1,107 @@
-# PENALTE Matrix Stack
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.svg">
+  <img src="docs/assets/banner-light.svg" alt="PENALTE Matrix Stack — self-hosted chat and calls" width="100%">
+</picture>
 
-[![Container images](https://github.com/penalte/matrix-stack/actions/workflows/image.yml/badge.svg?branch=main)](https://github.com/penalte/matrix-stack/actions/workflows/image.yml)
-[![License: AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-blue)](LICENSE)
+<p align="center">
+  <a href="https://github.com/penalte/matrix-stack/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/penalte/matrix-stack?label=Release&amp;color=d9491a"></a>
+  <a href="https://github.com/penalte/matrix-stack/actions/workflows/image.yml"><img alt="Container images" src="https://github.com/penalte/matrix-stack/actions/workflows/image.yml/badge.svg?branch=main"></a>
+  <a href="LICENSE"><img alt="License AGPL-3.0-only" src="https://img.shields.io/badge/license-AGPL--3.0--only-0a8067"></a>
+</p>
 
-Self-hosted Matrix chat and calls in two Docker images.
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#what-you-can-run">Features</a> ·
+  <a href="#first-start-checklist">Checklist</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#images">Images</a> ·
+  <a href="#documentation">Guides</a> ·
+  <a href="#components">Versions</a>
+</p>
 
-- **matrix-suite** is the homeserver: Synapse, Matrix Authentication Service (MAS), Element Web or Sable, an administration interface and PostgreSQL in one container.
-- **matrix-rtc** handles calls: LiveKit for audio and video, and lk-jwt-service to issue call tokens.
+**PENALTE Matrix Stack** runs Matrix chat and calls in two Docker images. Run both on one host, or keep chat at home and put calls on a small VPS. Only the call host needs open media ports.
 
-Run both on one machine, or put matrix-rtc on a small VPS so the network behind your homeserver never needs open media ports.
+## Install
 
-> **Early development.** Evaluate with a fresh data directory. This project packages upstream components independently of Element's official Element Server Suite.
+<p align="center">
+  <a href="docs/unraid.md"><img src="docs/assets/install-unraid.svg" alt="Unraid Docker Manager" width="32%"></a>
+  <a href="#quick-start"><img src="docs/assets/install-compose.svg" alt="Docker Compose quick start" width="32%"></a>
+  <a href="docs/platforms.md"><img src="docs/assets/install-platforms.svg" alt="NAS and virtual machine guides" width="32%"></a>
+</p>
+
+[Synology](docs/platforms.md#synology) · [QNAP](docs/platforms.md#qnap) · [UGREEN](docs/platforms.md#ugreen) · [Proxmox VE](docs/platforms.md#proxmox-ve) · [Other Docker hosts](docs/platforms.md#other-docker-hosts) · [Download a release](https://github.com/penalte/matrix-stack/releases/latest)
+
+## What you can run
+
+| Service | Included and optional features |
+|:---:|---|
+| <img src="templates/icons/matrix-suite.svg" width="44" alt=""><br>**Suite** | **Chat and accounts.** `matrix-suite` includes Synapse, Matrix Authentication Service (MAS), PostgreSQL, Element Web and Ketesa. Choose Sable or Element Admin, or add OpenID Connect, QR login, bridges, external PostgreSQL and S3 media. |
+| <img src="templates/icons/matrix-rtc.svg" width="44" alt=""><br>**RTC** | **Voice and video.** `matrix-rtc` runs LiveKit and lk-jwt-service for call tokens. Enable [LiveKit TURN](docs/infrastructure.md#livekit-turn) for restricted networks. Suite supports a separate [external relay](docs/deployment.md#turn-relay) for legacy calls. |
+
+Both images support [private metrics](docs/maintenance.md#private-monitoring), [scheduled backups](docs/maintenance.md#scheduled-backups) and [encrypted off-host copies](docs/infrastructure.md#encrypted-off-host-backups). Enable only the options you need.
+
+## First start checklist
+
+> [!IMPORTANT]
+> **Early development.** Evaluate with a fresh data directory. This project packages upstream components independently of Element's official Element Server Suite. For an existing installation, start with the [upgrade guide](docs/upgrading.md) and [offline preflight](docs/maintenance.md#check-an-upgrade).
+
+- [ ] Choose the [server name](docs/configuration.md#server-name-and-discovery) that will appear in user IDs. It becomes permanent on first start.
+- [ ] Use the same [release](#images) for both services. Give each a separate, persistent data directory.
+- [ ] For calls, prepare two DNS names such as `chat.example.org` and `rtc.example.org`. Configure HTTPS and WebSockets for each. The two services must reach each other over HTTPS.
+- [ ] On [one host](docs/deployment.md#running-both-on-one-host), keep Suite on `8080` and set `MATRIX_HTTP_PORT=8081` for RTC. Keep both HTTP ports private.
+- [ ] Allow `30001/tcp` and `30002/udp` on the **call host**. Check any router and provider firewalls too.
+
+For chat alone, leave `MATRIX_RTC_URL` empty and start only Suite. PostgreSQL is included.
+
+## Quick start
+
+Use [Docker Compose v2](docs/platforms.md#other-docker-hosts) with the project folders from a [release](https://github.com/penalte/matrix-stack/releases/latest). These commands assume a fresh install and start from the repository root on each host. Skip the copy commands if you already have `.env` files.
+
+1. **Prepare the homeserver.** In the Suite directory, copy the example and edit `.env` before starting.
+
+   ```sh
+   cd deploy/matrix-suite
+   cp .env.example .env
+   ```
+
+   Set `MATRIX_SERVER_NAME`, `MATRIX_PUBLIC_URL` and `MATRIX_RTC_URL`. Start Suite, point the chat proxy at its HTTP listener and [create your first administrator](docs/deployment.md#2-start-matrix-suite-on-the-homeserver-host).
+
+   ```sh
+   docker compose up -d
+   docker compose ps
+   ```
+
+2. **Copy the two call tokens.** Suite creates `rtc-as` and `rtc-hs` in `data/secrets/` by default. [Copy both files securely](docs/deployment.md#3-copy-the-call-tokens) into RTC's own `data/secrets/` before starting it. Keep them private. These tokens let the call service act for your users.
+
+3. **Prepare the call host.** Use the RTC project on that host.
+
+   ```sh
+   cd deploy/matrix-rtc
+   cp .env.example .env
+   ```
+
+   Set the same three addresses in `.env`. Check that `MATRIX_DATA_PATH` points to the directory containing `secrets/` and that the host HTTP port is free.
+
+   ```sh
+   docker compose up -d
+   docker compose ps
+   ```
+
+4. **Verify chat and calls.** Point the RTC reverse proxy at its HTTP listener with WebSockets enabled. Check both containers report `healthy`, [verify discovery](docs/deployment.md#7-verify), sign in and place a call between two networks.
+
+The [deployment guide](docs/deployment.md) includes reverse proxy examples, firewall rules, coturn and verification. On Unraid, use the [Docker Manager templates](docs/unraid.md).
+
+## Screenshots
+
+These screenshots use disposable accounts and fictional data on a local setup. Select an image for the full-size view.
+
+| **[Element Web](docs/configuration.md#web-client)** · default client | **[Sable](docs/configuration.md#web-client)** · optional client |
+|---|---|
+| [![Element Web with a private room for photo walk notes](docs/assets/screens/element.png)](docs/assets/screens/element.png) | [![Sable with a print day announcement in Porto photo club](docs/assets/screens/sable.png)](docs/assets/screens/sable.png) |
+| **[Matrix Authentication Service](docs/configuration.md#sign-in)** · consent | **[Ketesa](docs/configuration.md#administration-interface)** · administration |
+| [![MAS showing the permissions requested by Ketesa](docs/assets/screens/mas.png)](docs/assets/screens/mas.png) | [![Ketesa showing four example accounts](docs/assets/screens/ketesa.png)](docs/assets/screens/ketesa.png) |
 
 ## Architecture
 
@@ -62,32 +153,6 @@ The stack targets personal, family and small-community servers that one administ
 
 For larger or supported deployments, use Element's official Element Server Suite.
 
-## Quick start
-
-You need two DNS names, such as `chat.example.org` for the homeserver and `rtc.example.org` for calls, and an HTTPS reverse proxy in front of each container.
-
-1. **Start the homeserver.** On the homeserver host:
-
-   ```sh
-   cd deploy/matrix-suite
-   cp .env.example .env    # set MATRIX_SERVER_NAME, MATRIX_PUBLIC_URL and MATRIX_RTC_URL
-   docker compose up -d
-   ```
-
-2. **Share the call tokens.** The first start creates `data/secrets/rtc-as` and `data/secrets/rtc-hs`. Copy both files to `data/secrets/` on the call host.
-
-3. **Start the call service.** On the call host:
-
-   ```sh
-   cd deploy/matrix-rtc
-   cp .env.example .env    # use the same three addresses
-   docker compose up -d
-   ```
-
-4. **Publish them.** Point each hostname's reverse proxy at its container's HTTP port with WebSockets enabled, and open `30001/tcp` and `30002/udp` on the call host.
-
-The [deployment guide](docs/deployment.md) walks through each step, including reverse proxy examples, firewall rules, coturn and verification. On Unraid, use the [Docker Manager templates](docs/unraid.md).
-
 ## Documentation
 
 | Guide | Covers |
@@ -96,6 +161,10 @@ The [deployment guide](docs/deployment.md) walks through each step, including re
 | [Configuration](docs/configuration.md) | Every environment variable, editable overrides, secrets, previews and Element Web customization |
 | [Choosing settings](docs/customization.md) | Family and community examples, sign-up rules, federation, privacy and Element Web preferences |
 | [Unraid](docs/unraid.md) | Installing both templates in Docker Manager |
+| [NAS and virtual machines](docs/platforms.md) | Synology, QNAP, UGREEN, Proxmox VE and other Docker hosts |
+| [Operations](docs/operations.md) | Administrators, bridges, backup and recovery |
+| [Maintenance](docs/maintenance.md) | Preflight, MAS templates, private metrics, invitations, scheduled backups and recovery checks |
+| [Optional infrastructure](docs/infrastructure.md) | S3 storage, external PostgreSQL, TURN, migration, restic and ARM64 |
 | [Upgrading](docs/upgrading.md) | Steps between releases, including from 0.1.0, where calls ran inside matrix-suite |
 | [Development](docs/development.md) | Building, testing and releasing the images |
 | [Contributing](CONTRIBUTING.md) | Reporting problems and proposing changes |

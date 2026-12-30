@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="100" viewBox="0 0 360 100">
+  <title>Compose · Docker Engine</title>
+  <path d="M1 1H359V82L342 99H1Z" fill="#192120" stroke="#52605a" stroke-width="2"/>
+  <path fill="#ff6a2b" d="M0 0H60L52 8H0Z"/>
+  <g stroke="#ff7841" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round" fill="none" transform="translate(24 26)"><path d="M4 14L24 4L44 14L24 24ZM4 24L24 34L44 24M4 34L24 44L44 34"/></g>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="94" y="46" font-size="29" fill="#f5f6f1" font-weight="700">Compose</text>
+    <text x="95" y="74" font-size="18" fill="#c8cdc0">Docker Engine</text>
+  </g>
+  <path stroke="#ff7841" stroke-width="3" d="M306 60L326 40M308 40H326V58" fill="none"/>
+</svg>
