@@ -1,0 +1,48 @@
+groups:
+  - name: matrix-stack
+    rules:
+      - alert: MatrixCollectionStale
+        expr: time() - matrix_stack_collection_timestamp_seconds > 900
+        for: 5m
+        labels:
+          severity: warning
+      - alert: MatrixBackupMissing
+        expr: matrix_stack_backup_valid == 0 and matrix_stack_backup_scheduled == 1
+        for: 5m
+        labels:
+          severity: warning
+      - alert: MatrixBackupAge
+        expr: (matrix_stack_backup_age_seconds > 93600 or matrix_stack_backup_age_seconds < 0) and matrix_stack_backup_scheduled == 1
+        for: 5m
+        labels:
+          severity: warning
+      - alert: MatrixWorkerDown
+        expr: matrix_stack_worker_up == 0
+        for: 5m
+        labels:
+          severity: warning
+      - alert: MatrixUploadBacklog
+        expr: matrix_stack_oldest_pending_seconds > 3600
+        for: 5m
+        labels:
+          severity: warning
+      - alert: MatrixVolumeLow
+        expr: matrix_stack_free_bytes / matrix_stack_total_bytes < 0.1
+        for: 5m
+        labels:
+          severity: warning
+      - alert: MatrixTLSExpiry
+        expr: matrix_stack_certificate_expiry_timestamp_seconds - time() < 1209600
+        for: 5m
+        labels:
+          severity: warning
+      - alert: MatrixCallsUnknown
+        expr: matrix_stack_calls_query_ok == 0
+        for: 5m
+        labels:
+          severity: warning
+      - alert: MatrixDrillDue
+        expr: time() - matrix_stack_restore_drill_timestamp_seconds > 7776000 and matrix_stack_backup_scheduled == 1
+        for: 5m
+        labels:
+          severity: warning

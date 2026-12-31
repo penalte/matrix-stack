@@ -22,8 +22,21 @@ start() {
     docker logs --tail 20 "$name"
     exit 1
 }
+if [[ -n "${PORTABLE_IMPORT:-}" ]]; then
+    docker run --rm --network none -v "$PORTABLE_IMPORT:/backup:ro" -v "$name-import:/data" \
+        -e MATRIX_SERVER_NAME=localhost --entrypoint matrixctl "$image" migrate import
+    start "$name-import" ignored
+    [[ $(docker exec "$name" matrixctl users list) == original ]]
+    echo "Cross-architecture import passed"
+    exit 0
+fi
 start "$name-data" original
 docker exec "$name" matrixctl migrate export
+if [[ -n "${PORTABLE_EXPORT:-}" ]]; then
+    mkdir -p "$PORTABLE_EXPORT"
+    docker cp "$name:/backup/matrix-suite.tar" "$PORTABLE_EXPORT/"
+    docker cp "$name:/backup/matrix-suite.json" "$PORTABLE_EXPORT/"
+fi
 docker stop -t 60 "$name" >/dev/null
 docker rm "$name" >/dev/null
 docker run --rm --network none -v "$name-config:/offsite" --entrypoint sh "$image" -ec '

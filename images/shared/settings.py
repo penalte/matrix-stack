@@ -23,7 +23,7 @@ ADMIN_CONFIG = Path("/data/config-admin")
 SECRETS = Path("/data/secrets")
 OVERRIDE_SECRETS = SECRETS / "overrides"
 # Browser settings are public, so they cannot reference secret files.
-PUBLIC_OVERRIDES = ("element-web.yaml", "sable.yaml", "element-admin.yaml", "ketesa.yaml")
+PUBLIC_OVERRIDES = ("support.yaml", "element-web.yaml", "sable.yaml", "element-admin.yaml", "ketesa.yaml")
 
 # Editable files seeded during this start, and the directories the operator
 # edits. PUID and PGID apply to these.
@@ -269,6 +269,9 @@ def resolve_value(name, value, allow_secrets):
         raise SystemExit(f"Override secret {path} is missing") from None
 
 
+RESOLVED = {}
+
+
 def resolve(name, defaults, *, locked=(), forbidden=(), finalize=None):
     """Validate managed settings before publishing the merged preview.
 
@@ -306,6 +309,7 @@ def resolve(name, defaults, *, locked=(), forbidden=(), finalize=None):
             raise SystemExit(f"Remove {'.'.join(keys)} from {path}. It conflicts with the generated setting")
     write(EFFECTIVE / name, yaml.safe_dump(redact(merged), sort_keys=False),
           mode=0o644 if name in PUBLIC_OVERRIDES else 0o600)
+    RESOLVED[name] = defaults, override, resolved
     return resolved
 
 
@@ -343,6 +347,14 @@ def render_native(name, source, replacements=None):
         from maintenance import supervisor_config
         if "/matrix-suite/" in str(source) and os.getenv("MATRIX_DB_HOST"):
             content = re.sub(r"(?ms)^\[program:postgres\]\s*.*?(?=^\[|\Z)", "", content)
+        if "/matrix-rtc/" in str(source):
+            drain = os.getenv("MATRIX_RTC_DRAIN_SECONDS") or "0"
+            if not drain.isdecimal() or not 0 <= int(drain) <= 3600:
+                raise SystemExit("Set MATRIX_RTC_DRAIN_SECONDS between 0 and 3600")
+            if int(drain):
+                if override is not None:
+                    raise SystemExit("Configure stopwaitsecs and priority in your custom supervisord.conf instead")
+                content = content.replace("priority=10\n", f"priority=40\nstopwaitsecs={int(drain)}\n")
         content = supervisor_config(content)
     write(EFFECTIVE / name, content, mode=0o644 if override is None else 0o600)
     return content

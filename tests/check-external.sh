@@ -23,6 +23,7 @@ if docker run --rm "${options[@]}" -v "$run-data:/data" "$image" >/dev/null 2>&1
 fi
 docker run --rm -v "$run-data:/data:ro" --network none --entrypoint sh "$image" -ec '
     test -s /data/.suite-bootstrap && test ! -e /data/.suite-initialized'
+create_cluster() {
 docker run -d --name "$db" --network "$run" -e POSTGRES_PASSWORD=fixture \
     postgres:17-trixie@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57 >/dev/null
 for _ in {1..60}; do
@@ -34,6 +35,13 @@ for role in synapse mas; do
         -c "CREATE ROLE $role LOGIN PASSWORD '$role-fixture'" \
         -c "CREATE DATABASE $role OWNER $role TEMPLATE template0 ENCODING 'UTF8' LOCALE 'C'"
 done
+for role in synapse mas; do
+    docker exec "$db" psql -U postgres -d "$role" -c "GRANT EXECUTE ON FUNCTION pg_control_system() TO $role"
+done
+}
+create_cluster
+id=$(docker exec "$db" psql -AtU postgres -c 'SELECT system_identifier FROM pg_control_system()')
+options+=(-e "MATRIX_DB_SYSTEM_ID=$id")
 docker run -d --name "$run" "${options[@]}" -v "$run-data:/data" "$image" >/dev/null
 for _ in {1..75}; do
     if [[ $(docker inspect -f '{{.State.Health.Status}}' "$run") == healthy ]]; then break; fi
@@ -53,4 +61,9 @@ docker run --rm --network none -v "$run-data:/data" --entrypoint sh "$image" -ec
     test -s /data/.database-oids
     echo changed > /data/.database-oids'
 if docker run "${export_args[@]}" "$image" migrate offline; then exit 1; fi
+docker rm -fv "$db" >/dev/null
+create_cluster
+if result=$(docker run --rm "${options[@]}" -v "$run-data:/data:ro" --entrypoint python "$image" \
+    -c 'import sys; sys.path.insert(0,"/opt/matrix-suite"); import database; database.check_oids()' 2>&1); then exit 1; fi
+[[ "$result" == *"system identifier changed"* ]]
 echo 'External setup retry, idle export and database replacement checks passed'

@@ -201,11 +201,54 @@ def configure_ketesa(public, branding):
     runtime_config("ketesa-instance.json", instance, mode=0o644)
 
 
-def configure_element_admin(name):
+def support():
+    from urllib.parse import urlsplit
+    path = RUNTIME / "well-known-support.json"
+    data = resolve("support.yaml", {})
+    if not data:
+        path.unlink(missing_ok=True)
+        return
+    contacts = data.get("contacts", [])
+    if set(data) - {"contacts", "support_page"} or not isinstance(contacts, list):
+        raise SystemExit("Expected contacts or support_page in support.yaml")
+    if "support_page" in data:
+        value = data["support_page"]
+        url = urlsplit(value) if isinstance(value, str) else None
+        if not url or url.scheme != "https" or not url.hostname or url.username is not None:
+            raise SystemExit("Use a public HTTPS support_page")
+    elif not contacts:
+        raise SystemExit("Expected at least one support contact")
+    for item in contacts:
+        if (not isinstance(item, dict) or set(item) - {"role", "matrix_id", "email_address"}
+                or not all(isinstance(v, str) for v in item.values())
+                or not re.fullmatch(r"[a-zA-Z0-9_-]+(?:[.][a-zA-Z0-9_-]+)+", item.get("role", ""))
+                or not ("email_address" in item or "matrix_id" in item)
+                or ("matrix_id" in item and not re.fullmatch(r"@[^:\s]+:\S+", item["matrix_id"]))
+                or ("email_address" in item and not re.fullmatch(r"[^@\s]+@[^@\s]+", item["email_address"]))):
+            raise SystemExit("Invalid public contact in support.yaml")
+    runtime_config(path.name, data, mode=0o644)
+
+
+def configure_element_admin(name, public):
     admin = Path("/srv/element-admin/index.html").read_text()
     if admin.count("APP_CONFIG_PLACEHOLDER") != 1:
         raise SystemExit("Element Admin HTML does not have exactly one runtime configuration placeholder")
-    admin_options = resolve("element-admin.yaml", {"serverName": name}, locked=("serverName",))
+    profile = os.getenv("MATRIX_ELEMENT_ADMIN_PROFILE") or "discover"
+    if profile not in ("discover", "local", "locked"):
+        raise SystemExit("MATRIX_ELEMENT_ADMIN_PROFILE must be discover, local or locked")
+    options = {"serverName": name}
+    roots = {"synapseApiRoot": public.url + "/", "masApiRoot": public.url + "/auth/"}
+    if profile != "discover":
+        options.update(roots, lockedDown=profile == "locked")
+    admin_options = resolve("element-admin.yaml", options, locked=("serverName",))
+    headers = Path("/opt/matrix-suite/browser-headers.conf").read_text()
+    if profile == "locked":
+        if any(admin_options.get(k) != v for k, v in options.items()):
+            raise SystemExit("Locked Element Admin requires the generated local API roots and lockedDown")
+        headers += ('add_header Content-Security-Policy "default-src \'self\'; base-uri \'none\'; '
+                    'object-src \'none\'; frame-ancestors \'self\'; img-src \'self\' data: blob:; '
+                    'style-src \'self\' \'unsafe-inline\'; worker-src \'self\' blob:" always;\n')
+    write(RUNTIME / "admin-headers.conf", headers)
     injected = base64.b64encode(json.dumps(admin_options).encode()).decode()
     write(RUNTIME / "admin.html", admin.replace("APP_CONFIG_PLACEHOLDER", injected), mode=0o644)
 
@@ -419,13 +462,18 @@ def main():
         }, locked=("homeserverList", "defaultHomeserver"))
     else:
         remove_previews("sable.yaml")
-        web = resolve("element-web.yaml", {"default_server_config": {"m.homeserver": {
+        call = os.getenv("MATRIX_ELEMENT_CALL") or "inherit"
+        if call not in ("inherit", "exclusive"):
+            raise SystemExit("MATRIX_ELEMENT_CALL must be inherit or exclusive")
+        preset = {"element_call": {"use_exclusively": True}} if call == "exclusive" else {}
+        web = resolve("element-web.yaml", {**preset, "default_server_config": {"m.homeserver": {
             "base_url": public.url, "server_name": name,
         }}, "disable_custom_urls": True, "disable_guests": True, **branding},
             locked=(("default_server_config", "m.homeserver"),),
             forbidden=("defaultServerConfig", "default_server_name", "defaultServerName",
                        "default_hs_url", "defaultHsUrl", "fallback_hs_url", "fallbackHsUrl"))
     runtime_config(f"{web_client}.json", web, mode=0o644)
+    support()
     runtime_config("well-known-client.json", well_known_client, mode=0o644)
     runtime_config("well-known-server.json", {"m.server": f"{public.hostname}:{public.port}"}, mode=0o644)
 
@@ -434,7 +482,7 @@ def main():
     else:
         remove_previews("ketesa.yaml")
     if admin_ui == "element":
-        configure_element_admin(name)
+        configure_element_admin(name, public)
     else:
         remove_previews("element-admin.yaml")
 
@@ -446,6 +494,8 @@ def main():
     write(RUNTIME / "nginx-extra.conf", render_native("nginx-extra.conf", "/opt/matrix-suite/nginx-extra.conf"))
     write(RUNTIME / "supervisord.conf", render_native("supervisord.conf", "/opt/matrix-suite/supervisord.conf"))
     save_inventory()
+    from effective import record
+    record(RUNTIME, nginx)
     apply_config_owner(config_owner)
     if rtc:
         write(IDENTITY.parent / ".rtc-registered", "1\n", durable=True)

@@ -83,6 +83,33 @@ with tempfile.TemporaryDirectory() as work:
         manifest, = parent.glob("*Z/*.json")
         meta = json.loads(manifest.read_text())
         archive = manifest.with_suffix(".tar")
+        import archive_health as ah
+        import shutil
+        pointer = parent / ".latest"
+        selected = archive.parent
+        future = parent / tomorrow.strftime("%Y%m%dT%H%M%S%fZ")
+        shutil.copytree(selected, future)
+        (future / archive.name).write_bytes(b"")
+        diagnostics.backup_status(role, version, strict=True)  # .latest wins after clock corrections
+        (future / archive.name).write_bytes(archive.read_bytes())
+        (selected / ".scheduled").unlink()
+        fail(lambda: diagnostics.backup_status(role, version, strict=True), "1")
+        (selected / ".scheduled").write_text(role)
+        for bad in ("../" + selected.name, "20000101T000000000000Z", ""):
+            pointer.write_text(bad)
+            fail(lambda: diagnostics.backup_status(role, version, strict=True), "1")
+        pointer.unlink()
+        pointer.symlink_to(selected / ".scheduled")
+        fail(lambda: diagnostics.backup_status(role, version, strict=True), "1")
+        pointer.unlink()
+        legacy = dict(meta)
+        del legacy["size"]
+        (future / manifest.name).write_text(json.dumps(legacy))
+        diagnostics.backup_status(role, version, strict=True)
+        with patch.object(ah, "pointer", side_effect=[selected.name, future.name, future.name, future.name]):
+            assert ah.latest(parent, role, version)[0]
+        shutil.rmtree(future)
+        pointer.write_text(selected.name)
         archive.write_bytes(b"")
         fail(lambda: diagnostics.backup_status(role, version, strict=True), "1")
         archive.write_bytes(b"x" * 10240)

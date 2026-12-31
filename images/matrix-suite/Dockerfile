@@ -77,7 +77,7 @@ COPY images/shared/ /opt/matrix-suite/
 COPY images/matrix-suite/runtime/ /opt/matrix-suite/
 COPY docs/examples/synapse.yaml docs/examples/mas.yaml docs/examples/postgresql.conf \
      docs/examples/rtc-registration.yaml docs/examples/element-web.yaml docs/examples/sable.yaml \
-     docs/examples/ketesa.yaml docs/examples/element-admin.yaml /opt/matrix-suite/examples/
+     docs/examples/support.yaml docs/examples/ketesa.yaml docs/examples/element-admin.yaml /opt/matrix-suite/examples/
 RUN python -c "from pathlib import Path; assert all(not line.strip() or line.lstrip().startswith('#') for path in Path('/opt/matrix-suite/examples').iterdir() for line in path.read_text().splitlines()), 'Active setting in a configuration example'"
 COPY LICENSE /usr/share/doc/matrix-suite/LICENSE
 RUN ln -s /opt/matrix-suite/matrixctl /usr/local/bin/matrixctl \

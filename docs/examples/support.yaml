@@ -1,0 +1,7 @@
+## Public Matrix support discovery. Uncomment only contacts you intend to publish.
+#contacts:
+#  - role: m.role.admin
+#    matrix_id: "@help:example.org"
+#  - role: m.role.security
+#    email_address: security@example.org
+#support_page: https://example.org/help

@@ -5,7 +5,7 @@
 
 FROM livekit/livekit-server:v1.14.1@sha256:d5156d09b1053fd51a11d4cb568031185813044ea6a93a19363705fa270b1b3c AS livekit
 
-FROM rust:1-alpine@sha256:1906bb6dd3d6de828a5b0707f06fb35c1f1de4e79c3bceb0193df54e7caa6d32 AS authorizer
+FROM rust:1-alpine@sha256:8d4d01b8a90fa378730b35ca7a07c6dae02c95a3b4ca5e4905807206f26ae997 AS authorizer
 WORKDIR /work
 RUN apk add --no-cache musl-dev cmake make gcc g++ perl linux-headers python3
 ADD --checksum=sha256:322525ef5804fb4f94672f122029ca000741e469dabc8385d21db3f4c37582f5 https://codeload.github.com/element-hq/lk-jwt-service/tar.gz/refs/tags/v0.11.0 /tmp/lk-jwt-service.tar.gz

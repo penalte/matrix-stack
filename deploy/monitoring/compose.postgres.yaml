@@ -1,0 +1,16 @@
+# Same host as the Suite. Start with docker compose -f compose.postgres.yaml up -d.
+services:
+  postgres-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.21.1@sha256:a88794758ad461c75f3825b51cde4bde730bdff04b3b24d00efe14217e41f615
+    network_mode: container:matrix-suite
+    read_only: true
+    cap_drop: [ALL]
+    command: ["--web.listen-address=127.0.0.1:9187"]
+    environment:
+      DATA_SOURCE_URI: "127.0.0.1:5432/synapse?sslmode=disable"
+      DATA_SOURCE_USER: matrix_exporter
+      DATA_SOURCE_PASS_FILE: /run/secrets/exporter
+    secrets: [exporter]
+secrets:
+  exporter:
+    file: ${MATRIX_EXPORTER_PASSWORD_FILE:?Supply a private password file outside the repository}

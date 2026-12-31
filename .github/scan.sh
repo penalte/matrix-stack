@@ -10,6 +10,9 @@ for image in matrix-suite matrix-rtc; do
     "${scan[@]}" --format cyclonedx > "reports/$image.cdx.json"
     "${scan[@]}" --severity HIGH,CRITICAL --format table > "reports/$image.trivy.txt"
     "${scan[@]}" --severity HIGH,CRITICAL --format json > "reports/$image.json"
+    if [[ "${SARIF:-false}" == true ]]; then
+        "${scan[@]}" --severity HIGH,CRITICAL --format sarif > "reports/$image.sarif"
+    fi
     cat "reports/$image.trivy.txt"
     rm "$RUNNER_TEMP/candidate.tar"
 done

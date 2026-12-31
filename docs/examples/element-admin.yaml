@@ -7,5 +7,5 @@
 #synapseApiRoot: https://chat.example.org/
 #masApiRoot: https://chat.example.org/auth/
 ## Restrict resources in the app. Set both roots first. Matrix Suite supplies
-## its own nginx headers, so this does not change the browser's CSP.
+## matching nginx policy when MATRIX_ELEMENT_ADMIN_PROFILE=locked.
 #lockedDown: false

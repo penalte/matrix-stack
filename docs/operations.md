@@ -51,7 +51,7 @@ Restore only trusted archives. The JSON sidecar records the version, role, time 
 ```sh
 docker run --rm --entrypoint matrixctl \
   -v /srv/backups/suite:/backup:ro -v /srv/recovery/suite:/data \
-  ghcr.io/penalte/matrix-suite:0.4.2 restore
+  ghcr.io/penalte/matrix-suite:0.5.0 restore
 ```
 
 On the RTC host run
@@ -59,7 +59,7 @@ On the RTC host run
 ```sh
 docker run --rm --entrypoint matrixctl \
   -v /srv/backups/rtc:/backup:ro -v /srv/recovery/rtc:/data \
-  ghcr.io/penalte/matrix-rtc:0.4.2 restore
+  ghcr.io/penalte/matrix-rtc:0.5.0 restore
 ```
 
 Restore refuses a running service container or populated destination. Discard incomplete recovery volumes after a failure. Point each deployment at its recovered directory with the original settings. Start Suite then RTC, run doctor on both, check existing sessions and media, and make a test call before retiring the originals.

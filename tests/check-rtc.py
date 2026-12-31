@@ -72,4 +72,27 @@ legacy = post(f"{RTC}/livekit/jwt/sfu/get",
               {"room": room, "openid_token": openid, "device_id": "smoke-device"}, token=None)
 assert legacy["url"] == PUBLIC_RTC, legacy["url"]
 assert_join_grant(legacy["jwt"])
+# Schedule a leave for a client which never connects and delegate it to the authorizer.
+if os.getenv("MATRIX_TEST_DELAY"):
+    import time
+    member = f"{SUITE}/_matrix/client/v3/rooms/{quote(room, safe='')}/state/org.matrix.msc3401.call.member/{quote(USER)}"
+    headers = {"Authorization": f"Bearer {TOKEN}", "Content-Type": "application/json"}
+    put = Request(member + "?org.matrix.msc4140.delay=5000", b"{}", headers=headers, method="PUT")
+    with urlopen(put, timeout=10) as response:
+        delay = json.load(response)["delay_id"]
+    assert status(f"{SUITE}/_matrix/client/unstable/io.element.msc4195/rtc/livekit/delegate_delayed_leave",
+                  {**call, "delay_id": delay}, headers) in (200, 202, 204)
+    for _ in range(25):
+        try:
+            with urlopen(Request(member, headers=headers), timeout=5) as response:
+                assert json.load(response) == {}
+                break
+        except HTTPError as error:
+            if error.code != 404:
+                raise
+        time.sleep(1)
+    else:
+        raise AssertionError("Missing delayed leave")
+    post(f"{SUITE}/_matrix/client/v3/rooms/{quote(room, safe='')}/leave", {})
+    assert status(f"{SUITE}/_matrix/client/v1/rtc/livekit/get_token", call, headers) in (401, 403, 404)
 print("Both MatrixRTC token paths work across the two containers without public loopback")

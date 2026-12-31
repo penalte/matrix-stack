@@ -19,26 +19,44 @@ def hashes(folder):
             for p in sorted(folder.rglob("*")) if p.is_file() and not p.is_symlink()}
 
 
-def templates(config, check):
+def classify(previous, stock, local):
+    for name in sorted(previous.keys() | stock.keys() | local.keys()):
+        old, new, custom = previous.get(name), stock.get(name), local.get(name)
+        if new is None:
+            label = "Retired upstream" if old else "Local addition"
+        elif custom is None:
+            label = "Missing upstream template"
+        elif custom == new:
+            label = "Matches upstream"
+        elif not old:
+            label = "Custom, no baseline"
+        elif custom == old:
+            label = "Upstream only"
+        elif new == old:
+            label = "Local edit"
+        else:
+            label = "Conflicting edits"
+        yield name, label
+
+
+def templates(config, check, strict=False):
+    conflicts = False
     path = Path(config["templates"]["path"])
     stock = hashes(STOCK)
     if path != STOCK:
         local = hashes(path)
-        for filename in sorted(stock.keys() - local.keys()):
-            print("Missing upstream template:", json.dumps(filename))
         previous = {}
-        if (SOURCE / INVENTORY).resolve() == SOURCE / INVENTORY and (SOURCE / INVENTORY).is_file():
-            with regular_file(SOURCE / INVENTORY) as stream:
+        inventory = (SOURCE if SOURCE.is_mount() else DATA) / INVENTORY
+        if inventory.resolve() == inventory and inventory.is_file():
+            with regular_file(inventory) as stream:
                 previous = json.load(stream)
-        for filename in sorted(local):
-            if local[filename] == stock.get(filename):
-                continue
-            label = "Custom or outdated"
-            if filename in previous and previous[filename] != stock.get(filename):
-                label = "Upstream changed, review"
+        for filename, label in classify(previous, stock, local):
             print(label, json.dumps(filename))
+            conflicts |= label in ("Conflicting edits", "Missing upstream template")
     check(["runuser", "-u", "matrix-mas", "--", "mas-cli", "templates", "check",
            "-c", "/run/matrix-suite/mas.json", "--stabilise"], "MAS template rendering")
+    if strict and conflicts:
+        raise SystemExit("Review MAS template conflicts before upgrading")
 
 
 def save_inventory():

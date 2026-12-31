@@ -81,6 +81,33 @@ if suite:
     assert local["passwords"]["enabled"] is True and "upstream_oauth2" not in local
     from unittest.mock import patch
     from migration import syn2mas
+    from preflight import classify
+    import yaml
+    old = {"pages/index.html": "old", "components/idp_brand.html": "brand", "removed": "a"}
+    new = {"pages/index.html": "new", "components/idp_brand.html": "brand", "missing": "x"}
+    result = dict(classify(old, new, {"pages/index.html": "custom", "components/idp_brand.html": "custom"}))
+    assert result == {"pages/index.html": "Conflicting edits", "components/idp_brand.html": "Local edit",
+                      "removed": "Retired upstream", "missing": "Missing upstream template"}
+    assert dict(classify(old, new, old))["pages/index.html"] == "Upstream only"
+    assert dict(classify(old, new, new))["pages/index.html"] == "Matches upstream"
+    syn_list = json.loads((runtime / "synapse.json").read_text())["listeners"]
+    for service, overrides in (("mas", {"http": {"listeners": local["http"]["listeners"]}}),
+                               ("synapse", {"listeners": syn_list})):
+        (config / (service + ".yaml")).write_text(yaml.safe_dump(overrides))
+    os.environ.update(MATRIX_METRICS="true", MATRIX_ELEMENT_CALL="exclusive")
+    configure()
+    report = json.loads((runtime / "settings-report.json").read_text())
+    assert {r[0] for r in report["rows"] if r[-1]} >= {"MAS metrics 9091", "Synapse metrics 9090"}
+    assert json.loads((runtime / "element.json").read_text())["element_call"]["use_exclusively"]
+    for service in ("mas", "synapse"):
+        (config / (service + ".yaml")).write_bytes((examples / (service + ".yaml")).read_bytes())
+    configure()
+    assert not any(r[-1] for r in json.loads((runtime / "settings-report.json").read_text())["rows"])
+    del os.environ["MATRIX_METRICS"], os.environ["MATRIX_ELEMENT_CALL"]
+    (config / "support.yaml").write_text("contacts: [{role: m.role.admin}]")
+    configure("Invalid public contact")
+    (config / "support.yaml").write_text("")
+
     for code, mode, accepted in ((10, "--accept-warnings", False), (10, "--dry-run", False),
                                  (11, "synapse", False), (11, "--dry-run", True),
                                  (11, "--accept-warnings", True), (1, "synapse", False)):
@@ -134,6 +161,12 @@ if suite:
     second.write_bytes(first.read_bytes())
     configure("Duplicate application service")
     second.unlink()
+    manual = data / "manual.yaml"
+    manual.write_bytes(first.read_bytes())
+    synapse_file.write_text("app_service_config_files: [/data/manual.yaml]")
+    configure("Duplicate application service")
+    synapse_file.write_bytes(saved)
+    manual.unlink()
     first.unlink()
     os.environ["MATRIX_DB_HOST"] = "external"
     configure("migrate export")
@@ -270,6 +303,19 @@ else:
     report = preview / "rtc-auth.yaml"
     assert report.stat().st_mode & 0o777 == 0o600
     assert "dummy" not in report.read_text() and "dummy" in (runtime / "rtc-env").read_text()
+    from unittest.mock import patch
+    import calls
+    for sequence, status in [([(1, 2), (1, 3), (0, 0)], 0), ([(1, 1)], 2), ([None], 3)]:
+        with patch.object(calls, "query", side_effect=sequence), patch.object(calls.time, "sleep"):
+            try:
+                calls.calls("10" if len(sequence) > 1 else "0")
+                assert not status
+            except SystemExit as exc:
+                assert status == exc.code
+    os.environ["MATRIX_RTC_DRAIN_SECONDS"] = "120"
+    configure()
+    assert "priority=40\nstopwaitsecs=120" in (runtime / "supervisord.conf").read_text()
+    del os.environ["MATRIX_RTC_DRAIN_SECONDS"]
     os.environ["MATRIX_EMBEDDED_TURN"] = "tls"
     configure("turn.crt")
     os.environ["MATRIX_EMBEDDED_TURN"] = "udp"

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Container version="2">
   <Name>matrix-suite</Name>
-  <Repository>ghcr.io/penalte/matrix-suite:0.4.2</Repository>
+  <Repository>ghcr.io/penalte/matrix-suite:0.5.0</Repository>
   <Registry>https://github.com/penalte/matrix-stack/pkgs/container/matrix-suite</Registry>
   <Network>bridge</Network>
   <MyIP/>
@@ -53,4 +53,8 @@
   <Config Name="External PostgreSQL host" Target="MATRIX_DB_HOST" Default="" Mode="" Description="Leave blank for bundled PostgreSQL. Use migration tools for existing volumes." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
   <Config Name="External PostgreSQL port" Target="MATRIX_DB_PORT" Default="5432" Mode="" Description="Port on the optional external database server." Type="Variable" Display="advanced" Required="false" Mask="false">5432</Config>
   <Config Name="External database TLS" Target="MATRIX_DB_SSLMODE" Default="verify-full|disable" Mode="" Description="Verify the certificate with secrets/db-ca.crt. Disable only for an isolated test network." Type="Variable" Display="advanced" Required="false" Mask="false">verify-full</Config>
+  <Config Name="Element Web calling" Target="MATRIX_ELEMENT_CALL" Default="inherit|exclusive" Mode="" Description="Element Web calling" Type="Variable" Display="advanced" Required="false" Mask="false">inherit</Config>
+  <Config Name="Element Admin API profile" Target="MATRIX_ELEMENT_ADMIN_PROFILE" Default="discover|local|locked" Mode="" Description="Element Admin API profile" Type="Variable" Display="advanced" Required="false" Mask="false">discover</Config>
+  <Config Name="Show a redacted startup summary" Target="MATRIX_STARTUP_SUMMARY" Default="false|true" Mode="" Description="Show a redacted startup summary" Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
+  <Config Name="External database system identifier" Target="MATRIX_DB_SYSTEM_ID" Default="" Mode="" Description="Optional pg_control_system identity check for both databases" Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
 </Container>

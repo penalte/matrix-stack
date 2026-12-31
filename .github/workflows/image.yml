@@ -1,6 +1,8 @@
 name: Container images
 
 on:
+  schedule:
+    - cron: '19 3 * * 0'
   push:
     branches: [main]
   pull_request:
@@ -27,9 +29,11 @@ concurrency:
 jobs:
   build:
     name: Build and test
+    if: github.event_name != 'schedule' || vars.MATRIX_WEEKLY_REBUILD == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
+      SARIF: ${{ vars.MATRIX_SARIF == 'true' && github.event_name != 'pull_request' }}
       PUBLISH: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish }}
       RELEASE_VERSION: ${{ inputs.version }}
     steps:
@@ -58,6 +62,8 @@ jobs:
           python3 tests/check-templates.py
           python3 tests/check-publish.py
           python3 tests/check-maintenance.py
+          docker run --rm --entrypoint promtool -v "$PWD/deploy/monitoring:/rules:ro" -w /rules \
+            prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c test rules test.yml
       - name: Build both images
         run: |
           for image in matrix-suite matrix-rtc; do
@@ -66,18 +72,23 @@ jobs:
           done
       - name: Test services, upgrades, scheduling, native migration and recovery
         run: bash tests/release.sh
+      - name: Fetch previous release findings for comparison
+        if: github.repository == 'penalte/matrix-stack'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download --pattern '*.findings.json' --dir baseline
       - name: Generate CycloneDX SBOMs and Trivy vulnerability reports
         run: bash .github/scan.sh
+      - name: Classify findings and enforce release policy
+        env:
+          POLICY: ${{ vars.MATRIX_SECURITY_POLICY || 'critical-fix' }}
+        run: bash .github/classify.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && hashFiles('reports/*.json') != ''
         with:
           name: image-reports
           path: reports/
           if-no-files-found: error
-      - name: Classify findings and enforce release policy
-        env:
-          POLICY: ${{ vars.MATRIX_SECURITY_POLICY || 'critical-fix' }}
-        run: |
-          bash .github/classify.sh
       - name: Save the tested images
         if: env.PUBLISH == 'true'
         run: docker save matrix-suite:ci matrix-rtc:ci -o images.tar
@@ -103,6 +114,8 @@ jobs:
     permissions:
       contents: write
       packages: write
+      id-token: write
+      attestations: write
     env:
       RELEASE_VERSION: ${{ inputs.version }}
     steps:
@@ -120,6 +133,26 @@ jobs:
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker load -i images.tar
           python3 .github/publish.py
+      - name: Resolve verified registry digests
+        if: vars.MATRIX_PROVENANCE == 'true'
+        id: digests
+        run: |
+          for role in suite rtc; do
+            ref="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/matrix-$role:$GITHUB_SHA"
+            digest=$(docker buildx imagetools inspect "$ref" --format '{{.Manifest.Digest}}')
+            [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+            echo "$role=$digest" >> "$GITHUB_OUTPUT"
+          done
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: vars.MATRIX_PROVENANCE == 'true'
+        with:
+          subject-name: ghcr.io/penalte/matrix-suite
+          subject-digest: ${{ steps.digests.outputs.suite }}
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: vars.MATRIX_PROVENANCE == 'true'
+        with:
+          subject-name: ghcr.io/penalte/matrix-rtc
+          subject-digest: ${{ steps.digests.outputs.rtc }}
       - name: Create the GitHub release
         if: env.RELEASE_VERSION != ''
         env:
@@ -134,3 +167,26 @@ jobs:
             "$registry" "$RELEASE_VERSION" "$registry" "$RELEASE_VERSION" >> release-notes.md
           gh release create "v$RELEASE_VERSION" reports/*.cdx.json reports/*.findings.json --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "$RELEASE_VERSION" --notes-file release-notes.md
+
+  sarif:
+    needs: build
+    if: always() && vars.MATRIX_SARIF == 'true' && github.event_name != 'pull_request' && needs.build.result != 'skipped'
+    permissions:
+      contents: read
+      security-events: write
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        role: [matrix-suite, matrix-rtc]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: image-reports
+          path: reports/
+      - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+        with:
+          category: ${{ matrix.role }}-amd64
+          sarif_file: reports/${{ matrix.role }}.sarif

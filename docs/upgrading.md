@@ -39,7 +39,7 @@ role=matrix-suite
 mkdir -m 700 /srv/matrix-stage
 docker run --rm -i --network none --entrypoint python3 \
   -v /srv/matrix-cold:/legacy:ro -v /srv/matrix-stage:/data \
-  "ghcr.io/penalte/$role:0.4.2" - "$role" < deploy/stage-legacy.py
+  "ghcr.io/penalte/$role:0.5.0" - "$role" < deploy/stage-legacy.py
 ```
 
 The helper verifies the data.tar checksum, role files and basic cluster layout. It never switches the running container. Rehearse starting the staged data with the original images on a network isolated from production, and verify both services. Keep the untouched archive. Use the candidate on copies with original settings and compare templates, branding, custom routes, login, existing sessions, attachments and both token paths. A direct upgrade is supported without deploying intermediate versions. Review each intervening section below. For rollback stop both roles and stage fresh copies from before the change with the saved images and settings. Never run two connected copies of a production identity.

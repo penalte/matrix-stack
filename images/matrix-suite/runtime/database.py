@@ -92,6 +92,11 @@ def validate(empty=False):
 
 def check_oids(record=False):
     """Catch replaced databases at an unchanged endpoint without extra privileges."""
+    expected = os.getenv("MATRIX_DB_SYSTEM_ID")
+    if external() and expected:
+        if not re.fullmatch(r"[0-9]{1,20}", expected) or any(
+                sql(db, "SELECT system_identifier FROM pg_control_system()") != expected for db in DATABASES):
+            raise SystemExit("External PostgreSQL system identifier changed. Verify the destination.")
     observed = "\n".join(sql(db, "SELECT oid FROM pg_database WHERE datname=current_database()")
                          for db in DATABASES) + "\n"
     if OIDS.exists():

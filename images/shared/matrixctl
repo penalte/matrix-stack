@@ -11,6 +11,7 @@ import sys
 import time
 
 from settings import regular_file, write
+from calls import calls
 
 ROOT = Path(__file__).resolve().parent
 ROLE = ROOT.name
@@ -96,31 +97,6 @@ def config():
             raise SystemExit("Missing LiveKit keys")
 
 
-def calls():
-    import base64
-    import hmac
-    import urllib.request
-    key, secret = next(iter(read("livekit.json")["keys"].items()))
-
-    def encode(data):
-        return base64.urlsafe_b64encode(data).rstrip(b"=")
-
-    def obj(value):
-        return encode(json.dumps(value).encode())
-
-    raw = obj({"alg": "HS256", "typ": "JWT"}) + b"." + obj(
-        {"iss": key, "exp": int(time.time()) + 45, "video": {"roomList": True}})
-    token = (raw + b"." + encode(hmac.digest(secret.encode(), raw, "sha256"))).decode()
-    request = urllib.request.Request("http://127.0.0.1:7880/twirp/livekit.RoomService/ListRooms",
-                                     data=b"{}", headers={"Authorization": "Bearer " + token,
-                                                         "Content-Type": "application/json"})
-    client = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    with client.open(request, timeout=5) as response:
-        rooms = json.load(response).get("rooms", [])
-    print("RTC rooms:", len(rooms), "participants:",
-          sum(int(room.get("num_participants", room.get("numParticipants", 0))) for room in rooms))
-
-
 def stats():
     if SUITE:
         for db, table, label in (("mas", "users", "MAS users"), ("synapse", "rooms", "Known rooms")):
@@ -137,12 +113,20 @@ def stats():
 
 
 def main(command):
+    from effective import report
+    strict = command in ("doctor --strict", "doctor public --strict", "preflight --strict", "templates check --strict")
+    if strict:
+        command = command.removesuffix(" --strict")
     health = [str(ROOT / "healthcheck")]
     if command == "ready":
         for _ in range(90):
             if not subprocess.run(health + ["--starting"], capture_output=True).returncode:
                 if SUITE and PENDING.exists():
                     admin(False)
+                if os.getenv("MATRIX_STARTUP_SUMMARY") == "true":
+                    report(RUN, brief=True)
+                    if SUITE and not os.getenv("MATRIX_ADMIN_USERNAME"):
+                        print("For a first administrator run matrixctl admin create.")
                 print(f"{ROLE} {VERSION} ready. Run matrixctl doctor for diagnostics.", flush=True)
                 return
             time.sleep(2)
@@ -159,6 +143,9 @@ def main(command):
     elif SUITE and command in ("migrate export", "migrate offline", "migrate import", "migrate synapse"):
         from migration import migrate
         migrate(command.split()[1], VERSION)
+    elif command in ("metrics", "metrics --tls"):
+        from operator_metrics import collect
+        collect(ROLE, VERSION, command.endswith("--tls"))
     elif command == "stats":
         stats()
     elif SUITE and command in ("migrate synapse --dry-run", "migrate synapse --accept-warnings"):
@@ -187,17 +174,19 @@ def main(command):
         from maintenance import check_pending
         check_pending(ROLE)
         stage(ROOT, RUN, check)
+        report(RUN, strict)
         config()
         if SUITE:
-            templates(read("mas.json"), check)
+            templates(read("mas.json"), check, strict)
         print(f"{ROLE} {VERSION} offline configuration preflight passed")
     elif SUITE and command == "templates check":
         from preflight import templates
-        templates(read("mas.json"), check)
+        templates(read("mas.json"), check, strict)
     elif command in ("status", "doctor", "doctor public"):
         print(ROLE, VERSION, flush=True)
         if command.startswith("doctor"):
             from diagnostics import backup_status, proxy_status
+            report(RUN, strict)
             proxy_status(ROLE)
             backup_status(ROLE, VERSION)
             config()
@@ -212,6 +201,8 @@ def main(command):
     elif command in ("backup", "backup verify", "restore"):
         from snapshots import snapshot
         snapshot(command, ROLE, VERSION)
+    elif not SUITE and sys.argv[1:3] == ["calls", "--wait"] and len(sys.argv) == 4:
+        calls(sys.argv[3])
     elif not SUITE and command == "calls":
         calls()
     elif SUITE and command == "users list":
@@ -223,8 +214,8 @@ def main(command):
     elif SUITE and command == "bridges list":
         registrations()
     else:
-        print("matrixctl status | stats | doctor [public] | preflight | config check | backup [verify|rotate|status [--deep]] | restore | offsite init|push|list|check|fetch ID |",
-              "migrate export|offline|import|synapse [--dry-run|--accept-warnings] | users list | admin create | bridges list | templates check | tokens create|list|revoke" if SUITE else "calls")
+        print("matrixctl status | stats | metrics [--tls] | doctor [public] [--strict] | preflight [--strict] | config check | backup [verify|rotate|status [--deep]] | restore | offsite init|push|list|check|fetch ID |",
+              "migrate export|offline|import|synapse [--dry-run|--accept-warnings] | users list | admin create | bridges list | templates check | tokens create|list|revoke" if SUITE else "calls [--wait SECONDS]")
         if command not in ("", "help", "--help"):
             raise SystemExit(2)
 

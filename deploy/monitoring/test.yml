@@ -1,0 +1,18 @@
+rule_files: [alerts.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'matrix_stack_worker_up{role="matrix-suite",worker="uploader"}'
+        values: '1 0+0x6 1'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: MatrixWorkerDown
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: MatrixWorkerDown
+        exp_alerts:
+          - exp_labels: {role: matrix-suite, worker: uploader, severity: warning}
+      - eval_time: 8m
+        alertname: MatrixWorkerDown
+        exp_alerts: []

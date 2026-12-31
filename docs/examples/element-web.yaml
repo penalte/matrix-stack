@@ -224,7 +224,7 @@
 
 ## ==== Calls ===================================================================================
 
-## Element Call. use_exclusively hides Jitsi and one-to-one calls; disable turns Element Call off.
+## Element Call. use_exclusively removes legacy 1:1 and Jitsi choices. Element Call still supports 1:1.
 ## guest_spa_url is a separate Element Call app for guest links to public video rooms.
 #element_call:
 #  use_exclusively: false

@@ -5,7 +5,7 @@ name: matrix-rtc
 
 services:
   matrix-rtc:
-    image: ${MATRIX_IMAGE:-ghcr.io/penalte/matrix-rtc:0.4.2}
+    image: ${MATRIX_IMAGE:-ghcr.io/penalte/matrix-rtc:0.5.0}
     container_name: matrix-rtc
     env_file: .env
     environment:
@@ -22,5 +22,5 @@ services:
       # - /srv/backups/matrix-rtc:/backup
       # Optional restic settings, outside the data and backup directories.
       # - /srv/offsite/matrix-rtc:/offsite:ro
-    stop_grace_period: 30s
+    stop_grace_period: ${MATRIX_STOP_GRACE:-30s}
     restart: unless-stopped

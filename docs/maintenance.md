@@ -5,8 +5,8 @@
 Use the trusted candidate image on each Docker host. From the repository root, run these commands on the corresponding hosts. For a local build substitute its actual tag.
 
 ```sh
-python3 deploy/preflight.py matrix-suite ghcr.io/penalte/matrix-suite:0.4.2
-python3 deploy/preflight.py matrix-rtc ghcr.io/penalte/matrix-rtc:0.4.2
+python3 deploy/preflight.py matrix-suite ghcr.io/penalte/matrix-suite:0.5.0
+python3 deploy/preflight.py matrix-rtc ghcr.io/penalte/matrix-rtc:0.5.0
 ```
 
 The Python helper reads the existing container's Matrix environment and mount locations. It supplies credentials to the candidate through Docker's environment and mounts the source read-only. Only use images you trust with this data. It requires a single /data mount without nested mounts. For an installation using a Docker-compatible environment file you can also run the candidate directly.
@@ -15,7 +15,7 @@ The Python helper reads the existing container's Matrix environment and mount lo
 docker run --rm --network none --tmpfs /data --tmpfs /run \
   --mount type=bind,source=/srv/matrix-suite,target=/source,readonly \
   --env-file /srv/matrix-suite.env --entrypoint matrixctl \
-  ghcr.io/penalte/matrix-suite:0.4.2 preflight
+  ghcr.io/penalte/matrix-suite:0.5.0 preflight
 ```
 
 Substitute the RTC image and its own settings on the call host. Include the existing read-only /backup mount even if scheduling is paused. Preflight can only see pending uploads on attached storage. It reports counts by original version and stops if any remain. Use absolute paths. Preflight refuses a writable /source or a nonempty or non-tmpfs /data. The candidate copies settings, credentials, signing material, custom templates and identity markers to memory. It checks PostgreSQL major 17, regenerates configuration, compares previews and invokes nginx and the relevant native Synapse, MAS or LiveKit checks. It does not start PostgreSQL, run migrations, restart containers or contact the identity provider. Allow memory for the copied files. Symlinks and special files in copied trees are rejected. External custom mounts need separate validation.

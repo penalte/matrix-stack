@@ -5,7 +5,6 @@ import json
 import os
 from pathlib import Path
 import ipaddress
-import tarfile
 import re
 import socket
 import ssl
@@ -56,10 +55,16 @@ def public_checks():
 
     results = [
         probe(discovery, "/.well-known/matrix/client", valid_client),
+        probe(discovery, "/.well-known/matrix/server",
+              lambda data: data.get("m.server") == f"{public.hostname}:{public.port}"),
         probe(public, "/_matrix/client/versions", lambda data: bool(data.get("versions"))),
         probe(public, "/auth/.well-known/openid-configuration",
               lambda data: data.get("issuer", "").rstrip("/") == public.url + "/auth"),
     ]
+    support = Path("/run/matrix-suite/well-known-support.json")
+    if support.exists():
+        results.append(probe(discovery, "/.well-known/matrix/support",
+                             lambda data: data == json.loads(support.read_text())))
     if rtc:
         results.append(probe(rtc, "/livekit/jwt/healthz"))
     if not all(results):
@@ -88,7 +93,7 @@ def proxy_status(role):
 
 def backup_status(role, version, strict=False, deep=False):
     from maintenance import TARGET, pending_limit, pending_versions, schedule
-    from settings import regular_file
+    from archive_health import latest, drill_date
     warnings = []
     for name in ("matrix-backup", "matrix-upload"):
         if (Path("/run") / role / (name + ".failed")).exists():
@@ -113,40 +118,20 @@ def backup_status(role, version, strict=False, deep=False):
         print("Pending uploads by version:", pending, "limit:", pending_limit() or "unlimited")
         if pending:
             warnings.append("Pending uploads. Resolve before upgrading")
-        found = False
-        for marker in sorted(parent.glob("*Z/.scheduled"), reverse=True):
-            folder = marker.parent
-            try:
-                if folder.is_symlink() or marker.is_symlink() or marker.read_text() != role:
-                    raise ValueError
-                with regular_file(folder / (role + ".json")) as stream:
-                    meta = json.load(stream)
-                stamp = datetime.fromisoformat(meta["created"])
-                with regular_file(folder / (role + ".tar")) as stream:
-                    size = os.fstat(stream.fileno()).st_size
-                if (meta["role"] != role or not re.fullmatch(r"[a-zA-Z0-9._-]{1,128}", meta["version"])
-                        or not re.fullmatch(r"[0-9a-f]{64}", meta["sha256"])
-                        or not isinstance(meta["logical"], bool) or stamp.tzinfo is None
-                        or size < 1024 or size % 512 or size != meta.get("size", size)):
-                    raise ValueError
-                if deep:
-                    from snapshots import snapshot
-                    snapshot("backup verify", role, version, folder)
-                age = (datetime.now(timezone.utc) - stamp).total_seconds() / 3600
-                print("Newest scheduled archive age (hours):", round(age, 2), "version:", meta["version"])
-                found = True
-                if age < 0 or age > 26:
-                    warnings.append("Scheduled archive outside 0-26 hour window")
-                if meta["version"] != version:
-                    print("Restore with the original image version")
-                break
-            except (TypeError, ValueError, KeyError, OSError, SystemExit, tarfile.TarError) as exc:
-                if isinstance(exc, SystemExit):
-                    warnings.append(str(exc))
-                warnings.append("Invalid scheduled archive metadata")
-                break
-        if not found and (strict or schedule()[0]):
-            warnings.append("No scheduled archive found")
+        drill = drill_date(TARGET, role)
+        print("Last successful restore drill:", drill.isoformat() if drill else "no valid record")
+        result, errors = latest(parent, role, version, deep)
+        warnings.extend(errors)
+        if result:
+            stamp, release = result
+            age = (datetime.now(timezone.utc).timestamp() - stamp) / 3600
+            print("Newest scheduled archive age (hours):", round(age, 2), "version:", release)
+            if not 0 <= age <= 26:
+                warnings.append("Scheduled archive outside 0-26 hour window")
+            if release != version:
+                print("Restore with the original image version")
+        elif strict or schedule()[0]:
+            warnings.append("No valid scheduled archive found")
     for warning in warnings:
         print("Warning:", warning)
     if strict and warnings:

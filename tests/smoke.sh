@@ -91,7 +91,7 @@ check_session() {
 
 check_rtc() {
     docker exec -i -e "MATRIX_TEST_ACCESS_TOKEN=$token" \
-        -e MATRIX_SUITE_INTERNAL=http://127.0.0.1:8080 -e "MATRIX_RTC_INTERNAL=http://$rtc:8080" \
+        -e "MATRIX_TEST_DELAY=${MATRIX_TEST_DELAY:-}" -e MATRIX_SUITE_INTERNAL=http://127.0.0.1:8080 -e "MATRIX_RTC_INTERNAL=http://$rtc:8080" \
         "$suite" python - < tests/check-rtc.py
 }
 
@@ -217,6 +217,9 @@ for attempt in 1 2 3; do
     docker exec "$rtc" matrixctl backup rotate
 done
 docker exec "$rtc" matrixctl backup status --deep
+docker exec "$rtc" matrixctl calls --wait 0
+docker exec "$rtc" matrixctl metrics | grep -Fx 'matrix_stack_backup_valid{role="matrix-rtc"} 1'
+[[ $(status GET "$suite_origin/.well-known/matrix/support") == 404 ]]
 rtc_report=$(docker exec -e MATRIX_PROXY_CIDR=192.0.2.1 "$rtc" matrixctl doctor)
 [[ "$rtc_report" == *"applies only to Suite"* && "$rtc_report" != *"Configured proxy trust:"* ]]
 [[ $(docker exec "$rtc" sh -c 'find /backup/scheduled-matrix-rtc -name .scheduled | wc -l') == 2 ]]
@@ -308,7 +311,7 @@ docker exec "$suite" mas-cli manage register-user --config /run/matrix-suite/mas
 login=$(printf '{"type":"m.login.password","identifier":{"type":"m.id.user","user":"smoke"},"password":"%s"}' "$password")
 token=$(curl -fsS -H 'Content-Type: application/json' --data "$login" "$suite_origin/_matrix/client/v3/login" |
     json_field access_token)
-check_rtc
+MATRIX_TEST_DELAY=1 check_rtc
 
 # Messaging keeps working while matrix-rtc is down, and token requests fail fast.
 docker stop -t 30 "$rtc" >/dev/null
@@ -369,6 +372,7 @@ url: null
 sender_localpart: _smoke_bridge
 namespaces: {users: [], rooms: [], aliases: []}
 YAML
+docker exec "$suite" sh -c 'echo "support_page: https://help.example.org" > /data/config/support.yaml'
 docker exec "$suite" sh -c 'echo "app_service_config_files: []" >> /data/config/synapse.yaml'
 docker stop -t 60 "$suite" >/dev/null
 docker rm "$suite" >/dev/null
@@ -377,6 +381,8 @@ if docker exec "$suite" curl -fsS http://127.0.0.1:9091/metrics >/dev/null 2>&1;
     echo "MAS metrics unexpectedly enabled" >&2
     exit 1
 fi
+curl -fsSI "$suite_origin/.well-known/matrix/support" | grep -i 'Content-Type: application/json'
+[[ $(curl -fsS "$suite_origin/.well-known/matrix/support") == *help.example.org* ]]
 services=$(docker exec "$suite" matrixctl bridges list)
 [[ "$services" == *smoke-bridge* && "$services" == *lk-jwt-service* ]]
 [[ $(docker exec "$suite" matrixctl users list) != *ignoredadmin* ]]

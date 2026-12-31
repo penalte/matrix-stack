@@ -61,6 +61,7 @@ def restore_databases(legacy=False, mode="synapse"):
                     with regular_file(path) as stream:
                         write(DATA / "secrets" / key, stream.read(), durable=True)
         database.prepare_ca()
+        database.check_oids()
         load()
         database.check_oids(record=True)
         write(database.MARKER, database.identity() + "\n", durable=True)

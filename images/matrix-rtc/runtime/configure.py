@@ -135,6 +135,8 @@ def main():
     write(RUNTIME / "nginx.conf", nginx)
     write(RUNTIME / "nginx-extra.conf", render_native("nginx-extra.conf", "/opt/matrix-rtc/nginx-extra.conf"))
     write(RUNTIME / "supervisord.conf", render_native("supervisord.conf", "/opt/matrix-rtc/supervisord.conf"))
+    from effective import record
+    record(RUNTIME, nginx)
     apply_config_owner(config_owner)
     write(marker, "1\n", durable=True)
 

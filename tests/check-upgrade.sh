@@ -26,6 +26,7 @@ check_rtc
 docker exec "$suite" sh -ec '
     cp -a /usr/local/share/mas-cli/templates /data/custom
     echo "<!-- test footer -->" >> /data/custom/pages/index.html
+    echo "<!-- PENALTE fixture -->" >> /data/custom/components/idp_brand.html
     echo "templates: {path: /data/custom}" > /data/config/mas.yaml
     echo "default_theme: dark" > /data/config/element-web.yaml
     echo "# operator configuration" >> /data/config/sable.yaml
@@ -33,7 +34,7 @@ docker exec "$suite" sh -ec '
     echo "<svg/>" >/data/branding/logo.svg
 '
 hashes() {
-    docker exec "$suite" sh -c 'sha256sum /data/config/mas.yaml /data/config/sable.yaml /data/config/element-web.yaml /data/custom/pages/index.html /data/config-admin/nginx-extra.conf /data/branding/logo.svg /data/synapse/signing.key /data/secrets/rtc-*'
+    docker exec "$suite" sh -c 'sha256sum /data/config/mas.yaml /data/config/sable.yaml /data/config/element-web.yaml /data/custom/pages/index.html /data/custom/components/idp_brand.html /data/config-admin/nginx-extra.conf /data/branding/logo.svg /data/synapse/signing.key /data/secrets/rtc-*'
 }
 initial=$(hashes)
 docker stop -t 60 "$rtc" "$suite" >/dev/null

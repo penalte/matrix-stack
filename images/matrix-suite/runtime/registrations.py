@@ -22,7 +22,20 @@ def configure_registrations(config, runtime, rtc):
     ids = set()
     if rtc:
         ids.add(json.loads((runtime / "rtc-registration.json").read_text())["id"])
-    for path in sorted(folder.glob("*.yaml")):
+    automatic = sorted(folder.glob("*.yaml"))
+    for name in paths:
+        path = Path(name)
+        if path in automatic or path == runtime / "rtc-registration.json" or not path.is_file():
+            continue
+        try:
+            with regular_file(path) as stream:
+                identifier = yaml.safe_load(stream)["id"]
+            if identifier in ids:
+                raise SystemExit("Duplicate application service ID in manual registrations")
+            ids.add(identifier)
+        except (KeyError, TypeError, ValueError, yaml.YAMLError):
+            raise SystemExit("Invalid manual registration") from None
+    for path in automatic:
         try:
             with regular_file(path) as stream:
                 item = yaml.safe_load(stream)
