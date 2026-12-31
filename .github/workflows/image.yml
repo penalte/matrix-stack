@@ -72,6 +72,15 @@ jobs:
           done
       - name: Test services, upgrades, scheduling, native migration and recovery
         run: bash tests/release.sh
+      - name: Test clients, consent, relay media, independent S3 recovery and one local webhook
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+        run: |
+          npm ci --prefix tests/e2e --ignore-scripts --no-audit --no-fund
+          tests/e2e/node_modules/.bin/playwright install --only-shell chromium
+          bash tests/e2e/browser.sh
+          bash tests/e2e/calls.sh
+          bash tests/check-media.sh
+          bash tests/e2e/hookshot.sh
       - name: Fetch previous release findings for comparison
         if: github.repository == 'penalte/matrix-stack'
         env:

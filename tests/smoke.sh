@@ -218,6 +218,16 @@ for attempt in 1 2 3; do
 done
 docker exec "$rtc" matrixctl backup status --deep
 docker exec "$rtc" matrixctl calls --wait 0
+docker exec "$rtc" sh -ec '
+    cd /backup/scheduled-matrix-rtc
+    latest=$(cat .latest)
+    mv "$latest/.scheduled" "$latest/.test-hidden"
+    if matrixctl backup status --deep > /tmp/backup-result; then exit 1; fi
+    grep -F "$latest" /tmp/backup-result
+    grep -F "Verified alternative" /tmp/backup-result
+    mv "$latest/.test-hidden" "$latest/.scheduled"
+    matrixctl backup status --deep'
+
 docker exec "$rtc" matrixctl metrics | grep -Fx 'matrix_stack_backup_valid{role="matrix-rtc"} 1'
 [[ $(status GET "$suite_origin/.well-known/matrix/support") == 404 ]]
 rtc_report=$(docker exec -e MATRIX_PROXY_CIDR=192.0.2.1 "$rtc" matrixctl doctor)

@@ -9,6 +9,12 @@ Record both image versions and save the current settings privately. Stop both co
 
 Check both containers are healthy and [verify chat and calls](deployment.md#7-verify). If a migration prevents using the previous version, restore the matching pre-upgrade data and settings before starting the previous images. Restoring a backup loses changes made since the backup.
 
+## 0.4.2 to 0.5.0
+
+Keep both data directories, private settings and templates. No new services or switches are required. Before stopping anything, [check both candidates and confirm calls are idle](0.5.0.md#before-maintenance). Older RTC images need a manual call check. Review the rendered listener differences, any changed upstream MAS templates and the generated nginx preview alongside private overrides. Keep the existing authentication policy. An invalid scheduled backup pointer now fails the check even if a different copy is usable.
+
+Rehearse recovery with the original images. After the change, check chat, local login, your provider if configured, client consent, browser logout, admin access and an actual call before enabling any [optional features](0.5.0.md). For older installations also read the intervening sections below.
+
 ## 0.4.1 to 0.4.2
 
 Keep the existing mounts, secrets, overrides, MAS templates and network settings. Run [preflight](maintenance.md#check-an-upgrade) on both hosts with each existing backup mount attached. Resolve any [pending uploads](maintenance.md#retry-an-older-upload) with the matching original image before switching versions. Older manifests without a size field remain readable. Deep verification requires the version that created the archive.

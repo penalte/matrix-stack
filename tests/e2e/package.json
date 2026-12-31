@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "livekit-client": "2.26.3",
+    "playwright": "1.66.1"
+  }
+}

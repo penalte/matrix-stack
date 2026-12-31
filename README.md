@@ -135,7 +135,7 @@ flowchart LR
 
 Both images are released together under one version. Always run the same tag on both.
 
-**0.4.2** strengthens [backup checks and retries](docs/maintenance.md#backup-health) and adds an optional [Synapse migration rehearsal](docs/infrastructure.md#import-a-standalone-synapse-server). Read the [upgrade notes](docs/upgrading.md) before switching images.
+**0.5.0** adds [call-aware upgrade checks, restore drills and optional integrations](docs/0.5.0.md). The examples on this branch target 0.5.0. Use local builds until the matching release appears in [Releases](https://github.com/penalte/matrix-stack/releases). Read the [upgrade notes](docs/upgrading.md) before switching images.
 
 - `X.Y.Z` tags, such as `0.4.2`, are releases and never change.
 - `latest` is a movable tag. A release or rollback can change its target, so update both images together and read [Upgrading](docs/upgrading.md) first.
@@ -191,7 +191,7 @@ Set [`MATRIX_WEB_CLIENT`](docs/configuration.md#web-client) to `element` (defaul
 
 Set [`MATRIX_ADMIN_UI`](docs/configuration.md#administration-interface) to `ketesa` (default), `element` or `none`. Ketesa manages only the configured homeserver.
 
-Element component versions follow the [ESS Community 26.12.2 component set](https://github.com/element-hq/ess-helm/blob/26.12.2/charts/matrix-stack/values.yaml). Element Admin is built with a subpath patch for its assets, router and OAuth callback.
+We compare component versions with [ESS Community 26.12.4](https://github.com/element-hq/ess-helm/blob/26.12.4/charts/matrix-stack/values.yaml). This stack keeps its MAS fork and LiveKit 1.14.1. Element Admin is built with a subpath patch for its assets, router and OAuth callback.
 
 ## License
 

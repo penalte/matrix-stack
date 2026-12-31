@@ -85,6 +85,14 @@ matrix-rtc builds `lk-jwt-service` from source with a small patch, [`patch-lk-jw
 
 The persisted overrides and generated previews follow the model of [GitLab's Docker configuration](https://docs.gitlab.com/install/docker/configuration/) and [LinuxServer's SWAG](https://docs.linuxserver.io/images/docker-swag/).
 
+## Extended verification
+
+Manual AMD64 runs also execute `tests/e2e/browser.sh`, `tests/e2e/calls.sh`, `tests/check-media.sh` and `tests/e2e/hookshot.sh`. For local runs use the `:ci` image tags and the npm and Chromium installation steps from [the workflow](../.github/workflows/image.yml). These labs use disposable credentials, synthetic media, an S3 emulator and a local bridge. Test real networks and providers separately.
+
+Dispatch both image workflows on the same commit with publishing disabled. Review reports and inventories for both roles on both architectures, including differences from the previous release. ARM64 remains a test artifact. The native workflow includes an AMD64 to ARM64 portable restore. Before public multi-platform tags, verify both child digests per role and rehearse paired index rollback.
+
+Repository variables are opt-in. `MATRIX_WEEKLY_REBUILD=true` schedules a Sunday rebuild without publishing. `MATRIX_SARIF=true` enables code scanning uploads on trusted runs. `MATRIX_PROVENANCE=true` requests attestations for published digests. Check repository permissions before enabling either integration. Keep `MATRIX_DEPLOYED_VERSIONS` aligned with independently verified installations and use `MATRIX_PIN_REVIEW=true` for optional pin checks.
+
 ## Component review
 
 Check Matrix components runs daily at 05:21 UTC and on manual dispatch from main. The read-only job compares stable release tags and flags security keywords in release notes. Upstream MAS and ESS Community are review references. Review them in the job summary. Only a PENALTE MAS release can change the fork pin. Update the ESS reference in .github/components.py after review.

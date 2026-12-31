@@ -23,6 +23,10 @@ def main():
     args = parser.parse_args()
     if args.image.startswith("-") or not args.backup_root.is_dir() or not args.archive.is_dir():
         parser.error("supply a local image and existing backup directories")
+    manifest = args.archive / (args.role + ".json")
+    if not manifest.is_file() or manifest.is_symlink() or any(
+            (args.archive / (role + ".json")).exists() for role in ("matrix-suite", "matrix-rtc") if role != args.role):
+        parser.error("Use a single archive directory for the requested role")
     name = "matrix-drill-" + uuid.uuid4().hex
     common = ["--network", "none", "--pull=never", "--env-file", str(args.env_file), "-v", name + ":/data"]
     docker("volume", "create", name)

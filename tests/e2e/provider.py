@@ -41,6 +41,7 @@ class Handler(BaseHTTPRequestHandler):
     def send(self, value):
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(json.dumps(value).encode())))
         self.end_headers()
         self.wfile.write(json.dumps(value).encode())
 
@@ -67,6 +68,7 @@ class Handler(BaseHTTPRequestHandler):
             codes[code] = query
             self.send_response(302)
             self.send_header("Location", redirect + "?" + urlencode(dict(code=code, state=query["state"][0])))
+            self.send_header("Content-Length", "0")
             self.end_headers()
         else:
             self.send_error(404)

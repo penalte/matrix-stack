@@ -21,6 +21,26 @@ class DockerTests(unittest.TestCase):
             docker.assert_any_call("tag", "parent", "target")
             docker.assert_any_call("push", "--platform", "linux/amd64", "target")
 
+    def test_native_pair(self):
+        def index(*arches):
+            return {"manifests": [{"platform": {"os": "linux", "architecture": arch}, "digest": arch}
+                                  for arch in arches]}
+        def fetch(digest):
+            return {"config": {"digest": digest + "-tested"}}
+        expected = {"amd64": "amd64-tested", "arm64": "arm64-tested"}
+        publish.verify_index(index("amd64", "arm64"), expected, fetch)
+        for arches in [("amd64",), ("amd64", "amd64"), ("arm64", "arm64", "amd64")]:
+            with self.assertRaises(RuntimeError):
+                publish.verify_index(index(*arches), expected, fetch)
+        with self.assertRaises(RuntimeError):
+            publish.verify_index(index("amd64", "arm64"), dict(expected, arm64="other"), fetch)
+        with patch.object(publish.subprocess, "run") as run, patch.object(publish, "docker") as docker:
+            import json
+            run.return_value.returncode = 0
+            docker.return_value = json.dumps(index("amd64", "arm64"))
+            with self.assertRaises(RuntimeError):
+                publish.remote("example")
+
     def test_registry_error(self):
         with patch.object(publish.subprocess, "run") as run:
             run.return_value.returncode = 1

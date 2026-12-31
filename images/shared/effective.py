@@ -65,7 +65,7 @@ def record(run, nginx):
                 ("restricted" if c["federation_domain_whitelist"] else "closed"), "Federation policy",
                 os.getenv("MATRIX_FEDERATION", "inherit") in ("true", "false"))
         for key in ("matrix_rtc", "turn_uris", "media_storage_providers", "media_retention", "database"):
-            before, _, after = RESOLVED[syn]
+            before = RESOLVED[syn][0]
             compare(syn, key, lambda c: "off" if not c.get(key) else
                     ("configured" if c.get(key) == before.get(key) else "custom"), key,
                     bool(before.get(key)))
@@ -79,7 +79,7 @@ def record(run, nginx):
         call = RESOLVED.get("element-web.yaml", ({}, {}, {}))[2].get("element_call") or {}
         if exclusive or isinstance(call, dict) and call.get("use_exclusively"):
             enabled = bool(isinstance(call, dict) and call.get("use_exclusively") and not call.get("disable")
-                           and RESOLVED[syn][2].get("matrix_rtc", {}).get("transports"))
+                           and (RESOLVED[syn][2].get("matrix_rtc") or {}).get("transports"))
             add("Exclusive Element Call with RTC", True, enabled, "element-web.yaml / synapse.yaml")
         auth = RESOLVED[mas][2]
         methods = ["password"] if auth.get("passwords", {}).get("enabled", True) else []
@@ -93,7 +93,9 @@ def record(run, nginx):
         compare(lk, "bind_addresses", lambda c: binds((h, c["port"]) for h in c["bind_addresses"]), "LiveKit binds")
         for key in ("tcp_port", "udp_port"):
             compare(lk, "rtc." + key, lambda c: c["rtc"][key] if type(c["rtc"][key]) is int else "custom")
-        for key in ("turn", "prometheus", "rtc"):
+        compare(lk, "rtc.turn_servers", lambda c: bool(c["rtc"].get("turn_servers")), "External TURN")
+        compare(lk, "turn", lambda c: bool((c.get("turn") or {}).get("enabled")), "Embedded TURN")
+        for key in ("prometheus", "rtc"):
             before = RESOLVED[lk][0]
             compare(lk, key, lambda c: "off" if not c.get(key) else
                     ("configured" if c[key] == before.get(key) else "custom"),

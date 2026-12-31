@@ -4,6 +4,25 @@ All notable changes to this project are documented here. Both images share one v
 
 ## Unreleased
 
+## 0.5.0 - 2026-12-31
+
+### Reliability
+
+- Validate the intended scheduled archive and report recovery alternatives separately. Add isolated restore drills and optional PostgreSQL cluster identity checks.
+- Compare requested and effective settings, MAS templates and Docker mappings. Add strict preflight, RTC participant waits and an optional LiveKit shutdown interval.
+
+### Optional integrations
+
+- Add support discovery, Element Web exclusive calling, local and locked Element Admin profiles, a startup summary and a private Hookshot example.
+- Export textfile metrics and provide alert rules and a PostgreSQL exporter example. Keep the current web client, admin, login, database and TURN defaults.
+
+### Verification
+
+- Exercise browser authentication, two-client relay calls, S3-compatible media recovery and bridge delivery in isolated labs. Test portable AMD64 to ARM64 recovery.
+- Refresh the Python packaging tools, AWS libraries and Rust builder. Add optional weekly rebuilds, SARIF and publication provenance. Public image distribution stays AMD64.
+
+Read the [operator guide](docs/0.5.0.md) before enabling new options.
+
 ## 0.4.2 - 2026-12-29
 
 ### Reliability

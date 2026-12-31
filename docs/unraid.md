@@ -81,6 +81,10 @@ To keep the two containers' traffic on the server, attach both to one custom Doc
 - **Local builds.** To run an image built elsewhere, move it with `docker save` and `docker load`, and set the template's repository to its local tag, such as `matrix-suite:local`.
 - **Community Applications.** Listing the templates in the catalog is a separate step. [Repository format](https://ca.unraid.net/submit/help/repository-xml) · [Submission portal](https://ca.unraid.net/submit)
 
+## Optional settings in 0.5.0
+
+See the [operator guide](0.5.0.md) for the new template variables. Keep your saved template. Add only the variables you want. If enabling a 120 second LiveKit drain, use `--stop-timeout=150` in Extra Parameters and check the timeout of any external stop script. `MATRIX_STOP_GRACE` is a Compose setting.
+
 ## Optional settings in 0.4.2
 
 Saved templates retain their current settings. The new variables appear in Advanced View on new installs. Consult the [infrastructure guide](infrastructure.md) before adding them manually. Add /offsite as a private read-only Path for restic. Embedded TURN requires additional port mappings on the RTC host. Leave all new settings at their defaults during a normal upgrade.

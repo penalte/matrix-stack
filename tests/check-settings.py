@@ -322,6 +322,14 @@ else:
     configure()
     options = json.loads((runtime / "livekit.json").read_text())
     assert options["turn"]["udp_port"] == 3478 and options["bind_addresses"] == ["127.0.0.1"]
+    os.environ["MATRIX_RTC_NODE_IP"] = "192.0.2.3"
+    override = config / "livekit.yaml"
+    override.write_text("turn: {allow_restricted_peer_cidrs: [192.0.2.0/24]}")
+    configure("Embedded TURN conflicts")
+    override.write_text("turn: {allow_restricted_peer_cidrs: [192.0.2.3/32]}")
+    configure()
+    override.write_text("{}")
+    del os.environ["MATRIX_RTC_NODE_IP"]
     os.environ.update(MATRIX_TURN_HOST="turn.example.org", MATRIX_TURN_UDP_PORT="3478")
     configure("Choose external")
     del os.environ["MATRIX_EMBEDDED_TURN"], os.environ["MATRIX_TURN_HOST"], os.environ["MATRIX_TURN_UDP_PORT"]

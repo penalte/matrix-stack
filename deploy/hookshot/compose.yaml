@@ -1,0 +1,13 @@
+# Compose overlay for matrix-suite. Prepare registration and private storage first.
+services:
+  hookshot:
+    image: ghcr.io/matrix-org/matrix-hookshot:7.7.0@sha256:3c8c4c3192dfe24f390cab331fa597a34ac94308faa608d0e324e0440603cf52
+    profiles: [hookshot]
+    restart: unless-stopped
+    depends_on:
+      matrix-suite:
+        condition: service_healthy
+    volumes:
+      - "${HOOKSHOT_DIR:?Set the absolute private directory}:/data"
+    ports:
+      - "127.0.0.1:19000:9000"

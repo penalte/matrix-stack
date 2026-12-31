@@ -31,6 +31,34 @@ def image_id(ref):
     return Image(digest, info["Id"])
 
 
+def platforms(index):
+    """Reject duplicate or unrelated image children, allowing BuildKit attestations."""
+    children = {}
+    for entry in index["manifests"]:
+        platform = entry["platform"]
+        if (platform["os"] == platform["architecture"] == "unknown" and
+                entry.get("annotations", {}).get("vnd.docker.reference.type") == "attestation-manifest"):
+            continue
+        arch = platform["architecture"]
+        if platform["os"] != "linux" or arch not in ARCHITECTURES or arch in children:
+            raise RuntimeError("Unexpected or duplicate platform in registry index")
+        children[arch] = entry["digest"]
+    return children
+
+
+ARCHITECTURES = ("amd64", "arm64")
+
+
+def verify_index(index, expected, fetch):
+    """Read-only readiness check for a future two-platform candidate."""
+    children = platforms(index)
+    if set(children) != set(ARCHITECTURES) or set(expected) != set(ARCHITECTURES):
+        raise RuntimeError("Expected both native builds")
+    for arch, digest in children.items():
+        if fetch(digest)["config"]["digest"] != expected[arch]:
+            raise RuntimeError(f"Unverified {arch} child")
+
+
 def remote(ref):
     result = subprocess.run(["docker", "pull", "--quiet", ref], capture_output=True, text=True)
     if result.returncode:
@@ -38,6 +66,9 @@ def remote(ref):
                      result.stderr, re.IGNORECASE):
             return None
         raise RuntimeError(result.stderr)
+    raw = json.loads(docker("buildx", "imagetools", "inspect", "--raw", ref))
+    if "manifests" in raw and set(platforms(raw)) != {"amd64"}:
+        raise RuntimeError("Refusing to flatten a multi-platform release with the AMD64 publisher")
     return image_id(ref)
 
 

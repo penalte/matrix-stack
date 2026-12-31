@@ -91,8 +91,17 @@ def main():
             for protocol, port in turn.relays
         ]
     livekit = resolve("livekit.yaml", livekit)
-    if embedded != "off" and (livekit["turn"] != settings or livekit["rtc"].get("turn_servers")):
-        raise SystemExit("Embedded TURN conflicts with the livekit.yaml override")
+    if embedded != "off":
+        import ipaddress
+        # A private SFU can explicitly permit its own single peer address.
+        # Do not allow arbitrary private ranges or change LiveKit's default policy.
+        expected = settings.copy()
+        if (node_ip and livekit["rtc"].get("node_ip") == node_ip
+                and isinstance(livekit.get("turn"), dict) and "allow_restricted_peer_cidrs" in livekit["turn"]):
+            address = ipaddress.ip_address(node_ip)
+            expected["allow_restricted_peer_cidrs"] = [f"{address}/{address.max_prefixlen}"]
+        if livekit.get("turn") != expected or livekit["rtc"].get("turn_servers"):
+            raise SystemExit("Embedded TURN conflicts with the livekit.yaml override")
     runtime_config("livekit.json", livekit, "matrix-rtc")
 
     # lk-jwt-service reads only the two tokens from its registration file.

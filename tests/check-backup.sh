@@ -61,6 +61,7 @@ volume "rm /data/ballast
 docker start "$name" >/dev/null
 wait_for 180 completed
 docker exec "$name" matrixctl backup status --deep
+docker exec "$name" matrixctl metrics | grep -Fx 'matrix_stack_worker_up{role="matrix-suite",worker="scheduler"} 1'
 docker exec "$name" sh -ec "test ! -e $folder/.partial-killed00 && test ! -e $folder/tmpkilled00
     test -e $folder/operator/notes && test -z \"\$(find /tmp -name 'matrix-backup-*')\""
 [[ $(docker logs "$name" 2>&1) == *"Verified scheduled backup"* ]]

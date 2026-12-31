@@ -1,4 +1,6 @@
-# Optional infrastructure in 0.4.2
+# Optional infrastructure
+
+See the [0.5.0 operator guide](0.5.0.md) for external database identity checks, private relay peers, monitoring and the optional Hookshot profile.
 
 A normal upgrade retains bundled PostgreSQL, local media and the current relay selection. No new ports are published by the base Compose files. There is no default media deletion, remote storage or upload schedule. The images include the storage provider and restic binaries. Neither needs another permanent service in the stack.
 

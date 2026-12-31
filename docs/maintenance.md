@@ -1,5 +1,7 @@
 # Maintenance
 
+See the [0.5.0 operator guide](0.5.0.md) for strict checks, call waits, restore drills and alerts.
+
 ## Check an upgrade
 
 Use the trusted candidate image on each Docker host. From the repository root, run these commands on the corresponding hosts. For a local build substitute its actual tag.

@@ -6,7 +6,7 @@ See [Choosing settings](customization.md) for private and community setups, sign
 
 ## Environment variables
 
-See the [optional infrastructure reference](infrastructure.md) for all 0.4.2 selectors, private credential files and migration constraints. The defaults retain the current database, media and TURN behavior. The optional switches also appear in the Compose examples and Unraid templates.
+See the [optional infrastructure reference](infrastructure.md) and the [0.5.0 operator guide](0.5.0.md) for selectors, private credential files and migration constraints. The defaults retain the current database, media and TURN behavior. The optional switches also appear in the Compose examples and Unraid templates.
 
 ### Monitoring and maintenance on both images
 
@@ -23,7 +23,7 @@ Each project reads its own `.env`. These settings control Docker Compose.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `MATRIX_IMAGE` | Matching GHCR image tagged `0.4.2` | Select the same release for both projects. |
+| `MATRIX_IMAGE` | Matching GHCR image tagged `0.5.0` | Select the same release for both projects. |
 | `MATRIX_DATA_PATH` | `./data` | Host directory mounted at `/data`. Give each container a separate directory. |
 | `MATRIX_HTTP_BIND` | `127.0.0.1` | Bind to a trusted LAN address for a proxy on another host. |
 | `MATRIX_HTTP_PORT` | `8080` | Host port mapped to container port 8080. Choose distinct ports when sharing a host and bind address. |

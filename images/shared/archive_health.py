@@ -2,7 +2,6 @@
 from datetime import datetime, timezone
 import json
 import os
-from pathlib import Path
 import re
 import tarfile
 
@@ -49,7 +48,7 @@ def latest(parent, role, version, deep=False):
     """Retry once if a writer swaps .latest while reading or prunes the chosen copy."""
     if parent.is_symlink():
         return None, ["Unexpected backup directory link"]
-    for attempt in range(2):
+    for _ in range(2):
         name = None
         try:
             selected = pointer(parent)
@@ -63,7 +62,11 @@ def latest(parent, role, version, deep=False):
             if not parent.exists():
                 return None, []
     warnings = ["Invalid scheduled archive metadata or verification failure for " + (name or ".latest")]
-    for other in sorted(parent.iterdir(), reverse=True):
+    try:
+        children = sorted(parent.iterdir(), reverse=True)
+    except OSError:
+        return None, warnings
+    for other in children:
         if NAME.fullmatch(other.name) and other.name != name:
             try:
                 inspect(other, role, version, deep)
