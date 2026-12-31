@@ -5,12 +5,25 @@ services:
     network_mode: container:matrix-suite
     read_only: true
     cap_drop: [ALL]
-    command: ["--web.listen-address=127.0.0.1:9187"]
-    environment:
-      DATA_SOURCE_URI: "127.0.0.1:5432/synapse?sslmode=disable"
-      DATA_SOURCE_USER: matrix_exporter
-      DATA_SOURCE_PASS_FILE: /run/secrets/exporter
+    command:
+      - --web.listen-address=127.0.0.1:9187
+      - --config.file=/run/configs/postgres-exporter.yml
+      - --datasource.uri=127.0.0.1:5432/synapse?sslmode=disable
+      - --datasource.user-file=/run/configs/user
+      - --datasource.pass-file=/run/secrets/exporter
+      # pg_ls_waldir requires broader permissions than the sample grants.
+      - --no-collector.wal
+    configs:
+      - source: exporter-config
+        target: /run/configs/postgres-exporter.yml
+      - source: exporter-user
+        target: /run/configs/user
     secrets: [exporter]
+configs:
+  exporter-config:
+    file: ./postgres-exporter.yml
+  exporter-user:
+    file: ./exporter-user
 secrets:
   exporter:
     file: ${MATRIX_EXPORTER_PASSWORD_FILE:?Supply a private password file outside the repository}

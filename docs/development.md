@@ -87,7 +87,7 @@ The persisted overrides and generated previews follow the model of [GitLab's Doc
 
 ## Extended verification
 
-Manual AMD64 runs also execute `tests/e2e/browser.sh`, `tests/e2e/calls.sh`, `tests/check-media.sh` and `tests/e2e/hookshot.sh`. For local runs use the `:ci` image tags and the npm and Chromium installation steps from [the workflow](../.github/workflows/image.yml). These labs use disposable credentials, synthetic media, an S3 emulator and a local bridge. Test real networks and providers separately.
+Manual AMD64 runs also execute `tests/e2e/browser.sh`, `tests/e2e/calls.sh`, `tests/check-media.sh`, `tests/e2e/hookshot.sh` and `tests/e2e/exporter.sh`. For local runs use the `:ci` image tags and the npm and Chromium installation steps from [the workflow](../.github/workflows/image.yml). These labs use disposable credentials, synthetic media, an S3 emulator and a local bridge. Test real networks and providers separately.
 
 Dispatch both image workflows on the same commit with publishing disabled. Review reports and inventories for both roles on both architectures, including differences from the previous release. ARM64 remains a test artifact. The native workflow includes an AMD64 to ARM64 portable restore. Before public multi-platform tags, verify both child digests per role and rehearse paired index rollback.
 

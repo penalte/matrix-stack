@@ -81,6 +81,7 @@ jobs:
           bash tests/e2e/calls.sh
           bash tests/check-media.sh
           bash tests/e2e/hookshot.sh
+          bash tests/e2e/exporter.sh
       - name: Fetch previous release findings for comparison
         if: github.repository == 'penalte/matrix-stack'
         env:

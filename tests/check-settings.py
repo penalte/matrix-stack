@@ -99,6 +99,13 @@ if suite:
     report = json.loads((runtime / "settings-report.json").read_text())
     assert {r[0] for r in report["rows"] if r[-1]} >= {"MAS metrics 9091", "Synapse metrics 9090"}
     assert json.loads((runtime / "element.json").read_text())["element_call"]["use_exclusively"]
+    (config / "synapse.yaml").write_text("enable_metrics: false")
+    (config / "mas.yaml").write_text("telemetry: {metrics: {exporter: disabled}}")
+    configure()
+    report = json.loads((runtime / "settings-report.json").read_text())
+    sources = {r[0]: r[3] for r in report["rows"] if r[-1]}
+    assert sources["Synapse metrics 9090"] == "synapse.yaml"
+    assert sources["MAS metrics 9091"] == "mas.yaml"
     for service in ("mas", "synapse"):
         (config / (service + ".yaml")).write_bytes((examples / (service + ".yaml")).read_bytes())
     configure()

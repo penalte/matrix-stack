@@ -24,19 +24,21 @@ def record(run, nginx):
     def add(key, expected, actual, source="generated", conflict=None):
         rows.append([key, expected, actual, source, expected != actual if conflict is None else conflict])
 
-    def compare(file, path, project, label=None, enforce=True):
-        before, override, after = RESOLVED[file]
-        source = override
+    def supplied(override, path):
         for key in path.split("."):
-            if not isinstance(source, dict) or key not in source:
-                source = None
-                break
-            source = source[key]
+            if not isinstance(override, dict) or key not in override:
+                return False
+            override = override[key]
+        return True
+
+    def compare(file, path, project, label=None, enforce=True, related=()):
+        before, override, after = RESOLVED[file]
+        custom = any(supplied(override, key) for key in (path, *related))
         try:
             expected, actual = project(before), project(after)
         except (TypeError, AttributeError, KeyError, ValueError):
             expected, actual = "generated", "custom"
-        add(label or path, expected, actual, file if source is not None else "generated",
+        add(label or path, expected, actual, file if custom else "generated",
             enforce and expected != actual)
 
     suite = run.name == "matrix-suite"
@@ -51,12 +53,12 @@ def record(run, nginx):
                 for line in c["http"]["listeners"] for item in line.get("binds", [])), "MAS binds")
         compare(syn, "listeners", lambda c: bool(c.get("enable_metrics") and
                 any(l.get("type") == "metrics" and l.get("port") == 9090 for l in c["listeners"])),
-                "Synapse metrics 9090")
+                "Synapse metrics 9090", related=("enable_metrics",))
         compare(mas, "http.listeners", lambda c: bool(
                 c.get("telemetry", {}).get("metrics", {}).get("exporter") == "prometheus" and
                 any(any(b.get("port") == 9091 for b in l.get("binds", [])) and
                     any(r.get("name") == "prometheus" for r in l.get("resources", []))
-                    for l in c["http"]["listeners"])), "MAS metrics 9091")
+                    for l in c["http"]["listeners"])), "MAS metrics 9091", related=("telemetry.metrics.exporter",))
         compare(syn, "experimental_features.msc4108_enabled",
                 lambda c: bool(c["experimental_features"].get("msc4108_enabled")), "QR login",
                 os.getenv("MATRIX_QR_LOGIN", "inherit") in ("true", "false"))
